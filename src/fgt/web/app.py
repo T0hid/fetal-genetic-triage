@@ -102,8 +102,10 @@ class PdfIn(RescoreIn):
 
 
 class FetalRankIn(BaseModel):
-    """Option 1 B2B API input: free-text imaging report OR structured HPO terms + candidate genes."""
+    """Option 1 / FetalPP4 v2 API input: free-text imaging report OR structured HPO terms + candidate genes."""
     report: str = Field(default="", max_length=20000)
+    referral_text: str = Field(default="", max_length=20000)
+    allow_remote: bool = False
     present: list[str] = Field(default_factory=list, max_length=200)
     absent: list[str] = Field(default_factory=list, max_length=200)
     uncertain: list[str] = Field(default_factory=list, max_length=200)
@@ -337,19 +339,36 @@ def fetal_rank(body: FetalRankIn):
 
 @app.post("/api/v1/fetal-rank-v2")
 def fetal_rank_v2(body: FetalRankIn):
-    """FetalPP4 v2 API: multi-modal prenatal ranking (Full-HPO Phrank + Fetal Cohort + Descartes scRNA + MGI/IMPC + gnomAD)."""
+    """FetalPP4 v2 API: hybrid report NLP + optional scan-vs-referral check + multi-modal VUS ranking + NextLook."""
     cands = parse_genes(body.candidate_genes) if isinstance(body.candidate_genes, str) else [
         g.strip().upper() for g in body.candidate_genes if g.strip()
     ] or None
+    ex = None
+    if body.report.strip():
+        if len(body.report) > S.settings.max_report_chars:
+            raise HTTPException(413, f"Report is longer than {S.settings.max_report_chars} characters")
+        # Use validated hybrid Rules + local/configured LLM extractor outside the lock (same as /api/triage)
+        reader, limited = S.triage.extractor, False
+        if S.settings.llm_remote:
+            limited = body.allow_remote and not _take_remote_slot()
+            if limited or not body.allow_remote:
+                reader = S.triage.rules
+        ex = reader.extract(body.report)
+        if limited:
+            ex.warnings.append("Today's limit for AI reading is reached. Extracted with rules on this server only.")
     with S.lock:
         mm = _get_multimodal()
-        if body.report.strip():
-            if len(body.report) > S.settings.max_report_chars:
-                raise HTTPException(413, f"Report is longer than {S.settings.max_report_chars} characters")
-            return mm.analyze_report(
+        if ex is not None:
+            out = mm.analyze_report(
                 body.report, candidate_genes=cands, ga_weeks=body.ga_weeks,
                 case_id=body.case_id, use_dev_priors=body.use_fetal_prior, top_k=body.top_k,
+                extraction=ex,
             )
+            if body.referral_text.strip():
+                if len(body.referral_text) > S.settings.max_report_chars:
+                    raise HTTPException(413, "Referral text exceeds configured length limit.")
+                out["referral_review"] = compare_documents(S.triage.rules, body.report, body.referral_text)
+            return out
         ont = mm.kb.ont
         def _resolve_list(ids: list[str]) -> list[str]:
             out = []
@@ -514,13 +533,15 @@ def hpo_search(q: str = Query(min_length=2, max_length=100), k: int = Query(10, 
 def _asset_version() -> str:
     """Content hash of the UI files, so each deploy gets new asset URLs (no stale browser or CDN copy)."""
     h = hashlib.sha256()
-    for name in ("app.js", "styles.css", "theme.js", "index.html"):
-        h.update((STATIC / name).read_bytes())
+    for name in ("app.js", "workbench.js", "pp4.js", "styles.css", "theme.js", "index.html"):
+        p = STATIC / name
+        if p.exists():
+            h.update(p.read_bytes())
     return h.hexdigest()[:12]
 
 
 ASSET_V = _asset_version()
-INDEX_HTML = re.sub(r'(/static/(?:app\.js|styles\.css|theme\.js))"', rf'\1?v={ASSET_V}"',
+INDEX_HTML = re.sub(r'(/static/(?:app\.js|workbench\.js|styles\.css|theme\.js))"', rf'\1?v={ASSET_V}"',
                     (STATIC / "index.html").read_text(encoding="utf-8"))
 
 

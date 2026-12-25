@@ -546,9 +546,52 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
     story.append(lt)
     story.append(Spacer(1, 3 * mm))
 
+    matched = pp4_res.get("matched_findings") or []
+    if matched:
+        story.append(_section("02B", "Matched Prenatal Findings", S))
+        m_rows = [[_p("HPO / Finding", S["label"]), _p("Status", S["label"]), _p("Catalog LR", S["label"]), _p("Fetal Cohort LR", S["label"])]]
+        for mf in matched[:8]:
+            m_rows.append([
+                _p(f"{mf.get('label', '')} ({mf.get('hpo_id', '')})", S["cellb"]),
+                _p(mf.get("status", "present"), S["cell"]),
+                _p(f"{mf.get('catalog_log10_lr', 0.0):+.2f}", S["cell"]),
+                _p(f"{mf.get('fetal_cohort_log10_lr', 0.0):+.2f} (n={mf.get('fetal_cohort_cases_with_term', 0)})", S["cell"]),
+            ])
+        mt = Table(m_rows, colWidths=[CW * 0.44, CW * 0.14, CW * 0.18, CW * 0.24])
+        mt.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), ACC_SOFT),
+            ("GRID", (0, 0), (-1, -1), 0.4, LINE),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ]))
+        story.append(mt)
+        story.append(Spacer(1, 3 * mm))
+
+    unseen = pp4_res.get("unseen_expected_features") or []
+    if unseen:
+        story.append(_section("03", "Gestational-Age Visibility Audit (Unseen Expected Features)", S))
+        u_rows = [[_p("Expected Feature", S["label"]), _p("Status at Current GA", S["label"]), _p("Detectability / Guidance", S["label"])]]
+        for uf in unseen[:6]:
+            u_rows.append([
+                _p(f"{uf.get('label', '')} ({uf.get('hpo_id', '')})", S["cellb"]),
+                _p(str(uf.get("visibility_status", "")).replace("_", " "), S["cell"]),
+                _p(f"sens={uf.get('detection_sensitivity', 0.0):.2f} · {uf.get('guidance', '')}", S["cell"]),
+            ])
+        ut = Table(u_rows, colWidths=[CW * 0.34, CW * 0.24, CW * 0.42])
+        ut.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), ACC_SOFT),
+            ("GRID", (0, 0), (-1, -1), 0.4, LINE),
+            ("TOPPADDING", (0, 0), (-1, -1), 4),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ("LEFTPADDING", (0, 0), (-1, -1), 5),
+        ]))
+        story.append(ut)
+        story.append(Spacer(1, 3 * mm))
+
     cues = pp4_res.get("targeted_scan_cues") or []
     if cues:
-        story.append(_section("03", "Targeted Reverse-Phenotyping Scan Cues", S))
+        story.append(_section("04", "Targeted Reverse-Phenotyping Scan Cues", S))
         c_rows = [[_p("Structure / Finding", S["label"]), _p("Min GA", S["label"]), _p("Guidance", S["label"])]]
         for cue in cues[:6]:
             c_rows.append([
@@ -567,7 +610,7 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
         story.append(ct)
         story.append(Spacer(1, 3 * mm))
 
-    story.append(_section("04", "Validity & Provenance", S))
+    story.append(_section("05", "Validity & Provenance", S))
     story.append(_p(
         f"GenCC: {val.get('gencc_tier', 'None')} | PanelApp AU Fetal: {val.get('panelapp_au_fetal', 'None')} | "
         f"PanelApp UK R21: {val.get('panelapp_uk_r21', 'None')}",

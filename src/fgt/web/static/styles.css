@@ -612,3 +612,56 @@ textarea { min-height: 180px; }
 .dl__more { padding-left: 0; margin-top: var(--s-1); }
 .look__tag { margin-left: var(--s-2); }
 .verdict--maybe { max-width: 9em; }
+
+/* ---------- unified 2-stage workflow tabs & Stage 2 FetalPP4 v2 workbench ---------- */
+.stage-nav { margin-top: var(--s-5); display: flex; flex-wrap: wrap; gap: var(--s-2); border-bottom: 1px solid var(--line); padding-bottom: var(--s-3); }
+.stage-tab {
+  display: inline-flex; align-items: center; gap: var(--s-2);
+  font: 600 var(--t-14)/1.2 var(--sans); color: var(--ink-2);
+  background: var(--surface); border: 1px solid var(--line-2); border-radius: var(--r-pill);
+  padding: 10px 18px; cursor: pointer;
+  transition: background .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease);
+}
+.stage-tab:hover { color: var(--ink); border-color: var(--ink-3); }
+.stage-tab[aria-selected="true"] { background: var(--acc); color: var(--on-acc); border-color: var(--acc); box-shadow: var(--shadow-1); }
+.stage-tab__pill {
+  font: 500 var(--t-11)/1 var(--mono); padding: 3px 7px; border-radius: var(--r-pill);
+  background: var(--surface-2); color: var(--ink-2);
+}
+.stage-tab[aria-selected="true"] .stage-tab__pill { background: color-mix(in srgb, var(--on-acc) 18%, transparent); color: var(--on-acc); }
+.intro__sub { margin-top: var(--s-2); max-width: 78ch; font-size: var(--t-14); color: var(--ink-2); }
+.handoff-row { margin-top: var(--s-3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); font-size: var(--t-14); }
+
+.v2-form { margin-top: var(--s-5); display: grid; gap: var(--s-4); }
+.v2-form textarea { min-height: 112px; }
+.v2-stack { display: grid; gap: var(--s-6); }
+.v2-body { padding: var(--s-5) var(--s-8) var(--s-6); display: grid; gap: var(--s-5); }
+.v2-meta { font-size: var(--t-14); color: var(--ink-2); line-height: 1.5; }
+.v2-meta strong { color: var(--ink); }
+.v2-kpi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.v2-kpi__item { padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--r-2); background: var(--paper); display: grid; gap: 4px; }
+.v2-kpi__lbl { font: 600 var(--t-11)/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.v2-kpi__val { font: 500 var(--t-18)/1.2 var(--serif); color: var(--ink); font-variant-numeric: tabular-nums; }
+.v2-kpi__sub { font-size: var(--t-12); color: var(--ink-3); }
+.v2-card { border: 1px solid var(--line); border-radius: var(--r-2); padding: var(--s-4); background: var(--paper); display: grid; gap: var(--s-3); }
+.v2-card h3 { font: 600 var(--t-15)/1.25 var(--sans); color: var(--ink); }
+.v2-list { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s-2); font-size: var(--t-14); color: var(--ink-2); }
+.v2-list strong { color: var(--ink); }
+.v2-tbl-wrap { overflow-x: auto; }
+.v2-tbl { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
+.v2-tbl th { text-align: left; font: 600 var(--t-11)/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); padding: var(--s-2) var(--s-3) var(--s-2) 0; border-bottom: 1px solid var(--line-2); white-space: nowrap; }
+.v2-tbl td { padding: var(--s-3) var(--s-3) var(--s-3) 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.v2-tbl tr:last-child td { border-bottom: 0; }
+.v2-tbl tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+.badge { display: inline-block; font: 600 var(--t-11)/1 var(--mono); padding: 4px 8px; border-radius: var(--r-pill); border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
+.badge--ok { background: color-mix(in srgb, var(--ok) 15%, var(--surface)); border-color: color-mix(in srgb, var(--ok) 40%, transparent); color: var(--ok); }
+.badge--info { background: var(--acc-soft); border-color: var(--acc-line); color: var(--acc); }
+.badge--warn { background: var(--warn-soft); border-color: var(--warn-line); color: var(--warn); }
+.badge--danger { background: var(--danger-soft); border-color: color-mix(in srgb, var(--danger) 40%, transparent); color: var(--danger); }
+.v2-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.v2-actions .btn--primary { flex: none; }
+@media (max-width: 760px) {
+  .v2-body { padding: var(--s-4) var(--s-5) var(--s-5); }
+  .v2-kpi { grid-template-columns: 1fr 1fr; }
+}
+@media print { .stage-nav, #stage2-main .input { display: none !important; } }

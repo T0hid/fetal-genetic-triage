@@ -9,21 +9,21 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2322406b'/%3E%3Cpath d='M16 7 7.5 22.5A17.68 17.68 0 0 0 24.5 22.5Z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='17' r='2.6' fill='%23e7966f'/%3E%3C/svg%3E">
 <script src="/static/theme.js"></script>
 <link rel="stylesheet" href="/static/styles.css">
-<script src="/static/pp4.js" defer></script>
+<script src="/static/workbench.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#stage2-main">Skip to content</a>
 
 <header class="topbar">
   <div class="wrap topbar__inner">
     <a class="brand" href="/" aria-label="Fetal Genetic Triage, home">
-      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M16 7 7.5 22.5A17.68 17.68 0 0 0 24.5 22.5Z"/><circle cx="16" cy="17" r="2.6"/></svg>
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M16 7 7.5 22.5A17.68 17.68 0 0 0 24.5 22.5Z"/><circle cx="16" cy='17' r="2.6"/></svg>
       <span class="brand__name">Fetal Genetic Triage</span>
       <span class="brand__ver">v2 · FetalPP4</span>
     </a>
     <div class="topbar__tools">
-      <a class="btn btn--quiet" href="/">← Stage 1: Pre-sequencing</a>
-      <a class="btn btn--quiet" href="/static/review.html">Scan vs Referral</a>
+      <a class="btn btn--quiet btn--sm" href="/">← Unified 2-Stage App</a>
+      <a class="btn btn--quiet btn--sm" href="/static/review.html">Scan vs Referral</a>
       <div class="theme" role="radiogroup" aria-label="Colour theme">
         <button type="button" role="radio" data-theme-set="system" aria-label="Match system theme" title="Match system">
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5"/><path d="M7 17h6M10 13.5V17"/></svg>
@@ -42,94 +42,115 @@
 <section class="intro" aria-labelledby="intro-title">
   <div class="wrap">
     <h1 id="intro-title" class="display">Stage 2: Multi-modal VUS ranking &amp; <em>negative-safe</em> Bayesian PP4.</h1>
-    <p class="muted">Calibrated and audited on 332 real genotype-negative prenatal exomes and 1,050 wrong-gene controls to prevent false PP4 upgrades (4.2%–4.8% vs 25.3%–70.8% in postnatal tools). Combines Full-HPO Phrank, curated fetal cohorts, Descartes human fetal single-cell organs (72–129 pcd), MGI/IMPC embryonic lethality, and ClinGen validity guardrails.</p>
+    <p class="intro__sub">Calibrated and audited on 332 real genotype-negative prenatal exomes and 1,050 wrong-gene controls to prevent false PP4 upgrades (4.2%–4.8% vs 25.3%–70.8% in Exomiser/LIRICAL). Includes hybrid report upload, scan-vs-referral discrepancy audit, Descartes fetal organs (72–129 pcd), MGI/IMPC embryonic lethality, NextLook v2 scan cues, and auditable Clinical PP4 PDF export.</p>
   </div>
 </section>
 
-<main id="main" class="wrap layout">
-  <section class="panel input" aria-labelledby="in-title">
+<main id="stage2-main" class="wrap layout">
+  <section class="panel input" aria-labelledby="v2-in-title">
     <header class="panel__head">
-      <h2 id="in-title" class="h2">Post-sequencing input</h2>
+      <h2 id="v2-in-title" class="h2">Post-sequencing input</h2>
     </header>
-    <p class="alert alert--warn"><strong>Research &amp; laboratory decision support only.</strong> Do not enter patient identifiers. Pure phenotype layers only enter PP4 (capped at Strong / +4 pts; blocked on unestablished genes and isolated nonspecific/soft-marker findings).</p>
+    <p class="alert alert--info"><strong>Negative-sample safety focus:</strong> Pure phenotype layers only enter PP4 (capped at Strong/+4 pts; blocked on novel genes &amp; soft-marker/non-genetic presentations).</p>
 
-    <form id="pp4-form" novalidate>
-      <div class="drop" id="drop">
-        <input id="file" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="sr">
+    <form id="v2-form" class="v2-form" novalidate>
+      <div class="drop" id="v2-drop">
+        <input id="v2-file" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="sr">
         <svg class="drop__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></svg>
         <div class="drop__txt">
-          <label for="file" class="drop__btn">Upload imaging report</label> <span>(PDF, DOCX, TXT)</span>
-          <span class="drop__meta" id="drop-meta">Extracted in memory on this server only.</span>
+          <label for="v2-file" class="drop__btn">Upload hospital report</label> <span>(PDF, DOCX, TXT)</span>
+          <span class="drop__meta" id="v2-drop-meta">Extracted in memory on this server only.</span>
         </div>
       </div>
 
+      <div class="examples" aria-label="Load Stage 2 synthetic demo">
+        <span class="label">Stage 2 synthetic demos</span>
+        <button type="button" class="chip-btn" id="v2-demo-fgfr3">FGFR3 skeletal VUS (PP4 upgrade)</button>
+        <button type="button" class="chip-btn" id="v2-demo-negative">Soft-marker negative + missing referral detail</button>
+      </div>
+
       <label class="field">
-        <span class="label">Fetal imaging report text <span class="opt">or leave blank and enter HPO IDs below</span></span>
-        <textarea id="report" rows="5" spellcheck="false" placeholder="e.g. 20+2 weeks morphology scan. Severe micromelia, macrocephaly, platyspondyly. No hydrops."></textarea>
+        <span class="label">Fetal imaging report text <span class="opt">or enter HPO IDs below</span></span>
+        <textarea id="v2-report" rows="5" spellcheck="false" placeholder="e.g. Detailed anatomy scan at 20+2 weeks. Severe micromelia, macrocephaly, platyspondyly. No hydrops."></textarea>
+      </label>
+
+      <div class="ai" id="v2-ai-box" hidden>
+        <label class="check">
+          <input id="v2-ai" type="checkbox">
+          <span class="check__box" aria-hidden="true"></span>
+          <span>Read with Hybrid AI + Rules. <span class="opt" id="v2-ai-short">Finds more phrasing; remove patient identifiers first.</span></span>
+        </label>
+      </div>
+
+      <details class="fund" id="v2-referral-box">
+        <summary>Optional: Check lab referral against ultrasound report <span class="opt">flags omitted findings before PP4</span></summary>
+        <label class="field">
+          <span class="label">Lab referral / requisition summary</span>
+          <textarea id="v2-referral" rows="3" spellcheck="false" placeholder="Paste the shorter clinical notes sent to the genomics lab to audit for omitted or conflicting findings."></textarea>
+        </label>
+      </details>
+
+      <label class="field">
+        <span class="label">Present HPO IDs <span class="opt">optional override (comma-separated)</span></span>
+        <input id="v2-hpo-present" type="text" placeholder="e.g. HP:0000256, HP:0002983, HP:0000926">
       </label>
 
       <label class="field">
-        <span class="label">Present HPO IDs <span class="opt">comma-separated (overrides report text if entered)</span></span>
-        <input id="hpo-present" type="text" placeholder="e.g. HP:0000256, HP:0002983, HP:0000926">
+        <span class="label">Absent HPO IDs <span class="opt">optional, explicitly examined &amp; absent</span></span>
+        <input id="v2-hpo-absent" type="text" placeholder="e.g. HP:0001789">
       </label>
 
       <label class="field">
-        <span class="label">Absent HPO IDs <span class="opt">optional, explicitly looked for &amp; not seen</span></span>
-        <input id="hpo-absent" type="text" placeholder="e.g. HP:0001789">
-      </label>
-
-      <label class="field">
-        <span class="label">Candidate VUS genes from VCF <span class="opt">comma-separated (optional — leave blank for genome-wide fetal ranking)</span></span>
-        <input id="genes" type="text" placeholder="e.g. FGFR3, COL2A1, L1CAM, PKHD1, KMT2D">
+        <span class="label">Candidate VUS genes from VCF <span class="opt">comma-separated (leave blank for genome-wide fetal ranking)</span></span>
+        <input id="v2-genes" type="text" placeholder="e.g. FGFR3, COL2A1, L1CAM, PKHD1, KMT2D">
       </label>
 
       <div class="patient fund__grid">
         <label class="field">
           <span class="label">Gestational age (weeks)</span>
-          <input id="ga" type="number" min="4" max="44" step="0.5" value="20" placeholder="20">
+          <input id="v2-ga" type="number" min="4" max="44" step="0.5" placeholder="auto or e.g. 20">
         </label>
         <label class="field">
-          <span class="label">Existing non-PP4 ACMG points <span class="opt">optional preview</span></span>
-          <input id="non-pp4-pts" type="number" min="-16" max="20" step="1" value="4" placeholder="e.g. 4 (VUS)">
+          <span class="label">Existing non-PP4 ACMG pts</span>
+          <input id="v2-non-pp4-pts" type="number" min="-16" max="20" step="1" value="4" placeholder="e.g. 4 (VUS)">
         </label>
         <label class="field">
           <span class="label">Case reference</span>
-          <input id="caseid" type="text" value="case-v2-1" maxlength="64" pattern="[A-Za-z0-9._\-]+">
+          <input id="v2-caseid" type="text" value="case-v2-1" maxlength="64" pattern="[A-Za-z0-9._\-]+">
         </label>
       </div>
 
       <label class="check">
-        <input id="use-priors" type="checkbox" checked>
+        <input id="v2-use-priors" type="checkbox" checked>
         <span class="check__box" aria-hidden="true"></span>
-        <span>Include developmental essentiality priors (IMPC embryonic lethality + gnomAD v4.1 LOEUF + PanelApp/GenCC) for gene ranking <em>(never used inside PP4)</em></span>
+        <span>Include developmental essentiality priors (IMPC lethality + gnomAD v4.1 LOEUF + PanelApp/GenCC) for VUS ranking <em>(never used inside PP4)</em></span>
       </label>
 
       <div class="actions">
-        <button class="btn btn--primary" id="run-v2" type="submit">
+        <button class="btn btn--primary" id="v2-run" type="submit">
           <span class="btn__label">Rank genes &amp; assess PP4</span>
           <span class="spinner" aria-hidden="true"></span>
         </button>
-        <button class="btn btn--quiet" id="load-demo" type="button">Load FGFR3 demo</button>
-        <button class="btn btn--quiet" id="clear" type="button">Clear</button>
+        <button class="btn btn--quiet" id="v2-clear" type="button">Clear</button>
       </div>
-      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <p class="form-error" id="v2-form-error" role="alert" hidden></p>
     </form>
   </section>
 
-  <section class="results" id="results" aria-live="polite" aria-labelledby="out-title">
-    <div class="sheet empty" id="empty">
+  <section class="results v2-stack" id="v2-results" aria-live="polite" aria-labelledby="v2-out-title">
+    <div class="sheet empty" id="v2-empty">
       <header class="sheet__head">
-        <h2 id="out-title" class="h2">FetalPP4 v2 Output</h2>
-        <span class="sheet__status">Ready</span>
+        <h2 id="v2-out-title" class="h2">FetalPP4 v2 Output</h2>
+        <span class="sheet__status">Negative-safe calibrated</span>
       </header>
       <ol class="steps">
-        <li><span class="steps__n">1</span><div><h3>Multi-modal VUS ranking</h3><p>Combines full-HPO Phrank, curated fetal cohorts, Descartes human fetal single-cell organs, and MGI/IMPC embryonic evidence.</p></div></li>
-        <li><span class="steps__n">2</span><div><h3>Negative-safe Bayesian PP4</h3><p>Click any gene to compute ClinGen-guarded PP4 points (capped at Strong/+4) and preview ACMG v3/v4 reclassification.</p></div></li>
-        <li><span class="steps__n">3</span><div><h3>Auditable exports</h3><p>Download a 1-page Clinical PP4 Evidence PDF or an enriched GA4GH Phenopacket v2 JSON.</p></div></li>
+        <li><span class="steps__n">1</span><div><h3>Hybrid NLP &amp; referral audit</h3><p>Upload a real ultrasound report (PDF/DOCX/TXT) and optionally audit the lab referral for missing findings before scoring.</p></div></li>
+        <li><span class="steps__n">2</span><div><h3>Multi-modal VUS ranking + NextLook v2</h3><p>Combines Full-HPO Phrank, curated fetal cohorts, Descartes fetal single-cell organs, MGI/IMPC embryonic lethality, and gene-driven follow-up scan cues.</p></div></li>
+        <li><span class="steps__n">3</span><div><h3>ClinGen-guarded Bayesian PP4 &amp; PDF</h3><p>Blocks false PP4 on novel genes, soft markers, and non-genetic complexes; previews ACMG v3/v4 reclassification and exports a 1-page Clinical Evidence PDF + Phenopacket v2 JSON.</p></div></li>
       </ol>
     </div>
-    <div id="out" class="sheet" hidden></div>
-    <div id="pp4-detail" class="sheet" hidden></div>
+    <div id="v2-out" class="sheet" hidden></div>
+    <div id="v2-pp4-detail" class="sheet" hidden></div>
   </section>
 </main>
 

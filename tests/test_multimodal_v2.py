@@ -108,3 +108,28 @@ def test_api_v1_fetal_rank_v2_and_pp4():
         r_ui = client.get("/static/pp4.html")
         assert r_ui.status_code == 200
         assert "FetalPP4 v2" in r_ui.text
+
+        # Unified 2-Stage main index page includes both Stage 1 & Stage 2 tabs + workbench
+        r_home = client.get("/")
+        assert r_home.status_code == 200
+        assert 'id="stage1-tab"' in r_home.text
+        assert 'id="stage2-tab"' in r_home.text
+        assert 'id="v2-form"' in r_home.text
+        assert "/static/workbench.js" in r_home.text
+
+        # Hybrid report extraction + scan-vs-referral discrepancy audit + NextLook v2 cues
+        r_rep = client.post("/api/v1/fetal-rank-v2", json={
+            "report": "Detailed scan at 20+2 weeks. Severe micromelia, macrocephaly, platyspondyly. No hydrops.",
+            "referral_text": "20 weeks. Macrocephaly.",
+            "candidate_genes": ["FGFR3", "L1CAM", "PKHD1"],
+            "use_fetal_prior": True,
+        })
+        assert r_rep.status_code == 200
+        d_rep = r_rep.json()
+        assert d_rep["candidates"][0]["gene"] == "FGFR3"
+        assert d_rep["extractor"]
+        assert len(d_rep["extracted_findings"]) >= 2
+        assert "referral_review" in d_rep
+        assert any(row["kind"] == "Scan only" for row in d_rep["referral_review"]["rows"])
+        assert "next_look_v2" in d_rep
+        assert isinstance(d_rep["next_look_v2"].get("items"), list)

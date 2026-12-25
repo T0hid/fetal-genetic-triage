@@ -23,9 +23,11 @@ import math
 from pathlib import Path
 
 from .dev_layers import DevelopmentalLayers, FullHpoPhrank
+from .extract import Extraction
 from .fetal_intel import FetalIntelEngine
 from .fetal_kb import FetalKB, load_fetal_kb
 from .kb import DEFAULT_DATA, KB, build_kb, load_resource
+from .nextlook import NextLook
 from .pp4 import acmg_class_from_points, assign_pp4_tier
 from .score import Scorer
 
@@ -48,6 +50,7 @@ class MultiModalFetalEngine:
 
         kb.precompute_prop()
         self.base = FetalIntelEngine(kb, fetal_kb, scorer=scorer or Scorer(kb), use_fetal_kb=True, use_fetal_prior=False)
+        self.nextlook = NextLook(self.base.sc)
         self.dev = DevelopmentalLayers(self.data_dir, kb)
 
         raw = self.data_dir / "raw"
@@ -229,6 +232,26 @@ class MultiModalFetalEngine:
 
         desc_organs = self.dev.map_hpos_to_descartes_organs(list(present))
         mgi_organs = self.dev.map_hpos_to_mgi_organs(list(present))
+        safety_block, safety_cautions = self.check_pp4_safety_cautions(list(present))
+
+        # Upgrade NextLook reverse-phenotyping scan cues to v2's top candidate VUS genes!
+        next_look_v2 = {"items": [], "note": ""}
+        if include_details and shown:
+            top_weights: dict[str, float] = {}
+            max_s = shown[0][0]
+            for rank_s, _, g, _, _ in shown[:10]:
+                d = detail_map.get(g)
+                did = d.get("best_catalog_disease_id") if d else None
+                if did and did in self.kb.diseases:
+                    w = math.exp(max(-10.0, min(0.0, rank_s - max_s)))
+                    top_weights[did] = max(top_weights.get(did, 0.0), w)
+            if top_weights:
+                tot_w = sum(top_weights.values())
+                post = {did: w / tot_w for did, w in top_weights.items()}
+                next_look_v2 = self.nextlook.suggest(
+                    post, list(present), list(absent), list(uncertain),
+                    ga_weeks=ga_weeks, cardiac_protocol=cardiac_protocol, k=5,
+                )
 
         cards = []
         for idx, (rank_s, pure_s, g, r_parts, p_parts) in enumerate(shown, start=1):
@@ -265,11 +288,14 @@ class MultiModalFetalEngine:
             "mode": self.mode,
             "omim_free": self.omim_free,
             "use_dev_priors": use_dev_priors,
+            "pp4_safety_blocked": safety_block,
+            "pp4_safety_cautions": safety_cautions,
             "scan_context": {
                 **base_res["scan_context"],
                 "mapped_descartes_fetal_organs": desc_organs,
                 "mapped_mgi_dev_organs": mgi_organs,
             },
+            "next_look_v2": next_look_v2,
             "n_candidates_evaluated": len(pool),
             "candidates": cards,
         }
@@ -378,8 +404,9 @@ class MultiModalFetalEngine:
         case_id: str = "case-1",
         use_dev_priors: bool = True,
         top_k: int = 20,
+        extraction: Extraction | None = None,
     ) -> dict:
-        ex = self.base.rules.extract(report_text)
+        ex = extraction if extraction is not None else self.base.rules.extract(report_text)
         ga = ga_weeks if ga_weeks is not None else ex.ga_weeks
         present = [f.hpo_id for f in ex.findings if f.status == "present"]
         absent = [f.hpo_id for f in ex.findings if f.status == "absent"]
@@ -395,6 +422,8 @@ class MultiModalFetalEngine:
         )
         return {
             "case_id": case_id,
+            "extractor": ex.extractor,
+            "warnings": list(ex.warnings),
             "extracted_findings": [
                 {"hpo_id": f.hpo_id, "label": f.label, "status": f.status, "evidence": f.evidence}
                 for f in ex.findings
