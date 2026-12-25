@@ -9,6 +9,7 @@
   const tab2 = $("stage2-tab");
   const main1 = $("main");
   const main2 = $("stage2-main");
+  const introTitle = $("intro-title");
 
   function setStage(stage) {
     if (!tab1 || !tab2 || !main1 || !main2) return;
@@ -17,6 +18,11 @@
     tab2.setAttribute("aria-selected", String(isTwo));
     main1.hidden = isTwo;
     main2.hidden = !isTwo;
+    if (introTitle) {
+      introTitle.innerHTML = isTwo
+        ? "From a fetal imaging report to <em>negative-safe</em> VUS ranking &amp; PP4."
+        : "From a fetal imaging report to a <em>draft</em> genetic referral.";
+    }
     try {
       const targetHash = isTwo ? "#stage2" : "#stage1";
       if (window.location.hash !== targetHash) {
@@ -492,6 +498,11 @@
       .join("");
 
     body += `
+      <div class="v2-lookup">
+        <label for="v2-lookup-gene">Check PP4 for any gene</label>
+        <input id="v2-lookup-gene" type="text" placeholder="e.g. MAP2K1" maxlength="30">
+        <button type="button" class="btn btn--quiet btn--sm" id="v2-lookup-go">Assess PP4</button>
+      </div>
       <div class="v2-tbl-wrap">
         <table class="v2-tbl">
           <thead><tr><th>#</th><th>Gene</th><th>v2 Rank</th><th>Pure Pheno</th><th>Fetal Cases</th><th>ClinGen</th><th>PP4</th></tr></thead>
@@ -535,6 +546,22 @@
       btn.addEventListener("click", () => assessGene(btn.dataset.gene));
     });
 
+    const lookupIn = $("v2-lookup-gene");
+    const lookupBtn = $("v2-lookup-go");
+    if (lookupBtn && lookupIn) {
+      const runLookup = () => {
+        const g = lookupIn.value.trim().toUpperCase();
+        if (g) assessGene(g);
+      };
+      lookupBtn.addEventListener("click", runLookup);
+      lookupIn.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          runLookup();
+        }
+      });
+    }
+
     const dlPkt = $("v2-dl-pkt");
     if (dlPkt) {
       dlPkt.addEventListener("click", () => {
@@ -573,6 +600,7 @@
       return;
     }
 
+    const topK = parseInt($("v2-topk")?.value || "50", 10) || 50;
     const payload = {
       report: hpoPresent.length ? "" : report,
       referral_text: hpoPresent.length ? "" : referral,
@@ -582,7 +610,7 @@
       candidate_genes: genes,
       ga_weeks: ga,
       use_fetal_prior: $("v2-use-priors").checked,
-      top_k: 20,
+      top_k: topK,
       case_id: $("v2-caseid").value.trim() || "case-v2-1",
     };
 
