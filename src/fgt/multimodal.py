@@ -101,16 +101,13 @@ class MultiModalFetalEngine:
         if not resolved:
             return True, ["No resolved phenotype terms provided."]
 
-        # 1. Check known non-genetic patterns (e.g., limb body wall complex, TRAP, amniotic band)
-        pres_anc = set()
-        for h in resolved:
-            pres_anc |= ont.ancestors(h, include_self=True)
+        # 1. Check isolated low-yield / non-genetic patterns (fires ONLY when ALL present terms fall under the pattern)
         for pat in self.kb.patterns:
             pterms = pat.get("terms") or []
-            if pterms and all(t in pres_anc for t in pterms):
+            if pterms and all(any(ont.is_a(q, t) for t in pterms) for q in resolved):
                 block = True
                 cautions.append(
-                    f"Matches known non-genetic/low-yield pattern '{pat['name']}' — PP4 withheld to prevent false upgrade."
+                    f"Matches known non-genetic/low-yield isolated pattern '{pat['name']}' — PP4 withheld to prevent false upgrade."
                 )
 
         # 2. Check if ALL findings are ultrasound soft markers or nonspecific findings (e.g. isolated FGR)

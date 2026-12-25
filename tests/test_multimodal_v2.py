@@ -133,3 +133,32 @@ def test_api_v1_fetal_rank_v2_and_pp4():
         assert any(row["kind"] == "Scan only" for row in d_rep["referral_review"]["rows"])
         assert "next_look_v2" in d_rep
         assert isinstance(d_rep["next_look_v2"].get("items"), list)
+
+        # Isolated VSD MUST remain safety-blocked, while complex CHD + VSD (e.g. PreGen 144 SMAD2) must NOT be blocked
+        r_iso_vsd = client.post("/api/v1/pp4", json={
+            "gene": "SMAD2",
+            "present": ["HP:0001629"],  # Isolated VSD
+            "ga_weeks": 24.0,
+        })
+        assert r_iso_vsd.status_code == 200
+        assert r_iso_vsd.json()["pp4_safety_blocked"] is True
+
+        r_complex_chd = client.post("/api/v1/pp4", json={
+            "gene": "SMAD2",
+            "present": ["HP:0011662", "HP:0001629", "HP:0001669", "HP:0030853"],  # Tricuspid atresia + VSD + TGA + Heterotaxy
+            "ga_weeks": 24.0,
+        })
+        assert r_complex_chd.status_code == 200
+        d_chd = r_complex_chd.json()
+        assert d_chd["pp4_safety_blocked"] is False
+        assert d_chd["pp4"]["pp4_points"] >= 1
+
+        # Comma-separated 'suspected ...' must not mark preceding finding as uncertain (PreGen 262)
+        r_comma = client.post("/api/v1/fetal-rank-v2", json={
+            "report": "Micrognathia, suspected stickler syndrome in mother",
+            "candidate_genes": ["COL11A1", "FGFR3", "PKHD1"],
+        })
+        assert r_comma.status_code == 200
+        d_comma = r_comma.json()
+        assert any(f["hpo_id"] == "HP:0000347" and f["status"] == "present" for f in d_comma["extracted_findings"])
+        assert d_comma["candidates"][0]["gene"] == "COL11A1"

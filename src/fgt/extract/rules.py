@@ -103,12 +103,13 @@ class RuleExtractor:
 
     def _status(self, clause: str, start: int, end: int) -> str:
         before, after = clause[:start], clause[end:]
+        after_seg = after.split(",", 1)[0]
         b_words = normalise(before).split()[-6:]
         if self._has(PRE_NEG, " ".join(b_words)):
             return "absent"
-        if self._has(POST_NEG, " ".join(normalise(after).split()[:5])):
+        if self._has(POST_NEG, " ".join(normalise(after_seg).split()[:5])):
             return "absent"
-        if self._has(UNCERTAIN, " ".join(b_words)) or self._has(UNCERTAIN, after[:40]):
+        if self._has(UNCERTAIN, " ".join(b_words)) or self._has(UNCERTAIN, after_seg[:40]):
             return "uncertain"
         return "present"
 
