@@ -1,6 +1,6 @@
 .git
 .venv
-data
+data/cache
 validation
 docs
 tests
