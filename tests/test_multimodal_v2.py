@@ -1,0 +1,110 @@
+"""End-to-end tests for FetalPP4 v2 Multi-Modal Engine, ClinGen validity guardrail, and API endpoints."""
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+
+from fgt.fetal_kb import load_fetal_kb
+from fgt.kb import build_kb
+from fgt.multimodal import MultiModalFetalEngine
+from fgt.web.app import app
+
+
+@pytest.fixture(scope="module")
+def mm_orpha():
+    kb = build_kb(sources=("ORPHA",))
+    fkb = load_fetal_kb()
+    return MultiModalFetalEngine(kb, fkb)
+
+
+def test_multimodal_skeletal_dysplasia_ranks_fgfr3_first(mm_orpha: MultiModalFetalEngine):
+    """FGFR3 should rank #1 over unrelated brain/heart genes on classic skeletal dysplasia HPOs."""
+    res = mm_orpha.rank_candidates(
+        present=["HP:0000256", "HP:0002983", "HP:0000926"],  # Macrocephaly, Micromelia, Platyspondyly
+        candidate_genes=["FGFR3", "L1CAM", "KMT2D", "PKHD1", "TSC2"],
+        ga_weeks=20.0,
+        use_dev_priors=False,
+    )
+    assert res["omim_free"] is True
+    assert res["candidates"][0]["gene"] == "FGFR3"
+    assert res["candidates"][0]["v2_pure_phenotype_score"] > res["candidates"][1]["v2_pure_phenotype_score"]
+    assert "Muscle" in res["scan_context"]["mapped_descartes_fetal_organs"]
+    assert "skeleton" in res["scan_context"]["mapped_mgi_dev_organs"]
+
+
+def test_clingen_validity_guardrail_blocks_novel_gene_pp4(mm_orpha: MultiModalFetalEngine):
+    """Per Biesecker et al. (AJHG 2024), PP4 must NOT be assigned to unestablished/novel genes."""
+    res_novel = mm_orpha.assess_pp4(
+        present=["HP:0000256", "HP:0002983", "HP:0000926"],
+        gene="FAKE_NOVEL_GENE_XYZ",
+        ga_weeks=20.0,
+    )
+    assert res_novel["clingen_pp4_eligible"] is False
+    assert res_novel["pp4"]["pp4_tier"] == "PP4_NotEligible_NovelGene"
+    assert res_novel["pp4"]["pp4_points"] == 0
+
+    res_fgfr3 = mm_orpha.assess_pp4(
+        present=["HP:0000256", "HP:0002983", "HP:0000926"],
+        gene="FGFR3",
+        ga_weeks=20.0,
+        existing_non_pp4_points=4,
+    )
+    assert res_fgfr3["clingen_pp4_eligible"] is True
+    assert res_fgfr3["pp4"]["pp4_points"] in (1, 2, 4)
+    assert res_fgfr3["pp4"]["pp4_tier"] != "PP4_VeryStrong"  # Hard capped at Strong (+4)
+    assert res_fgfr3["acmg_reclassification"]["non_pp4_points"] == 4
+
+
+def test_api_v1_fetal_rank_v2_and_pp4():
+    with TestClient(app) as client:
+        r1 = client.post("/api/v1/fetal-rank-v2", json={
+            "present": ["HP:0000256", "HP:0002983", "HP:0000926"],
+            "candidate_genes": ["FGFR3", "L1CAM", "PKHD1"],
+            "ga_weeks": 20.0,
+            "use_fetal_prior": True,
+        })
+        assert r1.status_code == 200
+        d1 = r1.json()
+        assert d1["engine"] == "FetalPP4_v2_multimodal"
+        assert d1["candidates"][0]["gene"] == "FGFR3"
+
+        r2 = client.post("/api/v1/pp4", json={
+            "gene": "FGFR3",
+            "present": ["HP:0000256", "HP:0002983", "HP:0000926"],
+            "ga_weeks": 20.0,
+            "existing_non_pp4_points": 4,
+        })
+        assert r2.status_code == 200
+        d2 = r2.json()
+        assert d2["gene"] == "FGFR3"
+        assert d2["clingen_pp4_eligible"] is True
+        assert d2["pp4"]["pp4_points"] <= 4
+
+        # Soft-marker / nonspecific negative-sample safety guardrail blocks isolated IUGR
+        r_ns = client.post("/api/v1/pp4", json={
+            "gene": "FGFR3",
+            "present": ["HP:0001511"],  # Intrauterine growth retardation (isolated nonspecific)
+            "ga_weeks": 20.0,
+        })
+        assert r_ns.status_code == 200
+        dns = r_ns.json()
+        assert dns["pp4_safety_blocked"] is True
+        assert dns["pp4"]["pp4_tier"] == "PP4_Caution_NonspecificOrNongenetic"
+        assert dns["pp4"]["pp4_points"] == 0
+
+        # Clinical PP4 Evidence PDF export
+        r_pdf = client.post("/api/v1/pp4/pdf", json={
+            "gene": "FGFR3",
+            "present": ["HP:0000256", "HP:0002983", "HP:0000926"],
+            "ga_weeks": 20.0,
+            "existing_non_pp4_points": 4,
+            "case_id": "test-case-1",
+        })
+        assert r_pdf.status_code == 200
+        assert r_pdf.headers["content-type"] == "application/pdf"
+        assert r_pdf.content.startswith(b"%PDF")
+
+        # Stage 2 Web UI static page loads cleanly
+        r_ui = client.get("/static/pp4.html")
+        assert r_ui.status_code == 200
+        assert "FetalPP4 v2" in r_ui.text

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fetal Genetic Triage | Referral review</title>
+<link rel="stylesheet" href="review.css">
+<script defer src="review.js"></script>
+</head>
+<body>
+<header><div class="wrap"><strong>Fetal Genetic Triage</strong><span>RESEARCH DEMO &nbsp; / &nbsp; 0.5.1</span><a id="triage" href="/">Explore sequencing estimates</a></div></header>
+<main class="wrap">
+<div class="eyebrow">PRENATAL GENOMICS &nbsp; / &nbsp; REFERRAL REVIEW</div>
+<h1>What changed between the scan and the referral?</h1>
+<p id="intro">Compare two synthetic texts from the same encounter. Use the original wording to check each flag. Do not enter patient information or use this demo for care.</p>
+<nav id="examples" aria-label="Synthetic examples"></nav>
+<div class="pair">
+<label>Imaging report<textarea maxlength="20000" id="scan" spellcheck="false"></textarea></label>
+<label>Draft laboratory referral<textarea maxlength="20000" id="referral" spellcheck="false"></textarea></label>
+</div>
+<div class="actions"><button id="compare">Compare texts</button><span id="state" role="status"></span></div>
+<section id="results" hidden>
+<div id="notes"></div>
+<h2>Findings to check</h2>
+<p id="scope"></p>
+<div id="rows"></div>
+<div class="closing"><h2>Reviewer notes</h2>
+<p>Record wording the software missed and any context outside this scan. A match does not establish that the referral is complete.</p>
+<textarea id="notes-input" rows="2" placeholder="Synthetic examples only" aria-label="Reviewer notes"></textarea>
+<div class="actions"><button id="save">Save review notes</button><span id="progress"></span></div></div>
+</section>
+<footer>Research only · No clinical validation · No diagnosis, test order or funding decision<br>
+<span id="credit"></span></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,34 @@
+{
+  "GSE156793_S2_Metadata_genes.txt.gz": {
+    "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156793/suppl/GSE156793_S2_Metadata_genes.txt.gz",
+    "sha256": "c31123be75d5887faeae7891d1efd3b7e605094e5a162592696eb87560e1ebf4"
+  },
+  "GSE156793_S4_gene_expression_tissue.txt.gz": {
+    "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156793/suppl/GSE156793_S4_gene_expression_tissue.txt.gz",
+    "sha256": "1f136080510c8d451ef06bd29a8272f901be7128ab269e2a5a17b5d81fff081c"
+  },
+  "GSE156793_S5_gene_fraction_tissue.txt.gz": {
+    "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156793/suppl/GSE156793_S5_gene_fraction_tissue.txt.gz",
+    "sha256": "d08ce5ffbc41ad79cf43bb38f957f42d456f802648ebd1df94fcf1f70f7a8cd1"
+  },
+  "GSE156793_S6_gene_expression_celltype.txt.gz": {
+    "url": "https://ftp.ncbi.nlm.nih.gov/geo/series/GSE156nnn/GSE156793/suppl/GSE156793_S6_gene_expression_celltype.txt.gz",
+    "sha256": "2965adadc60729d69a16fc111759b398fcf79db80fc6bbf17d9803fc2f60ba5e"
+  },
+  "HOM_MouseHumanSequence.rpt": {
+    "url": "https://www.informatics.jax.org/downloads/reports/HOM_MouseHumanSequence.rpt",
+    "sha256": "f824a9b19408052b1f02fc0869e858e51979f1c7b787ffa9085996ae78c424b3"
+  },
+  "MGI_GenePheno.rpt": {
+    "url": "https://www.informatics.jax.org/downloads/reports/MGI_GenePheno.rpt",
+    "sha256": "84659769df59c9e3d8e852b80d1bf4f3dbabf9f332df3bcfc8542d782c4a1f7e"
+  },
+  "impc_viability_embryo.json": {
+    "url": "https://www.ebi.ac.uk/mi/impc/solr/genotype-phenotype/select",
+    "sha256": "235402834422d3641331089b9ed6a735a27b4824919c7b7e1f0ff9eb9eb8f2df"
+  },
+  "gnomad.v4.1.constraint_metrics.tsv": {
+    "url": "https://storage.googleapis.com/gcp-public-data--gnomad/release/4.1/constraint/gnomad.v4.1.constraint_metrics.tsv",
+    "sha256": "68d8abdb7fc48f570869b02dfaa74b9fecaece7fcc5f301ddca40ec1ce12da00"
+  }
+}

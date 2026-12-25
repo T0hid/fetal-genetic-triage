@@ -1,0 +1,38 @@
+{
+ "comment": "Fetal-specific HPO terms whose ancestors do not include the postnatal term used in disease annotations. Each fetal term is also matched as the listed general terms. By label; written for this project.",
+ "bridges": {
+  "Fetal pleural effusion": [
+   "Pleural effusion"
+  ],
+  "Increased nuchal translucency": [
+   "Fetal nuchal edema"
+  ],
+  "Fetal cystic hygroma": [
+   "Cystic hygroma"
+  ],
+  "Fetal choroid plexus cysts": [
+   "Choroid plexus cyst"
+  ],
+  "Hypoplasia of fetal nasal bone": [
+   "Hypoplasia of the nasal bone"
+  ],
+  "Fetal akinesia sequence": [
+   "Akinesia"
+  ],
+  "Fetal pericardial effusion": [
+   "Pericardial effusion"
+  ],
+  "Fetal megacystis": [
+   "Megacystis"
+  ],
+  "Short fetal femur length": [
+   "Short femur"
+  ],
+  "Decreased fetal head circumference": [
+   "Microcephaly"
+  ],
+  "Short fetal humerus length": [
+   "Short humerus"
+  ]
+ }
+}

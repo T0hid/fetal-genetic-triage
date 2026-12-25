@@ -1,0 +1,206 @@
+{
+  "comment": "Published chance that each test step finds the cause, by fetal phenotype group (the Mellis 2022 groups used elsewhere in this tool). Every number was read from the abstract or full text of the cited paper on 2026-11-28 (PubMed). Each step is conditional on the earlier steps being normal, as the papers report it: 'cnv' = microarray yield after a normal karyotype or rapid test; 'monogenic' = exome yield after a normal microarray. 'pooled': false marks numbers shown for context but left out of the combined estimate (different measure or no count or interval). Where a paper's 95% interval starts below zero, the lower limit is stored as 0. Where only a percentage and a group size were given (Turan 2018), the count was derived from them. Clinical review needed before use.",
+  "sources": {
+    "mellis2022": {"cite": "Mellis R, et al. Prenat Diagn 2022;42:662-685. Systematic review and meta-analysis, exome after normal CMA, by phenotype group.", "doi": "10.1002/pd.6115"},
+    "lim2026": {"cite": "Lim et al. Prenat Diagn 2026. Updated systematic review of sequencing yield after normal CMA (155 records).", "doi": "10.1002/pd.70112"},
+    "pauta2022": {"cite": "Pauta M, et al. Ultrasound Obstet Gynecol 2022. Meta-analysis, exome in multisystem anomalies (n=694).", "doi": "10.1002/uog.24862"},
+    "lord2019": {"cite": "Lord J, et al. (PAGE study). Lancet 2019;393:747-757. Prospective cohort, 610 fetuses, exome after normal QF-PCR/CMA.", "doi": "10.1016/S0140-6736(18)31940-8"},
+    "mone2021": {"cite": "Mone F, et al. Ultrasound Obstet Gynecol 2021. Non-immune hydrops: cohort and meta-analysis (21 studies, 306 cases).", "doi": "10.1002/uog.23652"},
+    "blayney2024": {"cite": "Blayney G, et al. Prenat Diagn 2024. CNS anomalies: meta-analysis (30 studies, 1583 cases).", "doi": "10.1002/pd.6466"},
+    "reilly2024": {"cite": "Reilly K, et al. Prenat Diagn 2024. Congenital heart abnormalities: meta-analysis (21 studies, 1957 cases).", "doi": "10.1002/pd.6581"},
+    "sonner2024": {"cite": "Sonner S, et al. Prenat Diagn 2024. Urinary tract malformations: cohort and meta-analysis (14 studies, 410 cases).", "doi": "10.1002/pd.6479"},
+    "mone2023": {"cite": "Mone F, et al. Am J Obstet Gynecol 2023. Growth restriction and short long bones: meta-analysis (19 studies, 452 cases).", "doi": "10.1016/j.ajog.2022.09.045"},
+    "digirolamo2023": {"cite": "Di Girolamo R, et al. J Matern Fetal Neonatal Med 2023. Isolated increased nuchal translucency: meta-analysis (8 studies, 324 fetuses).", "doi": "10.1080/14767058.2023.2193285"},
+    "mastromoro2022b": {"cite": "Mastromoro G, et al. Diagnostics 2022;12:575. Meta-analysis of CMA and exome yield by type of ultrasound finding.", "doi": "10.3390/diagnostics12030575"},
+    "arduc2025": {"cite": "Arduç A, et al. Eur J Hum Genet 2025. Single-centre cohort, arthrogryposis, 64 fetuses.", "doi": "10.1038/s41431-025-01848-3"},
+    "wapner2012": {"cite": "Wapner RJ, et al. N Engl J Med 2012;367:2175-2184. Prospective, 4406 women, microarray vs karyotype.", "doi": "10.1056/NEJMoa1203382"},
+    "dewit2014": {"cite": "de Wit MC, et al. Ultrasound Obstet Gynecol 2014;43:139-146. Systematic review, microarray after normal karyotype (18 studies).", "doi": "10.1002/uog.12575"},
+    "grande2015": {"cite": "Grande M, et al. Ultrasound Obstet Gynecol 2015;46:650-658. Meta-analysis, microarray in increased nuchal translucency (17 studies).", "doi": "10.1002/uog.14880"},
+    "li2019": {"cite": "Li S, et al. Prenat Diagn 2019;39:165-174. Kidney and urinary tract anomalies: cohort (123) and meta-analysis (615).", "doi": "10.1002/pd.5420"},
+    "wang2023": {"cite": "Wang H, et al. Arch Gynecol Obstet 2023;308:797-811. Chromosomal abnormalities in fetuses with congenital heart disease: meta-analysis of 45 studies.", "doi": "10.1007/s00404-023-06910-3"},
+    "mastromoro2022a": {"cite": "Mastromoro G, et al. Diagnostics 2022;12:1328. Isolated heart malformations: meta-analysis of microarray yield.", "doi": "10.3390/diagnostics12061328"},
+    "sapantzoglou2026": {"cite": "Sapantzoglou I, et al. Prenat Diagn 2026. Growth restriction: meta-analysis of microarray yield (22 studies, 2275 cases).", "doi": "10.1002/pd.70022"},
+    "sun2021": {"cite": "Sun Y, et al. Chin Med J 2021. Ventriculomegaly: meta-analysis (23 studies, 1635 cases).", "doi": "10.1097/CM9.0000000000001683"},
+    "turan2018": {"cite": "Turan S, et al. Eur J Obstet Gynecol Reprod Biol 2018;221:172-176. Heart defects, single centre, 145 fetuses.", "doi": "10.1016/j.ejogrb.2017.12.019"},
+    "lu2024": {"cite": "Lu Q, et al. Orphanet J Rare Dis 2024;19:307. Heart defects, single centre, 642 fetuses, karyotype and microarray.", "doi": "10.1186/s13023-024-03317-4"},
+    "lih2024": {"cite": "Li H, et al. Sci Rep 2024;14:15920. Single centre, 1379 fetuses with ultrasound findings, microarray.", "doi": "10.1038/s41598-024-67123-5"},
+    "malone2005": {"cite": "Malone FD, et al. (FASTER trial). Obstet Gynecol 2005;106:288-294. First-trimester septated cystic hygroma, 132 cases.", "doi": "10.1097/01.AOG.0000173318.54978.1f"},
+    "brumfield1996": {"cite": "Brumfield CG, et al. Obstet Gynecol 1996;88:979-982. Second-trimester cystic hygroma, 14 to 22 weeks, 55 karyotyped.", "doi": "10.1016/s0029-7844(96)00358-4"},
+    "ayhan2024": {"cite": "Ayhan I, et al. Pediatr Cardiol 2024;45:1036-1047. Atrioventricular septal defect, 190 fetuses (131 karyotyped).", "doi": "10.1007/s00246-024-03477-x"},
+    "gil2017": {"cite": "Gil MM, et al. Ultrasound Obstet Gynecol 2017;50:302-314. Meta-analysis of cell-free DNA screening.", "doi": "10.1002/uog.17484"},
+    "shreeve2024": {"cite": "Shreeve N, et al. Ultrasound Obstet Gynecol 2024. Meta-analysis, genome sequencing over QF-PCR/CMA and exome.", "doi": "10.1002/uog.27491"},
+    "ranzcog2024": {"cite": "RANZCOG. Screening and diagnosis of fetal structural anomalies and chromosome conditions (C-Obs 35). Clinical Guideline, version 3.0, approved October 2024. Replaces C-Obs 35, C-Obs 59 and C-Obs 60.", "url": "https://ranzcog.edu.au"},
+    "deans2026": {"cite": "Deans et al. ESHG and ISPD global recommendations on prenatal exome and genome sequencing. Prenat Diagn 2026.", "doi": "10.1002/pd.70248"},
+    "msac1793": {"cite": "MSAC Application 1793, Diagnostic genomic testing for fetal anomalies. Ratified PICO Confirmation, April 2025 PASC meeting (draft, not decided).", "url": "https://www.msac.gov.au/sites/default/files/2025-06/1793_final_pico_confirmation.pdf"},
+    "ispd2022": {"cite": "Van den Veyver IB, et al. ISPD updated position statement on genome-wide sequencing for prenatal diagnosis. Prenat Diagn 2022;42:796-803.", "doi": "10.1002/pd.6157"}
+  },
+  "groups": {
+    "Skeletal": {
+      "aneuploidy": [],
+      "cnv": [{"src": "lih2024", "x": 2, "n": 21, "note": "musculoskeletal, single centre, very small"}],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.53, "ci": [0.42, 0.63], "n": 424},
+        {"src": "lord2019", "x": 10, "n": 65, "pooled": false, "note": "skeletal anomalies; already counted in the reviews, so not added again"},
+        {"src": "mone2023", "value": 0.48, "ci": [0.26, 0.70], "note": "isolated short long bones"},
+        {"src": "mone2023", "value": 0.68, "ci": [0.58, 0.77], "note": "short long bones with other skeletal findings"}
+      ]
+    },
+    "Neuromuscular/FADS": {
+      "aneuploidy": [],
+      "cnv": [],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.37, "ci": [0.20, 0.54], "n": 33},
+        {"src": "arduc2025", "x": 18, "n": 64, "pooled": false, "note": "all genetic tests together, not exome after microarray"}
+      ]
+    },
+    "Multisystem": {
+      "aneuploidy": [
+        {"src": "lu2024", "value": 0.203, "pooled": false, "note": "heart defect plus other findings; numerical chromosome changes; subgroup size not in abstract"},
+        {"src": "turan2018", "x": 14, "n": 53, "note": "heart defect plus other anomaly, abnormal karyotype (26.4%)"},
+        {"src": "sun2021", "value": 0.13, "ci": [0.04, 0.25], "note": "ventriculomegaly with other findings, chromosomal abnormality"},
+        {"src": "lih2024", "x": 3, "n": 27, "note": "multiple structural anomalies, single centre"}
+      ],
+      "cnv": [
+        {"src": "dewit2014", "value": 0.091, "n": 1139, "note": "multiple anomalies"},
+        {"src": "mastromoro2022b", "value": 0.0857, "ci": [0.0792, 0.0922], "note": "multiple structural anomalies, general cohorts (11 studies); interval from RANZCOG C-Obs 35 Appendix F, p.74"},
+        {"src": "grande2015", "value": 0.07, "ci": [0.02, 0.12], "note": "increased NT with other malformations"}
+      ],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.29, "ci": [0.22, 0.35], "n": 698},
+        {"src": "pauta2022", "value": 0.33, "ci": [0.27, 0.40], "n": 694},
+        {"src": "lord2019", "x": 22, "n": 143, "pooled": false, "note": "already counted in the reviews, so not added again"},
+        {"src": "mastromoro2022b", "value": 0.2747, "pooled": false, "note": "multiple structural anomalies; no interval in abstract"},
+        {"src": "reilly2024", "value": 0.359, "ci": [0.21, 0.523], "pooled": false, "note": "heart defect with other malformations"},
+        {"src": "sonner2024", "value": 0.31, "ci": [0.18, 0.46], "pooled": false, "note": "urinary tract malformation as part of multisystem"}
+      ]
+    },
+    "Hydrops/Oedema": {
+      "aneuploidy": [],
+      "cnv": [],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.22, "ci": [0.14, 0.31], "n": 137},
+        {"src": "mone2021", "value": 0.21, "ci": [0.13, 0.30], "note": "isolated non-immune hydrops"},
+        {"src": "mone2021", "value": 0.29, "ci": [0.24, 0.34], "n": 306, "pooled": false, "note": "all non-immune hydrops including non-isolated"}
+      ]
+    },
+    "CNS": {
+      "aneuploidy": [
+        {"src": "sun2021", "value": 0.03, "ci": [0.01, 0.06], "note": "isolated ventriculomegaly"}
+      ],
+      "cnv": [
+        {"src": "sun2021", "value": 0.11, "ci": [0.07, 0.16], "note": "ventriculomegaly, microarray over karyotype"},
+        {"src": "lih2024", "x": 3, "n": 33, "note": "single centre"}
+      ],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.17, "ci": [0.12, 0.22], "n": 417},
+        {"src": "blayney2024", "value": 0.27, "ci": [0.19, 0.34], "note": "isolated CNS anomalies"},
+        {"src": "blayney2024", "value": 0.16, "ci": [0.10, 0.23], "pooled": false, "note": "a single CNS anomaly"}
+      ]
+    },
+    "Cardiac": {
+      "aneuploidy": [
+        {"src": "lu2024", "value": 0.02, "pooled": false, "note": "isolated heart defect, numerical chromosome changes; subgroup size not in abstract"},
+        {"src": "turan2018", "x": 6, "n": 92, "note": "isolated heart defect, abnormal karyotype (6.5%)"}
+      ],
+      "cnv": [
+        {"src": "mastromoro2022a", "value": 0.0579, "ci": [0.0554, 0.0604], "note": "isolated heart malformation"},
+        {"src": "wang2023", "value": 0.02, "ci": [0.02, 0.03], "pooled": false, "note": "22q11.2 deletion, all fetal heart defects, not limited to a normal karyotype; context only"},
+        {"src": "wang2023", "value": 0.04, "ci": [0.03, 0.05], "pooled": false, "note": "other copy number changes, all fetal heart defects, not limited to a normal karyotype; context only"},
+        {"src": "turan2018", "x": 16, "n": 92, "note": "isolated heart defect, single centre (17.4%)"},
+        {"src": "lih2024", "x": 6, "n": 175, "note": "single centre"}
+      ],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.11, "ci": [0.07, 0.16], "n": 773},
+        {"src": "reilly2024", "value": 0.093, "ci": [0.066, 0.123], "note": "isolated heart abnormality"},
+        {"src": "lord2019", "x": 9, "n": 81, "pooled": false, "note": "already counted in the reviews, so not added again"}
+      ]
+    },
+    "Craniofacial": {
+      "aneuploidy": [],
+      "cnv": [],
+      "monogenic": [{"src": "mellis2022", "value": 0.09, "ci": [0.01, 0.17], "n": 99}]
+    },
+    "CAKUT": {
+      "aneuploidy": [
+        {"src": "li2019", "x": 13, "n": 123, "note": "chromosomal abnormality seen on karyotype, includes structural rearrangements"}
+      ],
+      "cnv": [
+        {"src": "li2019", "value": 0.038, "n": 615, "note": "pooled microarray over karyotype"},
+        {"src": "lih2024", "x": 2, "n": 91, "note": "single centre"}
+      ],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.09, "ci": [0.05, 0.12], "n": 278},
+        {"src": "sonner2024", "value": 0.16, "ci": [0.06, 0.26], "note": "isolated urinary tract malformation"},
+        {"src": "sonner2024", "value": 0.51, "ci": [0.27, 0.75], "pooled": false, "note": "bilateral echogenic kidneys only"}
+      ]
+    },
+    "FGR": {
+      "aneuploidy": [],
+      "cnv": [{"src": "sapantzoglou2026", "value": 0.03, "ci": [0.02, 0.05], "note": "isolated growth restriction"}],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.04, "ci": [0.0, 0.17], "n": 28},
+        {"src": "mone2023", "value": 0.04, "ci": [0.0, 0.12], "note": "isolated growth restriction with placental insufficiency"}
+      ]
+    },
+    "Isolated increased NT": {
+      "aneuploidy": [
+        {"src": "lih2024", "x": 25, "n": 225, "note": "thickened NT, single centre"}
+      ],
+      "cnv": [
+        {"src": "grande2015", "value": 0.04, "ci": [0.02, 0.07], "note": "isolated increased NT"},
+        {"src": "lih2024", "x": 12, "n": 225, "note": "single centre"}
+      ],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.02, "ci": [0.0, 0.05], "n": 290},
+        {"src": "digirolamo2023", "value": 0.0387, "ci": [0.016, 0.071], "note": "isolated NT and normal anomaly scan"},
+        {"src": "lord2019", "x": 3, "n": 93, "pooled": false, "note": "isolated NT of 4 mm or more; already counted in the reviews, so not added again"}
+      ]
+    },
+    "Gastrointestinal": {"aneuploidy": [], "cnv": [], "monogenic": [{"src": "mellis2022", "value": 0.02, "ci": [0.0, 0.08], "n": 60}]},
+    "Respiratory/Chest": {"aneuploidy": [], "cnv": [], "monogenic": [{"src": "mellis2022", "value": 0.0, "ci": [0.0, 0.07], "n": 38}]},
+    "Abdominal wall": {"aneuploidy": [], "cnv": [], "monogenic": [{"src": "mellis2022", "value": 0.0, "ci": [0.0, 0.31], "n": 7}]},
+    "Unclassified": {
+      "aneuploidy": [],
+      "cnv": [],
+      "monogenic": [
+        {"src": "mellis2022", "value": 0.15, "ci": [0.11, 0.18], "note": "unselected cohorts"},
+        {"src": "lim2026", "value": 0.20, "pooled": false, "note": "unselected cohorts, update; interval not in abstract"}
+      ]
+    }
+  },
+  "fallback": {
+    "cnv": [
+      {"src": "wapner2012", "value": 0.06, "ci": [0.045, 0.079], "n": 755, "note": "any structural anomaly on ultrasound"},
+      {"src": "mastromoro2022b", "value": 0.0366, "ci": [0.036, 0.0372], "pooled": false, "note": "single structural anomaly only, so not used for all anomalies; interval from RANZCOG C-Obs 35 Appendix F, p.74"}
+    ]
+  },
+  "cnv_hallmark_findings": [
+    {"label": "Tetralogy of Fallot", "cause": "cnv", "src": "mastromoro2022a", "value": 0.1128, "ci": [0.097, 0.1286], "note": "isolated tetralogy of Fallot, microarray yield over a normal karyotype (Table 2; includes 22q11.2 deletion)"},
+    {"label": "Transposition of the great arteries", "cause": "cnv", "src": "mastromoro2022a", "value": 0.0649, "ci": [0.0526, 0.0772], "note": "isolated transposition (D-TGA), microarray yield over a normal karyotype (Table 2, 4 studies)"}
+  ],
+  "hallmark_findings": [
+    {"label": "Cystic hygroma", "cause": "aneuploidy", "src": "malone2005", "x": 67, "n": 132, "ga_max": 14,
+     "note": "first-trimester septated cystic hygroma: 51% had a chromosome abnormality"},
+    {"label": "Cystic hygroma", "cause": "aneuploidy", "src": "brumfield1996", "x": 42, "n": 55, "ga_min": 14,
+     "note": "cystic hygroma at 14 to 22 weeks: 76% abnormal karyotype (septated 85%, nonseptated 56%); one centre, 1990 to 1995, before NIPT"},
+    {"label": "Atrioventricular canal defect", "cause": "aneuploidy", "src": "ayhan2024", "x": 98, "n": 131,
+     "note": "prenatal atrioventricular septal defect: 75% abnormal karyotype among those tested"}
+  ],
+  "panel_groups": {
+    "Skeletal": {"why": "Most diagnoses fall in a known set of skeletal dysplasia genes (32 of 37 diagnosed short-long-bone cases were skeletal dysplasias).", "src": "mone2023"},
+    "Neuromuscular/FADS": {"why": "Findings point to one body system with a defined gene list.", "src": "mellis2022"},
+    "CAKUT": {"why": "Diagnoses cluster in a few kidney gene groups (Bardet-Biedl, polycystic kidney disease, HNF1B).", "src": "sonner2024"}
+  },
+  "not_panel": {
+    "Hydrops/Oedema": {"why": "Causes of hydrops are very varied; the authors suggest exome or genome rather than a targeted panel.", "src": "mone2021"}
+  },
+  "cfdna_detection": {"src": "gil2017", "t21": 0.997, "t18": 0.979, "t13": 0.99, "monosomy_x": 0.958},
+  "soft_markers": {
+    "src": "ranzcog2024",
+    "where": "Section 6, CQ8, 'Soft markers on ultrasound', p.28",
+    "labels": ["Echogenic fetal bowel", "Mild fetal ventriculomegaly", "Aberrant right subclavian artery",
+               "Fetal pyelectasis", "Bilateral fetal pyelectasis", "Dilatation of the renal pelvis",
+               "Short femur", "Short fetal femur length", "Short humerus", "Short fetal humerus length",
+               "Thickened nuchal skin fold", "Hypoplasia of the nasal bone"]
+  }
+}

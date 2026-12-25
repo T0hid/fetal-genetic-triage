@@ -1,0 +1,180 @@
+{
+  "calibration_studies": [
+    "Fu 2022",
+    "Jiang 2026",
+    "Sparks 2020",
+    "Qin 2023",
+    "Lord 2019 (PAGE)",
+    "Vora 2017"
+  ],
+  "n_calibration_diagnostic": 386,
+  "strict_clingen_lo95": true,
+  "tavtigian_thresholds": {
+    "PP4_Supporting": 2.08,
+    "PP4_Moderate": 4.33,
+    "PP4_Strong": 18.7,
+    "PP4_VeryStrong": 350.0
+  },
+  "models": {
+    "omim_free_standalone": {
+      "strict_clingen_lo95": true,
+      "min_pos_hits": 8,
+      "n_pos_cal": 386,
+      "n_neg_cal": 3860,
+      "tiers": {
+        "PP4_VeryStrong": {
+          "tier": "PP4_VeryStrong",
+          "points": 8,
+          "target_plr": 350.0,
+          "threshold": 4.142,
+          "n_pos": 386,
+          "pos_hits": 29,
+          "tpr": 0.0751,
+          "n_neg": 3860,
+          "neg_hits": 0,
+          "fpr": 0.0,
+          "plr": 588.628,
+          "plr_ci95": [
+            389.093,
+            808.116
+          ],
+          "plr_lo95_onesided": 429.0
+        },
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 1.63,
+          "n_pos": 386,
+          "pos_hits": 132,
+          "tpr": 0.342,
+          "n_neg": 3860,
+          "neg_hits": 51,
+          "fpr": 0.01321,
+          "plr": 25.882,
+          "plr_ci95": [
+            19.179,
+            35.678
+          ],
+          "plr_lo95_onesided": 20.0
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 0.032,
+          "n_pos": 386,
+          "pos_hits": 279,
+          "tpr": 0.7228,
+          "n_neg": 3860,
+          "neg_hits": 563,
+          "fpr": 0.14585,
+          "plr": 4.956,
+          "plr_ci95": [
+            4.499,
+            5.497
+          ],
+          "plr_lo95_onesided": 4.565
+        },
+        "PP4_Supporting": {
+          "tier": "PP4_Supporting",
+          "points": 1,
+          "target_plr": 2.08,
+          "threshold": 0.032,
+          "n_pos": 386,
+          "pos_hits": 279,
+          "tpr": 0.7228,
+          "n_neg": 3860,
+          "neg_hits": 563,
+          "fpr": 0.14585,
+          "plr": 4.956,
+          "plr_ci95": [
+            4.499,
+            5.497
+          ],
+          "plr_lo95_onesided": 4.565
+        }
+      }
+    },
+    "platform_plugin_with_omim": {
+      "strict_clingen_lo95": true,
+      "min_pos_hits": 8,
+      "n_pos_cal": 386,
+      "n_neg_cal": 3860,
+      "tiers": {
+        "PP4_VeryStrong": {
+          "tier": "PP4_VeryStrong",
+          "points": 8,
+          "target_plr": 350.0,
+          "threshold": 4.168,
+          "n_pos": 386,
+          "pos_hits": 26,
+          "tpr": 0.0674,
+          "n_neg": 3860,
+          "neg_hits": 0,
+          "fpr": 0.0,
+          "plr": 528.767,
+          "plr_ci95": [
+            349.186,
+            728.302
+          ],
+          "plr_lo95_onesided": 369.14
+        },
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 1.857,
+          "n_pos": 386,
+          "pos_hits": 120,
+          "tpr": 0.3109,
+          "n_neg": 3860,
+          "neg_hits": 48,
+          "fpr": 0.01244,
+          "plr": 25.0,
+          "plr_ci95": [
+            18.448,
+            35.135
+          ],
+          "plr_lo95_onesided": 19.271
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 0.276,
+          "n_pos": 386,
+          "pos_hits": 282,
+          "tpr": 0.7306,
+          "n_neg": 3860,
+          "neg_hits": 553,
+          "fpr": 0.14326,
+          "plr": 5.099,
+          "plr_ci95": [
+            4.62,
+            5.624
+          ],
+          "plr_lo95_onesided": 4.697
+        },
+        "PP4_Supporting": {
+          "tier": "PP4_Supporting",
+          "points": 1,
+          "target_plr": 2.08,
+          "threshold": -0.206,
+          "n_pos": 386,
+          "pos_hits": 324,
+          "tpr": 0.8394,
+          "n_neg": 3860,
+          "neg_hits": 1465,
+          "fpr": 0.37953,
+          "plr": 2.212,
+          "plr_ci95": [
+            2.081,
+            2.34
+          ],
+          "plr_lo95_onesided": 2.103
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="referrer" content="no-referrer">
+<title>Fetal Genetic Triage</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2322406b'/%3E%3Cpath d='M16 7 7.5 22.5A17.68 17.68 0 0 0 24.5 22.5Z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='17' r='2.6' fill='%23e7966f'/%3E%3C/svg%3E">
+<link rel="preload" href="/static/fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script src="/static/theme.js"></script>
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="brand" href="/" aria-label="Fetal Genetic Triage, home">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M16 7 7.5 22.5A17.68 17.68 0 0 0 24.5 22.5Z"/><circle cx="16" cy="17" r="2.6"/></svg>
+      <span class="brand__name">Fetal Genetic Triage</span>
+      <span class="brand__ver" id="ver"></span>
+    </a>
+    <div class="topbar__tools">
+      <div class="mode" id="mode" role="status" aria-live="polite">
+        <span class="mode__dot"></span><span class="mode__text">Connecting…</span>
+      </div>
+      <div class="theme" role="radiogroup" aria-label="Colour theme">
+        <button type="button" role="radio" data-theme-set="system" aria-label="Match system theme" title="Match system">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5"/><path d="M7 17h6M10 13.5V17"/></svg>
+        </button>
+        <button type="button" role="radio" data-theme-set="light" aria-label="Light theme" title="Light">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg>
+        </button>
+        <button type="button" role="radio" data-theme-set="dark" aria-label="Dark theme" title="Dark">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8Z"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="intro" aria-labelledby="intro-title">
+  <div class="wrap">
+    <h1 id="intro-title" class="display">From a fetal imaging report to a <em>draft</em> genetic referral.</h1>
+  </div>
+</section>
+
+<div class="print-only print-head wrap" aria-hidden="true">
+  <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7"/><path d="M16 7 7.5 22.5A17.68 17.68 0 0 0 24.5 22.5Z"/><circle cx="16" cy="17" r="2.6"/></svg>
+  <b>Fetal Genetic Triage</b><span>Genetic referral packet</span>
+</div>
+
+<main id="main" class="wrap layout">
+  <!-- ============ INPUT ============ -->
+  <section class="panel input" aria-labelledby="in-title">
+    <header class="panel__head">
+      <h2 id="in-title" class="h2">Imaging report</h2>
+    </header>
+    <p class="alert alert--warn"><strong>Research demo. Use synthetic reports only. No patient identifiers or clinical decisions.</strong></p>
+    <p><a href="/static/review.html">Compare a scan with a draft referral →</a> &nbsp;·&nbsp; <a href="/static/pp4.html"><strong>Stage 2: Post-sequencing VUS ranking &amp; negative-safe PP4 workbench →</strong></a></p>
+    <p class="muted" id="privacy">Processed in memory on this server and never stored.</p>
+
+    <form id="form" novalidate>
+      <div class="drop" id="drop">
+        <input id="file" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="sr">
+        <svg class="drop__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></svg>
+        <div class="drop__txt">
+          <label for="file" class="drop__btn">Upload a report</label> <span>or drop a file here</span>
+          <span class="drop__meta" id="drop-meta">PDF, Word (.docx) or text. Read on this server only.</span>
+        </div>
+      </div>
+      <div class="examples" id="examples" aria-label="Load a synthetic example">
+        <span class="label">Synthetic examples</span>
+      </div>
+
+      <label class="field">
+        <span class="label">Report text <span class="opt">or paste it here</span></span>
+        <textarea id="report" rows="8" spellcheck="false" placeholder="e.g. Fetal MRI at 23+1 weeks. Agenesis of the corpus callosum with colpocephaly. No hydrops." required></textarea>
+        <span class="field__meta"><span id="count">0</span> characters <span class="kbd-hint">· <kbd>Ctrl</kbd> <kbd>Enter</kbd> to analyse</span></span>
+      </label>
+
+      <div class="ai" id="ai-box" hidden>
+        <label class="check">
+          <input id="ai" type="checkbox">
+          <span class="check__box" aria-hidden="true"></span>
+          <span>Read with AI. <span class="opt" id="ai-short">Finds more, but sends the text to another company. Remove names first.</span></span>
+        </label>
+        <details class="more"><summary>What is sent?</summary><p class="field__meta" id="ai-note"></p></details>
+      </div>
+
+      <label class="check">
+        <input id="cma" type="checkbox">
+        <span class="check__box" aria-hidden="true"></span>
+        <span>Chromosomal microarray already reported normal</span>
+      </label>
+      <label class="check">
+        <input id="cfdna" type="checkbox">
+        <span class="check__box" aria-hidden="true"></span>
+        <span>Cell-free DNA blood screening (NIPT) gave a low-chance result</span>
+      </label>
+
+      <details class="fund" id="fund">
+        <summary>Add patient details or measurements <span class="opt">optional</span></summary>
+        <fieldset class="patient">
+          <legend class="label">Patient</legend>
+          <label class="field field--wide">
+            <span class="sr">Patient name</span>
+            <input id="p-name" type="text" maxlength="120" autocomplete="off" placeholder="Patient name">
+          </label>
+          <label class="field">
+            <span class="label">Date of birth</span>
+            <input id="p-dob" type="date">
+          </label>
+          <label class="field">
+            <span class="label">Scan date</span>
+            <input id="p-scan" type="date">
+          </label>
+          <label class="field">
+            <span class="label">Case reference</span>
+            <input id="caseid" type="text" value="case-1" maxlength="64" pattern="[A-Za-z0-9._\-]+" autocomplete="off" title="Letters, numbers, dot, dash, underscore">
+          </label>
+          <label class="field">
+            <span class="label">Requesting clinician</span>
+            <input id="p-clin" type="text" maxlength="120" autocomplete="off" placeholder="Optional">
+          </label>
+        </fieldset>
+        <p class="label fund__sub">Measurements and family</p>
+        <label class="check">
+          <input id="trio" type="checkbox" checked>
+          <span class="check__box" aria-hidden="true"></span>
+          <span>Both parents can give a sample (trio testing)</span>
+        </label>
+        <div class="patient fund__grid">
+          <label class="field"><span class="label">Nuchal translucency, mm</span><input id="c-nt" type="number" min="0" max="30" step="0.1" inputmode="decimal" placeholder="e.g. 5.2"></label>
+          <label class="field"><span class="label">Long bones, centile</span><input id="c-lb" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="e.g. 0.5"></label>
+          <label class="field"><span class="label">Fetal weight, centile</span><input id="c-gr" type="number" min="0" max="100" step="0.1" inputmode="decimal" placeholder="e.g. 0.8"></label>
+          <label class="field"><span class="label">Placenta not working well</span>
+            <select id="c-pi"><option value="">Not known</option><option value="no">No signs</option><option value="yes">Signs present</option></select></label>
+        </div>
+        <label class="check">
+          <input id="c-ng" type="checkbox">
+          <span class="check__box" aria-hidden="true"></span>
+          <span>Likely non-genetic cause (infection, a harmful drug or poorly controlled diabetes)</span>
+        </label>
+        <label class="check">
+          <input id="c-mc" type="checkbox">
+          <span class="check__box" aria-hidden="true"></span>
+          <span>Known malformation pattern with no known gene (for example limb body wall complex)</span>
+        </label>
+        <p class="field__meta">Measurements only change the draft Medicare funding check, not the main answers.</p>
+      </details>
+
+      <div class="actions">
+        <button class="btn btn--primary" id="run" type="submit">
+          <span class="btn__label">Analyse report</span>
+          <span class="spinner" aria-hidden="true"></span>
+        </button>
+        <button class="btn btn--quiet" id="clear" type="button">Clear</button>
+      </div>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+    </form>
+  </section>
+
+  <!-- ============ RESULTS ============ -->
+  <section class="results" id="results" aria-live="polite" aria-labelledby="out-title">
+    <div class="sheet empty" id="empty">
+      <header class="sheet__head">
+        <h2 id="out-title" class="h2">Result</h2>
+        <span class="sheet__status">Awaiting report</span>
+      </header>
+      <ol class="steps">
+        <li><span class="steps__n">1</span><div><h3>Should this case be sequenced?</h3><p>Yes, maybe or no, with the expected chance of finding a genetic cause.</p></div></li>
+        <li><span class="steps__n">2</span><div><h3>Which test?</h3><p>A proposed test plan for review.</p></div></li>
+        <li><span class="steps__n">3</span><div><h3>What to send the lab</h3><p>One PDF referral packet.</p></div></li>
+      </ol>
+      <p class="empty__foot">Paste a report or pick an example, then press Analyse.</p>
+    </div>
+    <div id="out" class="sheet" hidden></div>
+  </section>
+</main>
+
+<footer class="foot" id="limits" aria-labelledby="lim-title">
+  <div class="wrap">
+    <details class="foot__more">
+      <summary id="lim-title">Methods and sources</summary>
+    <ul class="refs">
+      <li><span>Test order</span><p>Per-group yields combined from 27 published studies and meta-analyses (random-effects pooling), each listed with its DOI in the results. Not yet calibrated on real referral cases; calibration with a partner centre is planned.</p></li>
+      <li><span>Calibration anchor</span><p>Mellis et al. 2022, Prenatal Diagnosis. <a href="https://doi.org/10.1002/pd.6115" rel="noreferrer noopener" target="_blank">doi:10.1002/pd.6115</a></p></li>
+      <li><span>Likelihood ratios</span><p>In the spirit of LIRICAL, Robinson et al. 2020, AJHG. <a href="https://doi.org/10.1016/j.ajhg.2020.06.021" rel="noreferrer noopener" target="_blank">doi:10.1016/j.ajhg.2020.06.021</a></p></li>
+      <li><span>Negation</span><p>NegEx, Chapman et al. 2001. <a href="https://doi.org/10.1006/jbin.2001.1029" rel="noreferrer noopener" target="_blank">doi:10.1006/jbin.2001.1029</a></p></li>
+      <li><span>Export</span><p>GA4GH Phenopacket v2, Jacobsen et al. 2022. <a href="https://doi.org/10.1038/s41587-022-01357-4" rel="noreferrer noopener" target="_blank">doi:10.1038/s41587-022-01357-4</a></p></li>
+    </ul>
+    </details>
+  </div>
+  <div class="wrap">
+    <p class="disclaim">Decision support only. Results must be reviewed by a qualified clinician.</p>
+    <p class="attribution" id="attribution"></p>
+    <p class="build" id="build"></p>
+  </div>
+</footer>
+</body>
+</html>

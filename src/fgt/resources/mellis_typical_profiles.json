@@ -1,0 +1,79 @@
+{
+  "comment": "Typical fetal profiles for each Mellis 2022 phenotype group (Table 3, doi:10.1002/pd.6115), used in Test 1. Written for this project from general prenatal practice, by HPO label. Not taken from any patient data. Needs review by a fetal medicine specialist; the result of Test 1 depends on these choices.",
+  "profiles": {
+    "Skeletal": [
+      ["Short femur", "Femoral bowing"],
+      ["Short long bone", "Narrow chest", "Short ribs"],
+      ["Micromelia", "Narrow chest"],
+      ["Short long bone", "Decreased calvarial ossification"],
+      ["Short femur"]
+    ],
+    "Neuromuscular/FADS": [
+      ["Fetal akinesia sequence", "Arthrogryposis multiplex congenita"],
+      ["Decreased fetal movement", "Flexion contracture", "Talipes equinovarus"],
+      ["Arthrogryposis multiplex congenita"],
+      ["Decreased fetal movement", "Polyhydramnios", "Hand clenching"]
+    ],
+    "Multisystem": [
+      ["Ventricular septal defect", "Polydactyly", "Hyperechogenic kidneys"],
+      ["Agenesis of corpus callosum", "Atrioventricular canal defect"],
+      ["Cleft palate", "Micrognathia", "Ventricular septal defect"],
+      ["Holoprosencephaly", "Cleft lip", "Polydactyly"],
+      ["Encephalocele", "Polycystic kidney dysplasia", "Postaxial polydactyly"]
+    ],
+    "Hydrops/Oedema": [
+      ["Nonimmune hydrops fetalis"],
+      ["Cystic hygroma", "Fetal skin edema"],
+      ["Fetal pleural effusion", "Fetal ascites"],
+      ["Nonimmune hydrops fetalis", "Polyhydramnios"]
+    ],
+    "CNS": [
+      ["Agenesis of corpus callosum"],
+      ["Ventriculomegaly"],
+      ["Cerebellar vermis hypoplasia"],
+      ["Holoprosencephaly"],
+      ["Polymicrogyria"],
+      ["Microcephaly"]
+    ],
+    "Cardiac": [
+      ["Tetralogy of Fallot"],
+      ["Atrioventricular canal defect"],
+      ["Hypoplastic left ventricle"],
+      ["Coarctation of aorta"],
+      ["Transposition of the great arteries"]
+    ],
+    "Craniofacial": [
+      ["Cleft lip"],
+      ["Micrognathia"],
+      ["Cleft palate", "Micrognathia"],
+      ["Microphthalmia"]
+    ],
+    "CAKUT": [
+      ["Hyperechogenic kidneys"],
+      ["Multicystic kidney dysplasia"],
+      ["Renal agenesis"],
+      ["Hydronephrosis"],
+      ["Megacystis"]
+    ],
+    "FGR": [
+      ["Intrauterine growth retardation"],
+      ["Intrauterine growth retardation", "Oligohydramnios"]
+    ],
+    "Isolated increased NT": [
+      ["Increased nuchal translucency"]
+    ],
+    "Gastrointestinal": [
+      ["Duodenal atresia"],
+      ["Esophageal atresia", "Polyhydramnios"],
+      ["Echogenic fetal bowel"]
+    ],
+    "Respiratory/Chest": [
+      ["Congenital diaphragmatic hernia"],
+      ["Congenital pulmonary airway malformation"]
+    ],
+    "Abdominal wall": [
+      ["Gastroschisis"],
+      ["Omphalocele"]
+    ]
+  }
+}

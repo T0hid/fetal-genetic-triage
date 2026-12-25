@@ -1,0 +1,137 @@
+{
+  "calibration_studies": [
+    "Fu 2022",
+    "Jiang 2026",
+    "Sparks 2020",
+    "Qin 2023",
+    "Lord 2019 (PAGE)",
+    "Vora 2017"
+  ],
+  "note": "Capped strictly at PP4_Strong (+4 pts) per Biesecker AJHG 2024; zero holdout access.",
+  "omim_free": {
+    "strict_clingen_lo95": true,
+    "min_pos_hits": 10,
+    "n_pos_cal": 383,
+    "n_neg_cal": 5731,
+    "tiers": {
+      "PP4_VeryStrong": null,
+      "PP4_Strong": {
+        "tier": "PP4_Strong",
+        "points": 4,
+        "target_plr": 18.7,
+        "threshold": 3.586,
+        "n_pos": 383,
+        "pos_hits": 143,
+        "tpr": 0.3734,
+        "n_neg": 5731,
+        "neg_hits": 93,
+        "fpr": 0.01623,
+        "plr": 23.008,
+        "plr_ci95": [
+          18.092,
+          29.719
+        ],
+        "plr_lo95_onesided": 18.867
+      },
+      "PP4_Moderate": {
+        "tier": "PP4_Moderate",
+        "points": 2,
+        "target_plr": 4.33,
+        "threshold": 2.001,
+        "n_pos": 383,
+        "pos_hits": 283,
+        "tpr": 0.7389,
+        "n_neg": 5731,
+        "neg_hits": 876,
+        "fpr": 0.15285,
+        "plr": 4.834,
+        "plr_ci95": [
+          4.432,
+          5.261
+        ],
+        "plr_lo95_onesided": 4.503
+      },
+      "PP4_Supporting": {
+        "tier": "PP4_Supporting",
+        "points": 1,
+        "target_plr": 2.08,
+        "threshold": 0.969,
+        "n_pos": 383,
+        "pos_hits": 342,
+        "tpr": 0.893,
+        "n_neg": 5731,
+        "neg_hits": 2307,
+        "fpr": 0.40255,
+        "plr": 2.218,
+        "plr_ci95": [
+          2.109,
+          2.325
+        ],
+        "plr_lo95_onesided": 2.126
+      }
+    }
+  },
+  "plugin": {
+    "strict_clingen_lo95": true,
+    "min_pos_hits": 10,
+    "n_pos_cal": 383,
+    "n_neg_cal": 5731,
+    "tiers": {
+      "PP4_VeryStrong": null,
+      "PP4_Strong": {
+        "tier": "PP4_Strong",
+        "points": 4,
+        "target_plr": 18.7,
+        "threshold": 3.771,
+        "n_pos": 383,
+        "pos_hits": 157,
+        "tpr": 0.4099,
+        "n_neg": 5731,
+        "neg_hits": 102,
+        "fpr": 0.0178,
+        "plr": 23.032,
+        "plr_ci95": [
+          18.406,
+          29.057
+        ],
+        "plr_lo95_onesided": 18.928
+      },
+      "PP4_Moderate": {
+        "tier": "PP4_Moderate",
+        "points": 2,
+        "target_plr": 4.33,
+        "threshold": 2.269,
+        "n_pos": 383,
+        "pos_hits": 301,
+        "tpr": 0.7859,
+        "n_neg": 5731,
+        "neg_hits": 931,
+        "fpr": 0.16245,
+        "plr": 4.838,
+        "plr_ci95": [
+          4.471,
+          5.246
+        ],
+        "plr_lo95_onesided": 4.52
+      },
+      "PP4_Supporting": {
+        "tier": "PP4_Supporting",
+        "points": 1,
+        "target_plr": 2.08,
+        "threshold": 1.319,
+        "n_pos": 383,
+        "pos_hits": 355,
+        "tpr": 0.9269,
+        "n_neg": 5731,
+        "neg_hits": 2215,
+        "fpr": 0.38649,
+        "plr": 2.398,
+        "plr_ci95": [
+          2.297,
+          2.498
+        ],
+        "plr_lo95_onesided": 2.312
+      }
+    }
+  }
+}

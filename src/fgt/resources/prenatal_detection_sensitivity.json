@@ -1,0 +1,748 @@
+{
+ "comment": [
+  "How well prenatal ultrasound actually sees each finding. Replaces the single flat constant",
+  "SENSITIVITY = 0.7 in score.py, which applied one number to every anomaly at every gestation.",
+  "Every value is quoted from one of the two sources below. Nothing here is interpolated,",
+  "averaged or estimated. Where a source could not meta-analyse, 'sens' is null and 'range' holds",
+  "the published bounds; a range is never collapsed into a point estimate.",
+  "Lookup order used by Scorer: specific anomaly, then organ system, then the strategy default.",
+  "The strategy is chosen by the gestational age of the scan."
+ ],
+ "sources": {
+  "cochrane_2024": {
+   "cite": "Buijtendijk MFJ, Bet BB, Leeflang MMG, et al. Diagnostic accuracy of ultrasound screening for fetal structural abnormalities during the first and second trimester of pregnancy in low-risk and unselected populations. Cochrane Database of Systematic Reviews 2024, Issue 5. Art. No.: CD014715.",
+   "doi": "10.1002/14651858.CD014715.pub2",
+   "scale": "87 studies, 7,057,859 fetuses, 25,202 with structural anomalies",
+   "pages": "organ-system and anomaly estimates quoted from Results sections 1.1.6 (p.40), 1.2.6 (p.41) and 2.1.6 (p.43)"
+  },
+  "karim_2022": {
+   "cite": "Karim JN, Bradburn E, Roberts N, Papageorghiou AT, for the ACCEPTS study. First-trimester ultrasound detection of fetal heart anomalies: systematic review and meta-analysis. Ultrasound Obstet Gynecol 2022;59:11-25.",
+   "doi": "10.1002/uog.23740",
+   "scale": "63 studies, 328,262 fetuses",
+   "pages": "imaging-protocol sensitivities from Table 2; limitation quoted from the Discussion"
+  }
+ },
+ "rules": {
+  "range_handling": "When sens is null, range gives the published bounds. For absent findings the lower bound is used, because a lower sensitivity means a normal scan excludes less, which is the conservative reading. The bounds are never averaged.",
+  "strategy_by_ga": "ga_weeks < 14 selects first_trimester; ga_weeks >= 14 selects second_trimester; first_plus_second applies only when the report states that an earlier first-trimester anomaly scan was also performed.",
+  "unknown_ga": "If gestational age is unknown, the second_trimester strategy is used, because the great majority of anomaly scans in these cohorts are second-trimester."
+ },
+ "strategies": {
+  "first_trimester": {
+   "ga_weeks": [
+    11,
+    14
+   ],
+   "overall": {
+    "sens": 0.375,
+    "ci": [
+     0.311,
+     0.443
+    ],
+    "certainty": "low",
+    "quote": "The summary sensitivity of a first-trimester scan was 37.5% for detection of structural anomalies overall (95% confidence interval (CI) 31.1 to 44.3; low-certainty evidence)"
+   },
+   "lethal": {
+    "sens": 0.913,
+    "ci": [
+     0.839,
+     0.955
+    ],
+    "certainty": "moderate"
+   },
+   "major": {
+    "sens": 0.456,
+    "ci": [
+     0.371,
+     0.523
+    ],
+    "certainty": "very low"
+   },
+   "minor": {
+    "sens": 0.043,
+    "ci": [
+     0.01,
+     0.165
+    ],
+    "certainty": "very low"
+   }
+  },
+  "second_trimester": {
+   "ga_weeks": [
+    18,
+    24
+   ],
+   "overall": {
+    "sens": 0.505,
+    "ci": [
+     0.385,
+     0.624
+    ],
+    "certainty": "very low",
+    "quote": "single-stage screening had a sensitivity of 50.5% (95% CI 38.5 to 62.4; very low-certainty evidence)"
+   },
+   "major": {
+    "sens": 0.479,
+    "ci": [
+     0.333,
+     0.628
+    ],
+    "certainty": "very low"
+   },
+   "minor": {
+    "sens": 0.24,
+    "ci": [
+     0.061,
+     0.609
+    ],
+    "certainty": "very low"
+   },
+   "lethal": {
+    "sens": null,
+    "range": [
+     0.8,
+     1.0
+    ],
+    "note": "meta-analysis not possible; ranged from 80.0% to 100% among seven studies"
+   }
+  },
+  "first_plus_second": {
+   "ga_weeks": [
+    11,
+    24
+   ],
+   "overall": {
+    "sens": 0.838,
+    "ci": [
+     0.747,
+     0.901
+    ],
+    "certainty": "low",
+    "quote": "Two-stage screening had a combined sensitivity of 83.8% (95% CI 74.7 to 90.1; low-certainty evidence)"
+   },
+   "lethal": {
+    "sens": 1.0,
+    "ci": [
+     0.974,
+     1.0
+    ],
+    "certainty": "moderate"
+   },
+   "major": {
+    "sens": 0.852,
+    "ci": [
+     0.779,
+     0.904
+    ],
+    "certainty": "low"
+   }
+  }
+ },
+ "organ_systems": {
+  "CNS": {
+   "cochrane_name": "central nervous system",
+   "first_trimester": {
+    "sens": 0.566,
+    "ci": [
+     0.476,
+     0.652
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.775,
+    "ci": [
+     0.655,
+     0.862
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.929,
+    "ci": [
+     0.859,
+     0.966
+    ]
+   }
+  },
+  "Respiratory/Chest": {
+   "cochrane_name": "respiratory system",
+   "first_trimester": {
+    "sens": 0.146,
+    "ci": [
+     0.097,
+     0.216
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.838,
+    "ci": [
+     0.671,
+     0.929
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.838,
+    "ci": [
+     0.722,
+     0.912
+    ]
+   }
+  },
+  "Cardiac": {
+   "cochrane_name": "cardiac",
+   "first_trimester": {
+    "sens": 0.367,
+    "ci": [
+     0.277,
+     0.466
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.338,
+    "ci": [
+     0.247,
+     0.442
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.815,
+    "ci": [
+     0.698,
+     0.894
+    ]
+   }
+  },
+  "Abdominal wall": {
+   "cochrane_name": "thoracic and abdominal wall",
+   "first_trimester": {
+    "sens": 0.956,
+    "ci": [
+     0.891,
+     0.983
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.908,
+    "ci": [
+     0.547,
+     0.988
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.99,
+    "ci": [
+     0.873,
+     0.999
+    ]
+   }
+  },
+  "Gastrointestinal": {
+   "cochrane_name": "gastrointestinal tract",
+   "first_trimester": {
+    "sens": 0.083,
+    "ci": [
+     0.049,
+     0.138
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.333,
+    "ci": [
+     0.148,
+     0.59
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.465,
+    "ci": [
+     0.39,
+     0.541
+    ]
+   }
+  },
+  "CAKUT": {
+   "cochrane_name": "urinary tract",
+   "first_trimester": {
+    "sens": 0.235,
+    "ci": [
+     0.17,
+     0.316
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.606,
+    "ci": [
+     0.309,
+     0.84
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.871,
+    "ci": [
+     0.679,
+     0.956
+    ]
+   }
+  },
+  "Skeletal": {
+   "cochrane_name": "musculoskeletal",
+   "first_trimester": {
+    "sens": 0.254,
+    "ci": [
+     0.182,
+     0.343
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.438,
+    "ci": [
+     0.293,
+     0.595
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.775,
+    "ci": [
+     0.599,
+     0.888
+    ]
+   }
+  },
+  "Craniofacial": {
+   "cochrane_name": "ear, face and neck",
+   "first_trimester": {
+    "sens": null,
+    "range": null,
+    "note": "meta-analysis not possible for ear, face and neck anomalies at first trimester due to a lack of variation between studies; no range is given in the Results text, so this falls back to the strategy default"
+   },
+   "second_trimester": {
+    "sens": 0.323,
+    "ci": [
+     0.148,
+     0.567
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.596,
+    "ci": [
+     0.378,
+     0.781
+    ]
+   }
+  }
+ },
+ "multisystem": {
+  "first_trimester": {
+   "sens": 0.696,
+   "ci": [
+    0.59,
+    0.785
+   ]
+  },
+  "second_trimester": {
+   "sens": 0.406,
+   "ci": [
+    0.045,
+    0.909
+   ]
+  },
+  "first_plus_second": {
+   "sens": 0.947,
+   "ci": [
+    0.852,
+    0.982
+   ]
+  }
+ },
+ "anomalies": {
+  "Anencephaly": {
+   "first_trimester": {
+    "sens": 0.995,
+    "ci": [
+     0.909,
+     1.0
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.956,
+    "ci": [
+     0.906,
+     0.98
+    ]
+   }
+  },
+  "Holoprosencephaly": {
+   "first_trimester": {
+    "sens": 0.924,
+    "ci": [
+     0.716,
+     0.983
+    ]
+   }
+  },
+  "Encephalocele": {
+   "first_trimester": {
+    "sens": 0.963,
+    "ci": [
+     0.628,
+     0.998
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.818,
+    "ci": [
+     0.497,
+     0.954
+    ]
+   }
+  },
+  "Spina bifida": {
+   "first_plus_second": {
+    "sens": 0.979,
+    "ci": [
+     0.9,
+     0.966
+    ],
+    "ci_inconsistent": true,
+    "note": "quoted exactly as printed: 97.9% (90.0 to 96.6). The interval does not contain the point estimate, so the published text appears to carry a typographical error. Recorded unchanged rather than corrected."
+   }
+  },
+  "Gastroschisis": {
+   "first_trimester": {
+    "sens": 1.0,
+    "ci": [
+     0.748,
+     1.0
+    ]
+   },
+   "first_plus_second": {
+    "sens": 1.0,
+    "ci": [
+     0.991,
+     1.0
+    ]
+   }
+  },
+  "Omphalocele": {
+   "first_trimester": {
+    "sens": 0.98,
+    "ci": [
+     0.904,
+     0.996
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.992,
+    "ci": [
+     0.985,
+     0.996
+    ]
+   }
+  },
+  "Bilateral renal agenesis": {
+   "first_trimester": {
+    "sens": 0.166,
+    "ci": [
+     0.065,
+     0.362
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.914,
+    "ci": [
+     0.689,
+     0.981
+    ]
+   }
+  },
+  "Hypoplastic left heart syndrome": {
+   "first_trimester": {
+    "sens": 0.79,
+    "ci": [
+     0.452,
+     0.945
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.875,
+    "ci": [
+     0.791,
+     0.928
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.982,
+    "ci": [
+     0.758,
+     0.999
+    ]
+   }
+  },
+  "Hypoplastic right heart syndrome": {
+   "first_trimester": {
+    "sens": 0.927,
+    "ci": [
+     0.0,
+     1.0
+    ]
+   }
+  },
+  "Single ventricle": {
+   "first_trimester": {
+    "sens": 1.0,
+    "ci": [
+     0.588,
+     1.0
+    ],
+    "note": "other single ventricle defects"
+   },
+   "second_trimester": {
+    "sens": 0.856,
+    "ci": [
+     0.796,
+     0.901
+    ],
+    "note": "other single ventricle cardiac defects"
+   }
+  },
+  "Abnormal aortic arch morphology": {
+   "first_trimester": {
+    "sens": 0.248,
+    "ci": [
+     0.161,
+     0.362
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.694,
+    "ci": [
+     0.388,
+     0.891
+    ]
+   }
+  },
+  "Ventricular septal defect": {
+   "second_trimester": {
+    "sens": 0.367,
+    "ci": [
+     0.16,
+     0.639
+    ],
+    "note": "cardiac septal defects"
+   }
+  },
+  "Atrial septal defect": {
+   "second_trimester": {
+    "sens": 0.367,
+    "ci": [
+     0.16,
+     0.639
+    ],
+    "note": "cardiac septal defects"
+   }
+  },
+  "Abnormal heart valve morphology": {
+   "first_trimester": {
+    "sens": 0.268,
+    "ci": [
+     0.116,
+     0.505
+    ]
+   },
+   "second_trimester": {
+    "sens": 0.386,
+    "ci": [
+     0.308,
+     0.47
+    ]
+   },
+   "first_plus_second": {
+    "sens": 0.997,
+    "ci": [
+     0.105,
+     1.0
+    ]
+   }
+  },
+  "Cleft lip": {
+   "second_trimester": {
+    "sens": 0.819,
+    "ci": [
+     0.777,
+     0.855
+    ],
+    "note": "cleft lip and palate"
+   },
+   "first_plus_second": {
+    "sens": 1.0,
+    "ci": [
+     0.815,
+     1.0
+    ],
+    "note": "cleft lip and palate"
+   }
+  },
+  "Cleft palate": {
+   "second_trimester": {
+    "sens": 0.029,
+    "ci": [
+     0.001,
+     0.534
+    ],
+    "note": "isolated cleft palate"
+   }
+  },
+  "Orofacial cleft": {
+   "second_trimester": {
+    "sens": 0.441,
+    "ci": [
+     0.269,
+     0.629
+    ],
+    "note": "orofacial clefts overall"
+   }
+  },
+  "Talipes equinovarus": {
+   "second_trimester": {
+    "sens": 0.426,
+    "ci": [
+     0.24,
+     0.635
+    ]
+   }
+  },
+  "Limb reduction defect": {
+   "second_trimester": {
+    "sens": 0.463,
+    "ci": [
+     0.247,
+     0.964
+    ]
+   }
+  },
+  "Hydronephrosis": {
+   "second_trimester": {
+    "sens": 0.339,
+    "ci": [
+     0.023,
+     0.918
+    ],
+    "note": "upper urinary tract obstruction"
+   }
+  },
+  "Abnormal external genitalia morphology": {
+   "second_trimester": {
+    "sens": null,
+    "range": [
+     0.0,
+     0.333
+    ],
+    "note": "meta-analysis not possible for genital anomalies; six studies ranged from 0.0% (five studies) to 33.3% (one study)"
+   }
+  },
+  "Multicystic kidney dysplasia": {
+   "first_trimester": {
+    "sens": null,
+    "range": [
+     0.0,
+     0.0
+    ],
+    "note": "bilateral MCDK: meta-analysis not possible; all five studies (149,834 fetuses, 10 with bilateral MCDK) reported sensitivity 0.0%"
+   },
+   "second_trimester": {
+    "sens": 0.821,
+    "ci": [
+     0.341,
+     0.976
+    ],
+    "note": "MCDK overall"
+   },
+   "first_plus_second": {
+    "sens": null,
+    "range": [
+     1.0,
+     1.0
+    ],
+    "note": "bilateral MCDK: meta-analysis not possible; all four studies reported 100% sensitivity before 24 weeks"
+   }
+  }
+ },
+ "cardiac_protocol": {
+  "comment": [
+   "Section 14. Which views the sonographer obtained changes what a normal heart excludes.",
+   "Karim is a modifier on Cochrane's population figure, not a replacement, because Karim's own",
+   "authors write that their studies were 'performed in centers of excellence and often by a small",
+   "group of highly experienced experts' with possible reporting bias, so their rates are higher",
+   "than routine practice. The modifier is the ratio of a protocol tier to Karim's own overall",
+   "first-trimester sensitivity, applied to the Cochrane first-trimester cardiac figure."
+  ],
+  "cochrane_base": {
+   "sens": 0.367,
+   "ci": [
+    0.277,
+    0.466
+   ],
+   "note": "Cochrane first-trimester cardiac organ-system sensitivity"
+  },
+  "karim_reference": {
+   "sens": 0.5543,
+   "ci": [
+    0.4337,
+    0.6716
+   ],
+   "note": "Karim pooled sensitivity for TAS and TVS combined, 34 studies, 279,634 fetuses (Table 4); used as the denominator of the protocol ratio"
+  },
+  "tiers": {
+   "none": {
+    "sens": 0.1351,
+    "ci": [
+     0.0705,
+     0.2167
+    ],
+    "studies": 8,
+    "fetuses": 35121,
+    "label": "no formal protocol"
+   },
+   "four_chamber": {
+    "sens": 0.3296,
+    "ci": [
+     0.1818,
+     0.4971
+    ],
+    "studies": 9,
+    "fetuses": 85287,
+    "label": "four-chamber view only"
+   },
+   "four_chamber_doppler": {
+    "sens": 0.3846,
+    "ci": [
+     0.1386,
+     0.6842
+    ],
+    "studies": 1,
+    "fetuses": 5534,
+    "label": "four-chamber view plus colour-flow Doppler"
+   },
+   "four_chamber_outflow": {
+    "sens": 0.5754,
+    "ci": [
+     0.3141,
+     0.8158
+    ],
+    "studies": 7,
+    "fetuses": 8033,
+    "label": "four-chamber view plus outflow-tract views"
+   },
+   "four_chamber_outflow_doppler": {
+    "sens": 0.8004,
+    "ci": [
+     0.6794,
+     0.8984
+    ],
+    "studies": 19,
+    "fetuses": 171860,
+    "label": "four-chamber view plus outflow-tract views plus colour-flow Doppler"
+   }
+  }
+ },
+ "unmapped_note": "Three entries carry published figures but no exact HPO label, so they are kept for the record and are not used by the lookup: 'Hypoplastic left heart syndrome' and 'Hypoplastic right heart syndrome' (HPO has 'Hypoplastic left ventricle' and 'Hypoplastic right ventricle', which are not the same condition), and 'Limb reduction defect' (HPO splits this across Amelia, Meromelia and others). Scorer reports them in sensitivity_unresolved rather than guessing a mapping."
+}

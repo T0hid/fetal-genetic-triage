@@ -1,0 +1,39 @@
+{
+ "comment": [
+  "Findings counted in fetuses with a confirmed molecular diagnosis, from published cohorts. HPO disease annotations are mostly postnatal, so many genes carry no fetal finding.",
+  "Use: fills gaps only. A finding is added to a disease only when that disease has no annotation for the term or a more specific one. Existing HPO or Orphanet frequencies are never overwritten.",
+  "Every record needs a DOI, n and of. Never enter a guess. Do not add cases from phenopacket-store or pd70256: those are the benchmarks.",
+  "Seed set only: three syndromes, read from PubMed abstracts by Claude. Needs review by a clinical geneticist."
+ ],
+ "records": [
+  {
+   "disease_ids": ["ORPHA:2322", "OMIM:147920"], "name": "Kabuki syndrome",
+   "cite": "So PL, et al. Prenat Diagn 2021. Prenatal phenotype of Kabuki syndrome: case series and literature review.", "doi": "10.1002/pd.5998",
+   "bias": "Pooled case reports; abnormal scans are more likely to be published. Counts derived from the reported percentages with 83 as the denominator (42 = 50.6%).",
+   "findings": [
+    {"label": "Abnormal heart morphology", "n": 41, "of": 83},
+    {"label": "Polyhydramnios", "n": 24, "of": 83},
+    {"label": "Single umbilical artery", "n": 13, "of": 83},
+    {"label": "Intrauterine growth retardation", "n": 12, "of": 83}
+   ]
+  },
+  {
+   "disease_ids": ["ORPHA:648", "OMIM:163950"], "name": "Noonan syndrome",
+   "cite": "Lamouroux A, et al. Prenat Diagn 2022. Extending the prenatal Noonan's phenotype by review of ultrasound and autopsy data.", "doi": "10.1002/pd.6133",
+   "bias": "Only deceased fetuses, so severe findings are over-represented (stated by the authors). The abstract gives nuchal translucency as 13/16 and 93%, which do not agree; 13/16 is used, the lower value.",
+   "findings": [
+    {"label": "Increased nuchal translucency", "n": 13, "of": 16},
+    {"label": "Thickened nuchal skin fold", "n": 12, "of": 16},
+    {"label": "Pleural effusion", "n": 11, "of": 16},
+    {"label": "Polyhydramnios", "n": 9, "of": 16},
+    {"label": "Hydrops fetalis", "n": 7, "of": 16}
+   ]
+  },
+  {
+   "disease_ids": ["ORPHA:1465"], "name": "Coffin-Siris syndrome",
+   "cite": "Yu QX, et al. Prenat Diagn 2022. Prenatal diagnosis of Coffin-Siris syndrome: what are the fetal features?", "doi": "10.1002/pd.6213",
+   "bias": "Eight cases, seven with a second-trimester scan, one centre.",
+   "findings": [{"label": "Agenesis of corpus callosum", "n": 5, "of": 7}]
+  }
+ ]
+}

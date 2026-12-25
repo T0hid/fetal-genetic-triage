@@ -1,0 +1,30 @@
+{
+  "comment": "HPO subtrees treated as potentially detectable on fetal ultrasound or MRI. Disease models keep only annotations under these roots, so a disease is not penalised for postnatal-only features (e.g. seizures, intellectual disability). Broad by design; written for this project and needs clinical review.",
+  "roots": [
+    "Abnormality of prenatal development or birth",
+    "Abnormal nervous system morphology",
+    "Abnormal cardiovascular system morphology",
+    "Abnormality of the skeletal system",
+    "Abnormality of limbs",
+    "Abnormal renal morphology",
+    "Abnormality of the urinary system",
+    "Abnormal abdominal wall morphology",
+    "Abnormality of the gastrointestinal tract",
+    "Abnormality of the diaphragm",
+    "Abnormal lung morphology",
+    "Abnormal thorax morphology",
+    "Abnormality of the face",
+    "Abnormality of the head",
+    "Abnormality of the neck",
+    "Abnormal eye morphology",
+    "Abnormal external genitalia morphology",
+    "Edema",
+    "Pleural effusion",
+    "Ascites",
+    "Pericardial effusion",
+    "Growth abnormality",
+    "Abnormal liver morphology",
+    "Akinesia",
+    "Multiple joint contractures"
+  ]
+}

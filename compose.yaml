@@ -1,0 +1,25 @@
+# docker compose up --build   -> http://localhost:8000 (bound to this machine only)
+#
+# Rules-only by default: no report text leaves the machine.
+# To add a local LLM, uncomment the ollama service and the FGT_LLM_* lines, then pull models:
+#   docker compose exec ollama ollama pull <model>
+services:
+  app:
+    build: .
+    image: fetal-triage:0.2.0
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      FGT_SOURCES: ORPHA
+      # FGT_LLM_URL: http://ollama:11434/v1
+      # FGT_LLM_MODELS: gemma3:27b,qwen3:32b
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   volumes: [ollama:/root/.ollama]
+  #   # GPU: see https://docs.ollama.com for the deploy.resources block
+# volumes:
+#   ollama:

@@ -1,0 +1,87 @@
+{
+ "comment": "Isolated findings with low monogenic yield or common non-genetic causes. A pattern fires only when ALL present phenotype terms fall under the listed terms. Examples from the project brief (isolated mild ventriculomegaly, isolated VSD) plus common isolated soft markers. Needs clinical review before any use.",
+ "patterns": [
+  {
+   "name": "Isolated mild ventriculomegaly",
+   "terms": [
+    "Mild fetal ventriculomegaly"
+   ],
+   "evidence_cap": {
+    "x": 14,
+    "n": 219,
+    "value": 0.064,
+    "ci": [
+     0.038,
+     0.105
+    ],
+    "doi": "10.1186/s40246-026-01022-w",
+    "cite": "Fu X, et al. Hum Genomics 2026;20:1.",
+    "note": "The single-gene estimate is held at or below 6.4% (14 of 219), the exome yield for isolated mild brain findings in one cohort (Fu 2026, doi:10.1186/s40246-026-01022-w)."
+   },
+   "clinical_review": "pending"
+  },
+  {
+   "name": "Isolated ventricular septal defect",
+   "terms": [
+    "Ventricular septal defect"
+   ],
+   "clinical_review": "pending"
+  },
+  {
+   "name": "Isolated choroid plexus cyst(s)",
+   "terms": [
+    "Fetal choroid plexus cysts",
+    "Choroid plexus cyst"
+   ],
+   "evidence_cap": {
+    "x": 14,
+    "n": 219,
+    "value": 0.064,
+    "ci": [
+     0.038,
+     0.105
+    ],
+    "doi": "10.1186/s40246-026-01022-w",
+    "cite": "Fu X, et al. Hum Genomics 2026;20:1.",
+    "note": "The single-gene estimate is held at or below 6.4% (14 of 219), the exome yield for isolated mild brain findings in one cohort (Fu 2026, doi:10.1186/s40246-026-01022-w)."
+   },
+   "clinical_review": "pending"
+  },
+  {
+   "name": "Isolated echogenic intracardiac focus",
+   "terms": [
+    "Echogenic intracardiac focus"
+   ],
+   "clinical_review": "pending"
+  },
+  {
+   "name": "Isolated mild pyelectasis",
+   "terms": [
+    "Fetal pyelectasis"
+   ],
+   "clinical_review": "pending"
+  },
+  {
+   "name": "Isolated single umbilical artery",
+   "terms": [
+    "Single umbilical artery"
+   ],
+   "clinical_review": "pending"
+  },
+  {
+   "name": "Isolated gastroschisis",
+   "terms": [
+    "Gastroschisis"
+   ],
+   "clinical_review": "pending"
+  },
+  {
+   "name": "Isolated echogenic bowel",
+   "terms": [
+    "Echogenic fetal bowel"
+   ],
+   "clinical_review": "pending"
+  }
+ ],
+ "evidence_cap_comment": "evidence_cap is a ceiling, not a target. It is derived, not quoted: Fu 2026 reports trio-exome yield 70/429 in all fetal brain findings and 56/210 after leaving out isolated mild findings (mild ventriculomegaly, borderline small head, choroid plexus cysts, cavum or cisterna magna size variants), so the group left out had 14/219. Interval is Wilson. It is an upper bound for a case with a normal microarray, because the 70 include copy number changes and because exome was done in selected cases. The paper does not give the exome yield for choroid plexus cysts alone."
+}

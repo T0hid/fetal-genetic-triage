@@ -1,0 +1,149 @@
+{
+  "calibration_studies": [
+    "Fu 2022",
+    "Jiang 2026",
+    "Sparks 2020",
+    "Qin 2023",
+    "Lord 2019 (PAGE)",
+    "Vora 2017"
+  ],
+  "n_curation_cases": 383,
+  "models": {
+    "omim_free_pure_pheno": {
+      "features": [
+        "phrank_orpha_norm",
+        "phrank_orpha_log",
+        "cat_lr_orpha",
+        "fetal_eb_lr",
+        "descartes",
+        "mgi_organ"
+      ],
+      "weights": {
+        "phrank_orpha_norm": 1.5569,
+        "phrank_orpha_log": 0.2265,
+        "cat_lr_orpha": 0.3218,
+        "fetal_eb_lr": 0.9273,
+        "descartes": 0.2788,
+        "mgi_organ": 0.2679
+      },
+      "loso_metrics": {
+        "all_top10": 0.3499,
+        "all_mrr": 0.206,
+        "p100_top1": 0.3681,
+        "p100_top10": 0.7441,
+        "p100_unseen_top10": 0.5741,
+        "h50_top1": 0.2846,
+        "h50_top10": 0.6345,
+        "h50_unseen_top10": 0.4383,
+        "wg_auroc": 0.8279,
+        "wg_sens_1pct": 0.2272
+      }
+    },
+    "omim_free_rank_unseen_safe": {
+      "features": [
+        "phrank_orpha_norm",
+        "phrank_orpha_log",
+        "cat_lr_orpha",
+        "fetal_eb_lr",
+        "descartes",
+        "mgi_organ",
+        "embryo_lethal",
+        "gnomad_constraint",
+        "panel_green",
+        "gencc_strong"
+      ],
+      "weights": {
+        "phrank_orpha_norm": 1.3681,
+        "phrank_orpha_log": 0.1906,
+        "cat_lr_orpha": 0.3678,
+        "fetal_eb_lr": 0.8671,
+        "descartes": 0.2855,
+        "mgi_organ": 0.2154,
+        "embryo_lethal": 0.3782,
+        "gnomad_constraint": 0.9321,
+        "panel_green": 0.8699,
+        "gencc_strong": 0.4624
+      },
+      "loso_metrics": {
+        "all_top10": 0.3551,
+        "all_mrr": 0.2101,
+        "p100_top1": 0.3525,
+        "p100_top10": 0.7493,
+        "p100_unseen_top10": 0.5556,
+        "h50_top1": 0.2898,
+        "h50_top10": 0.6762,
+        "h50_unseen_top10": 0.4444,
+        "wg_auroc": 0.8253,
+        "wg_sens_1pct": 0.2167
+      }
+    },
+    "plugin_pure_pheno": {
+      "features": [
+        "phrank_omim_norm",
+        "phrank_omim_log",
+        "cat_lr_omim",
+        "fetal_eb_lr",
+        "descartes",
+        "mgi_organ"
+      ],
+      "weights": {
+        "phrank_omim_norm": 1.5263,
+        "phrank_omim_log": 0.2876,
+        "cat_lr_omim": 0.291,
+        "fetal_eb_lr": 1.0474,
+        "descartes": 0.2663,
+        "mgi_organ": 0.2815
+      },
+      "loso_metrics": {
+        "all_top10": 0.3473,
+        "all_mrr": 0.203,
+        "p100_top1": 0.3812,
+        "p100_top10": 0.752,
+        "p100_unseen_top10": 0.6235,
+        "h50_top1": 0.2742,
+        "h50_top10": 0.6449,
+        "h50_unseen_top10": 0.4877,
+        "wg_auroc": 0.8456,
+        "wg_sens_1pct": 0.2298
+      }
+    },
+    "plugin_rank_unseen_safe": {
+      "features": [
+        "phrank_omim_norm",
+        "phrank_omim_log",
+        "cat_lr_omim",
+        "fetal_eb_lr",
+        "descartes",
+        "mgi_organ",
+        "embryo_lethal",
+        "gnomad_constraint",
+        "panel_green",
+        "gencc_strong"
+      ],
+      "weights": {
+        "phrank_omim_norm": 1.3344,
+        "phrank_omim_log": 0.2455,
+        "cat_lr_omim": 0.3476,
+        "fetal_eb_lr": 0.9455,
+        "descartes": 0.2865,
+        "mgi_organ": 0.2271,
+        "embryo_lethal": 0.415,
+        "gnomad_constraint": 1.0018,
+        "panel_green": 1.0132,
+        "gencc_strong": 0.6088
+      },
+      "loso_metrics": {
+        "all_top10": 0.3655,
+        "all_mrr": 0.2086,
+        "p100_top1": 0.376,
+        "p100_top10": 0.7807,
+        "p100_unseen_top10": 0.6358,
+        "h50_top1": 0.295,
+        "h50_top10": 0.6762,
+        "h50_unseen_top10": 0.4753,
+        "wg_auroc": 0.8463,
+        "wg_sens_1pct": 0.2141
+      }
+    }
+  }
+}

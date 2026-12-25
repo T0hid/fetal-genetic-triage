@@ -1,0 +1,120 @@
+{
+ "comment": "Maps HPO subtrees (by label, resolved at load) to Mellis 2022 phenotype groups. Order matters: first match wins for a term. Written for this project; needs clinical review.",
+ "groups": [
+  [
+   "Isolated increased NT",
+   [
+    "Increased nuchal translucency",
+    "Fetal nuchal edema",
+    "Thickened nuchal skin fold"
+   ]
+  ],
+  [
+   "Neuromuscular/FADS",
+   [
+    "Fetal akinesia sequence",
+    "Decreased fetal movement",
+    "Arthrogryposis multiplex congenita",
+    "Distal arthrogryposis",
+    "Akinesia",
+    "Multiple joint contractures",
+    "Skeletal muscle hyperechogenicity"
+   ]
+  ],
+  [
+   "Hydrops/Oedema",
+   [
+    "Hydrops fetalis",
+    "Cystic hygroma",
+    "Fetal skin edema",
+    "Fetal ascites",
+    "Fetal pleural effusion",
+    "Pleural effusion",
+    "Ascites",
+    "Pericardial effusion",
+    "Edema"
+   ]
+  ],
+  [
+   "FGR",
+   [
+    "Intrauterine growth retardation"
+   ]
+  ],
+  [
+   "Abdominal wall",
+   [
+    "Abnormal abdominal wall morphology"
+   ]
+  ],
+  [
+   "Respiratory/Chest",
+   [
+    "Abnormality of the respiratory system",
+    "Abnormality of the diaphragm"
+   ]
+  ],
+  [
+   "Cardiac",
+   [
+    "Abnormal heart morphology",
+    "Abnormal fetal cardiovascular morphology",
+    "Abnormal cardiovascular system morphology"
+   ]
+  ],
+  [
+   "CNS",
+   [
+    "Abnormal nervous system morphology",
+    "Abnormal fetal central nervous system morphology",
+    "Neural tube defect",
+    "Microcephaly",
+    "Macrocephaly"
+   ]
+  ],
+  [
+   "Craniofacial",
+   [
+    "Abnormality of the face",
+    "Abnormality of the ear",
+    "Abnormality of the eye",
+    "Abnormality of the neck",
+    "Abnormal facial skeleton morphology"
+   ]
+  ],
+  [
+   "CAKUT",
+   [
+    "Abnormality of the urinary system",
+    "Abnormal fetal genitourinary system morphology"
+   ]
+  ],
+  [
+   "Gastrointestinal",
+   [
+    "Abnormality of the gastrointestinal tract",
+    "Abnormality of the digestive system",
+    "Abnormal fetal gastrointestinal system morphology"
+   ]
+  ],
+  [
+   "Skeletal",
+   [
+    "Abnormality of the skeletal system",
+    "Abnormal fetal skeletal morphology",
+    "Abnormality of limbs"
+   ]
+  ]
+ ],
+ "not_counted_as_system": [
+  "Abnormality of prenatal development or birth",
+  "Fetal ultrasound soft marker"
+ ],
+ "fads_absorbs": [
+  "Talipes",
+  "Flexion contracture",
+  "Abnormal joint morphology",
+  "Hand clenching",
+  "Camptodactyly"
+ ]
+}

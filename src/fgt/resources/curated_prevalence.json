@@ -1,0 +1,22 @@
+{
+  "comment": [
+    "Birth prevalence curated from the published literature for conditions a fetal medicine clinician",
+    "knows but Orphanet product 9 does not record. Applied only where Orphanet has no prevalence for",
+    "that disease, so Orphanet stays authoritative wherever it has a record.",
+    "Every entry must carry its source. Where no published figure exists the condition is left out and",
+    "takes the UNKNOWN_PREVALENCE default in annotations.py. Values are never interpolated and never",
+    "taken from an Orphanet prevalence-class midpoint.",
+    "A published range is not averaged. The value used is the low end of the range, which is the",
+    "conservative choice for a prior, and the full range is kept here so the choice can be checked."
+  ],
+  "prevalence": {
+    "ORPHA:1860": {
+      "name": "Thanatophoric dysplasia type 1",
+      "value": 2.1e-05,
+      "range": [2.1e-05, 3.0e-05],
+      "basis": "birth prevalence 0.21 to 0.30 per 10 000 livebirths (1/47 620 to 1/33 330) in US birth-defects monitoring programs; the most common form of lethal neonatal skeletal dysplasia",
+      "value_rule": "low end of the published range",
+      "source": "Waller DK et al. The Population-Based Prevalence of Achondroplasia and Thanatophoric Dysplasia in Selected Regions of the US. PMC6034636"
+    }
+  }
+}

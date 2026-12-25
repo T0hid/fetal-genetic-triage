@@ -1,0 +1,29 @@
+[
+  {
+    "file": "gencc_submissions.tsv",
+    "url": "https://search.thegencc.org/download/action/submissions-export-tsv",
+    "license": "Open access (GenCC)",
+    "bytes": 27548769,
+    "sha256": "020c236eebeb57792b11d11b228807e4f39fe64ff46e0c3a88a5ca9cc9762e8b",
+    "downloaded": "2026-12-24T23:18:31+00:00"
+  },
+  {
+    "file": "panelapp_uk_r21_478.json",
+    "url": "https://panelapp.genomicsengland.co.uk/api/v1/panels/478/?format=json",
+    "license": "Genomics England PanelApp (open)",
+    "bytes": 2407204,
+    "sha256": "bfff16a71f04b44490da98b8d84cf4dcc27637ec728cde73239a18861336bb15",
+    "downloaded": "2026-12-24T23:18:40+00:00"
+  },
+  {
+    "file": "panelapp_au_fetal.json",
+    "url": "https://panelapp-aus.org/api/v1/panels/3763/?format=json",
+    "panel_id": 3763,
+    "panel_name": "Fetal anomalies",
+    "panel_version": "2.165",
+    "license": "PanelApp Australia (open)",
+    "bytes": 2100074,
+    "sha256": "8c5eff29f0553eb501005abf5bd573b0db39a31faa915087811d823113019454",
+    "downloaded": "2026-12-24T23:19:59+00:00"
+  }
+]

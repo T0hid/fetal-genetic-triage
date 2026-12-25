@@ -1,0 +1,30 @@
+{
+ "comment": "Structures a sonographer can look at again, with the HPO findings to look for. ga_min is the gestation (weeks) before which the structure is usually too immature to judge. The list and every ga_min were written for this project and need review by a fetal medicine specialist.",
+ "clinical_review": "pending",
+ "targets": [
+  {"structure": "Hands and fingers", "findings": ["Polydactyly", "Syndactyly", "Hand clenching"]},
+  {"structure": "Feet", "findings": ["Talipes equinovarus"]},
+  {"structure": "Long bones", "findings": ["Short long bone", "Bowing of the long bones"], "ga_min": 14},
+  {"structure": "Chest and ribs", "findings": ["Narrow chest", "Short ribs"], "ga_min": 14},
+  {"structure": "Skull", "findings": ["Decreased calvarial ossification", "Craniosynostosis"], "ga_min": 14},
+  {"structure": "Spine", "findings": ["Abnormal vertebral morphology"], "ga_min": 14},
+  {"structure": "Lip and palate", "findings": ["Cleft lip", "Cleft palate"]},
+  {"structure": "Jaw and profile", "findings": ["Micrognathia"]},
+  {"structure": "Eyes", "findings": ["Microphthalmia"], "ga_min": 14},
+  {"structure": "Corpus callosum", "findings": ["Agenesis of corpus callosum"], "ga_min": 20},
+  {"structure": "Cerebellum and vermis", "findings": ["Cerebellar vermis hypoplasia", "Cerebellar hypoplasia"], "ga_min": 20},
+  {"structure": "Brain ventricles and midline", "findings": ["Ventriculomegaly", "Holoprosencephaly"]},
+  {"structure": "Brain surface (consider fetal MRI)", "findings": ["Polymicrogyria", "Lissencephaly"], "ga_min": 26},
+  {"structure": "Back of the head and skull defects", "findings": ["Encephalocele"]},
+  {"structure": "Head size", "findings": ["Microcephaly", "Macrocephaly"], "ga_min": 18},
+  {"structure": "Heart", "findings": ["Ventricular septal defect", "Atrioventricular canal defect", "Abnormal heart morphology"]},
+  {"structure": "Kidneys", "findings": ["Hyperechogenic kidneys", "Polycystic kidney dysplasia", "Renal agenesis", "Hydronephrosis"], "ga_min": 14},
+  {"structure": "Diaphragm", "findings": ["Congenital diaphragmatic hernia"], "ga_min": 14},
+  {"structure": "Abdominal wall", "findings": ["Omphalocele"]},
+  {"structure": "Genitalia", "findings": ["Hypospadias", "Ambiguous genitalia"], "ga_min": 18},
+  {"structure": "Movement and joints", "findings": ["Decreased fetal movement", "Flexion contracture"], "ga_min": 14},
+  {"structure": "Fluid around the baby", "findings": ["Polyhydramnios", "Oligohydramnios"], "ga_min": 16},
+  {"structure": "Fluid in the chest, abdomen or skin", "findings": ["Hydrops fetalis", "Pleural effusion"]},
+  {"structure": "Growth", "findings": ["Intrauterine growth retardation"], "ga_min": 18}
+ ]
+}

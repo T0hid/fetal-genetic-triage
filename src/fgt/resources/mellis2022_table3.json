@@ -1,0 +1,157 @@
+{
+ "source": "Mellis R, et al. Prenat Diagn 2022;42(6):662-685, Table 3. doi:10.1002/pd.6115 (PMC9325531). Pooled incremental diagnostic yield of exome sequencing over CMA/karyotype by phenotypic group.",
+ "note": "Groups are fetuses with anomalies in one body system; anomalies in more than one system are 'Multisystem'. Isolated increased NT group mixes cases where later anomalies were unspecified.",
+ "groups": {
+  "Skeletal": {
+   "n": 424,
+   "yield": 0.53,
+   "ci": [
+    0.42,
+    0.63
+   ],
+   "p": "<0.0001",
+   "significant": true
+  },
+  "Neuromuscular/FADS": {
+   "n": 33,
+   "yield": 0.37,
+   "ci": [
+    0.2,
+    0.54
+   ],
+   "p": "<0.0001",
+   "significant": true
+  },
+  "Multisystem": {
+   "n": 698,
+   "yield": 0.29,
+   "ci": [
+    0.22,
+    0.35
+   ],
+   "p": "<0.0001",
+   "significant": true
+  },
+  "Hydrops/Oedema": {
+   "n": 137,
+   "yield": 0.22,
+   "ci": [
+    0.14,
+    0.31
+   ],
+   "p": "<0.0001",
+   "significant": true
+  },
+  "CNS": {
+   "n": 417,
+   "yield": 0.17,
+   "ci": [
+    0.12,
+    0.22
+   ],
+   "p": "<0.0001",
+   "significant": true
+  },
+  "Cardiac": {
+   "n": 773,
+   "yield": 0.11,
+   "ci": [
+    0.07,
+    0.16
+   ],
+   "p": "<0.0001",
+   "significant": true
+  },
+  "Craniofacial": {
+   "n": 99,
+   "yield": 0.09,
+   "ci": [
+    0.01,
+    0.17
+   ],
+   "p": "0.02",
+   "significant": true
+  },
+  "CAKUT": {
+   "n": 278,
+   "yield": 0.09,
+   "ci": [
+    0.05,
+    0.12
+   ],
+   "p": "<0.0001",
+   "significant": true
+  },
+  "FGR": {
+   "n": 28,
+   "yield": 0.04,
+   "ci": [
+    -0.09,
+    0.17
+   ],
+   "p": "0.59",
+   "significant": false
+  },
+  "Isolated increased NT": {
+   "n": 290,
+   "yield": 0.02,
+   "ci": [
+    0.0,
+    0.05
+   ],
+   "p": "0.04",
+   "significant": true
+  },
+  "Gastrointestinal": {
+   "n": 60,
+   "yield": 0.02,
+   "ci": [
+    -0.04,
+    0.08
+   ],
+   "p": "0.5",
+   "significant": false
+  },
+  "Respiratory/Chest": {
+   "n": 38,
+   "yield": 0.0,
+   "ci": [
+    -0.07,
+    0.07
+   ],
+   "p": "1",
+   "significant": false
+  },
+  "Abdominal wall": {
+   "n": 7,
+   "yield": 0.0,
+   "ci": [
+    -0.31,
+    0.31
+   ],
+   "p": "1",
+   "significant": false
+  }
+ },
+ "overall": {
+  "yield": 0.31,
+  "ci": [
+   0.26,
+   0.36
+  ],
+  "n": 4350
+ },
+ "selected_vs_unselected": {
+  "selected": [
+   0.42,
+   0.35,
+   0.48
+  ],
+  "unselected": [
+   0.15,
+   0.11,
+   0.18
+  ]
+ },
+ "p_value_note": "p-values are from Mellis 2022 Table 3 (p.21), added without altering any case count, yield or confidence interval. 'significant' is p < 0.05. The four groups with significant=false (FGR p=0.59, Gastrointestinal p=0.5, Respiratory/Chest p=1, Abdominal wall p=1) have an incremental yield that is not statistically distinguishable from zero, and their point estimate should not be presented on its own."
+}
