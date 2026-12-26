@@ -49,6 +49,8 @@ All files in `src/fgt/resources/` were written for this project and refer to HPO
 | uvicorn 0.54 (optional, `[web]`) | BSD-3-Clause (package metadata) | web server |
 | starlette 1.10, pydantic 2.14 (installed with fastapi) | BSD-3-Clause, MIT (package metadata) | web framework, request validation |
 | reportlab 5.1 (optional, `[web]`) | BSD (ReportLab open-source licence, package metadata) | PDF report |
+| pysam 0.22 or later (optional, `[case]`) | MIT (package metadata) | reading VCF, BCF and FASTA |
+| Ensembl VEP 115 (optional, installed separately, not bundled) | Apache 2.0 (Ensembl) | offline variant annotation; its cache supplies gnomAD v4.1, 1000 Genomes, SIFT and PolyPhen values under their own terms |
 | pypdf 7.1 (optional, `[web]`) | BSD-3-Clause (package metadata) | reading text from uploaded PDF reports |
 | httpx (dev) | BSD-3-Clause | API tests |
 | fontTools (used once by the developer, not shipped or installed) | MIT | converting the static WOFF2 font files below to TTF for the PDF; no glyph changes |

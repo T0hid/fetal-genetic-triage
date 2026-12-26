@@ -108,6 +108,7 @@ class GeneValidity:
     panelapp_au: str = "None"         # Green | Amber | Red | None
     panelapp_uk: str = "None"         # Green | Amber | Red | None
     inheritance: list[str] = field(default_factory=list)
+    hgnc_id: str | None = None
     # Gene-disease-MOI records for Req 08 clinical eligibility verification
     disease_moi_records: list[dict] = field(default_factory=list)
     panelapp_moi: list[str] = field(default_factory=list)
@@ -183,6 +184,14 @@ def _norm_moi(raw: str) -> str | None:
     return None
 
 
+def _panelapp_mois(raw: str) -> set[str]:
+    """PanelApp lists some genes as BOTH monoallelic and biallelic; keep both modes."""
+    if raw.upper().startswith("BOTH "):
+        return {"Autosomal dominant", "Autosomal recessive"}
+    m = _norm_moi(raw)
+    return {m} if m else set()
+
+
 def load_open_validity(data_dir: str | Path = DEFAULT_DATA) -> tuple[dict[str, GeneValidity], dict]:
     """Load GenCC + PanelApp Australia + PanelApp UK R21 (all open, OMIM-free)."""
     raw = Path(data_dir) / "raw"
@@ -211,6 +220,7 @@ def load_open_validity(data_dir: str | Path = DEFAULT_DATA) -> tuple[dict[str, G
                 tier = (r.get("classification_title") or "").strip()
                 rk = _GENCC_RANK.get(tier, 0)
                 gv = get(sym)
+                gv.hgnc_id = gv.hgnc_id or (r.get("gene_curie") or "").strip() or None
                 if tier in ("Disputed Evidence", "Refuted Evidence", "No Known Disease Relationship"):
                     gv.has_disputed_or_refuted = True
                 if rk > gv.gencc_rank:
@@ -260,15 +270,16 @@ def load_open_validity(data_dir: str | Path = DEFAULT_DATA) -> tuple[dict[str, G
             if lvl == "Green":
                 n_green += 1
             gv = get(sym)
+            gv.hgnc_id = gv.hgnc_id or (g.get("gene_data") or {}).get("hgnc_id")
             # Keep strongest confidence if gene listed twice
             rank = {"Green": 3, "Amber": 2, "Red": 1, "None": 0}
             if rank[lvl] > rank[getattr(gv, attr)]:
                 setattr(gv, attr, lvl)
-            m = _norm_moi(g.get("mode_of_inheritance") or "")
-            if m and lvl == "Green" and m not in gv.panelapp_moi:
-                gv.panelapp_moi = sorted(set(gv.panelapp_moi) | {m})
-            if m and m not in gv.inheritance and lvl in ("Green", "Amber"):
-                gv.inheritance = sorted(set(gv.inheritance) | {m})
+            mois = _panelapp_mois(g.get("mode_of_inheritance") or "")
+            if lvl == "Green":
+                gv.panelapp_moi = sorted(set(gv.panelapp_moi) | mois)
+            if lvl in ("Green", "Amber"):
+                gv.inheritance = sorted(set(gv.inheritance) | mois)
         meta["sources"].append({
             "name": label, "file": fname, "version": d.get("version"),
             "total_genes": len(d.get("genes", [])), "green_genes": n_green,

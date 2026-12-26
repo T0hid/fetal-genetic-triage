@@ -365,7 +365,7 @@ class MultiModalFetalEngine:
         top_k: int | None = 20,
         include_details: bool = True,
     ) -> dict:
-        pool = [g.strip().upper() for g in candidate_genes if g.strip()] if candidate_genes else self.all_genes
+        pool = self.all_genes if candidate_genes is None else [g.strip().upper() for g in candidate_genes if g.strip()]
         pool = list(dict.fromkeys(pool))
 
         feats, base_res = self._feature_bundle(list(present), list(absent), list(uncertain), pool, ga_weeks, cardiac_protocol)
