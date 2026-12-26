@@ -22,7 +22,7 @@ See `audit/COHORT_PROVENANCE_AND_SPLIT_AUDIT.md`, `audit/cohort_provenance_audit
 - `option1_holdout_cases.json` + `.sha256`: 456 cases from 4 disjoint holdout studies (105 Diagnostic, 332 Unsolved/Negative, 19 VUS).
 - `published_tune.json` & `published_test.json` + `.sha256`: 46 published open-access imaging excerpts for NLP extraction evaluation.
 - External phenotype-to-gene cohorts for the shortlist (not bundled): `inputs_manual/external_cases.csv` from https://github.com/huulocmedvnu/prenatal-hpo-ranking (Tran and Tran, DOI `10.1002/pd.70335`, data CC BY 4.0). Graham 2026, Smogavec 2022 and Yao 2026 only; its Fu 2022 cohort overlaps the fitting data and is not used. No genotypes.
-- Genome in a Bottle family exomes (not bundled): Ashkenazi HG002, HG003, HG004 and Han Chinese HG005 (NA24631), HG006 (NA24694), HG007 (NA24695), GRCh37. All six consented to open release and none is a fetus. The first family sets the variant counts and the cutoffs; the second is used only for testing.
+- Four healthy families, GRCh37, cut to the exome targets (not bundled): Genome in a Bottle Ashkenazi (HG002, HG003, HG004) and Han Chinese (HG005, HG006, HG007; called as NA24631, NA24694, NA24695), and the 1000 Genomes high-coverage trios from Utah (NA12878, NA12891, NA12892) and Yoruba (NA19240, NA19239, NA19238; folder `technical/working/20140625_high_coverage_trios_broad`). None is a fetus. The installed variant table and cutoffs use all four; in testing, each family gets settings made from the other three.
 - ClinVar GRCh37 VCF (not bundled): pathogenic and likely pathogenic variants with two or more stars, placed into the family exomes.
 
 ## Prenatal VCF sources
