@@ -1,6 +1,16 @@
 # Changelog
 
 ## Unreleased
+- One case file now joins the two halves. A clinician confirms the coded findings once, the file is locked with a SHA-256 digest, and `fgt case` and the VCF page read their findings from it (`--case-file`, `/api/case-file`). Typed findings still work.
+- The gene list before testing starts from the PanelApp fetal panels, is ordered for the fetus, and adds strong matches from outside them. It replaces the virtual panel (`--panel` is now `--gene-list`; `virtual_panel` in the referral packet is now `gene_list`). It is given only when exome or genome sequencing is in the test plan.
+- With one or two findings, the page warns and names structures the report does not mention.
+- A variant's pattern now moves its gene in the final order. Before, variants only filtered. A variant counts as new only when relationships are verified and no parent has reads with the allele.
+- A heterozygous call on the only X of a male fetus is no longer reported as supported.
+- Each final gene shows its place in the list from before testing and the research PP4 check. Neither changes the order.
+- Shortlist cutoffs are now set on simulated cases, separately with and without parents (`validation/whole_path_eval.py`), and the target is 95% instead of 90%, so more cases are deferred. Case results use schema `fetal_case_result_v2`.
+- The case PDF shows the first 20 genes instead of every ranked gene. The full list stays on the page and in the result file.
+- The rules reader keeps "mild" when words stand between it and ventriculomegaly ("mild unilateral ventriculomegaly"). It was read as plain ventriculomegaly, which led to exome being advised.
+- AI reading asks for answers in a fixed format, refuses answers that were cut off, and has a new suggested model pair with a script to check it (`validation/compare_readers.py`).
 - Added the VCF case workflow (`fgt case`, `/api/v1/vcf`, `/static/cases.html`, PDF): local VEP annotation, filtering, inheritance, automatic candidate genes, ranking with the same fetus's findings, and a calibrated shortlist or a deferral. Not yet run on a prenatal VCF.
 - VCF analysis on the website takes uploads. Each analysis has an unguessable id, uploads are deleted when the run ends, and results are deleted after 2 hours. It is off by default and can require an access code. `scripts/setup_vcf.sh` sets it up on a server.
 - Simplified the website: one menu with three tools, shorter forms, results first and technical detail in closed sections. `/static/pp4.html` now opens the gene check on the home page. The invented example reports are no longer offered on these pages.

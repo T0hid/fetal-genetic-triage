@@ -29,6 +29,7 @@ from pydantic import BaseModel, Field
 from .config import Settings
 from .textin import ExtractError, extract_text
 from .vcf_jobs import KEEP_SECONDS, JobStore
+from ..case.casefile import load_case_file, make_case_file
 from ..case.manifest import SCHEMA_VERSION as MANIFEST_SCHEMA, CaseInputError
 from ..export import to_hpo_tsv, to_phenopacket
 from ..extract import Extraction, Finding
@@ -129,6 +130,14 @@ class PdfIn(RescoreIn):
     report_text: str = Field(default="", max_length=20000)
 
 
+class CaseFileIn(RescoreIn):
+    """Findings a clinician has confirmed, to be locked in a case file."""
+    findings_confirmed: bool = Field(description="the clinician has checked every finding in the list against the report")
+    confirmed_by: str = Field(min_length=1, max_length=60, description="role or initials")
+    no_result_known: bool = Field(description="no genetic result is known for this pregnancy yet")
+    exam_type: Literal["ultrasound", "fetal_echocardiography", "fetal_mri"] = "ultrasound"
+
+
 class FetalRankIn(BaseModel):
     """Research API input: free-text imaging report OR structured HPO terms + candidate genes."""
     report: str = Field(default="", max_length=20000)
@@ -196,6 +205,8 @@ class VcfRunIn(BaseModel):
     exam_type: Literal["ultrasound", "fetal_echocardiography", "fetal_mri"] = "ultrasound"
     ga_weeks: float | None = Field(default=None, ge=4, le=44)
     findings_before_result: bool | None = None
+    case_file: str = Field(default="", max_length=5_000_000,
+                           description="text of the case file from the scan report page. Replaces every field about the findings")
     same_fetus_confirmed: bool = False
     relationships_confirmed: bool = False
 
@@ -231,7 +242,7 @@ def _get_multimodal() -> MultiModalFetalEngine:
         with S.init_lock:
             if S.multimodal is None:
                 fkb = load_fetal_kb()
-                S.multimodal = MultiModalFetalEngine(S.triage.kb, fkb, scorer=S.triage.scorer)
+                S.multimodal = S.triage.engine = MultiModalFetalEngine(S.triage.kb, fkb, scorer=S.triage.scorer)
     return S.multimodal
 
 
@@ -262,7 +273,7 @@ async def lifespan(app: FastAPI):
         if S.settings.prewarm_multimodal:
             fkb = load_fetal_kb()
             S.fetal_intel = FetalIntelEngine(S.triage.kb, fkb, S.triage.scorer)
-            S.multimodal = MultiModalFetalEngine(S.triage.kb, fkb, scorer=S.triage.scorer)
+            S.multimodal = S.triage.engine = MultiModalFetalEngine(S.triage.kb, fkb, scorer=S.triage.scorer)
         S.ready = True
     except Exception as exc:
         S.startup_error = str(exc)
@@ -639,6 +650,28 @@ def _vcf_manifest(body: VcfRunIn, folder: Path) -> Path:
         if not (folder / "files" / f"{member.file}.vcf").is_file():
             raise HTTPException(422, f"The {role} VCF has not been uploaded.")
         members[role] = {"vcf": f"files/{member.file}.vcf", "sample": member.sample, "affected": member.affected}
+    if body.case_file:
+        found = {"case_file": "files/case.json"}
+        (folder / "files" / "case.json").write_text(body.case_file, encoding="utf-8")
+        case_id = load_case_file(body.case_file)["case_id"]
+    else:
+        found, case_id = {"examinations": [_typed_examination(body, folder)]}, body.case_id
+    manifest = {
+        "schema_version": MANIFEST_SCHEMA, "case_id": case_id, "purpose": "review",
+        "genome_build": os.environ.get("FGT_GENOME_BUILD", ""),
+        "same_fetus": {"verified": body.same_fetus_confirmed, "basis": basis},
+        "relationships": {"verified": body.relationships_confirmed,
+                          "basis": basis if body.relationships_confirmed else ""},
+        "fetal_sex": body.fetal_sex, "fetal_sex_basis": basis if body.fetal_sex else "",
+        "members": members, **found,
+    }
+    path = folder / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    return path
+
+
+def _typed_examination(body: VcfRunIn, folder: Path) -> dict[str, Any]:
+    """Findings entered on the VCF page, for a case without a case file."""
     exam: dict[str, Any] = {
         "id": "scan-1", "type": body.exam_type, "source": "Entered on the web page", "ga_weeks": body.ga_weeks,
         "before_molecular_result": body.findings_before_result,
@@ -647,18 +680,7 @@ def _vcf_manifest(body: VcfRunIn, folder: Path) -> Path:
     if body.report.strip():
         (folder / "files" / "report.txt").write_text(body.report, encoding="utf-8")
         exam["report_file"] = "files/report.txt"
-    manifest = {
-        "schema_version": MANIFEST_SCHEMA, "case_id": body.case_id, "purpose": "review",
-        "genome_build": os.environ.get("FGT_GENOME_BUILD", ""),
-        "same_fetus": {"verified": body.same_fetus_confirmed, "basis": basis},
-        "relationships": {"verified": body.relationships_confirmed,
-                          "basis": basis if body.relationships_confirmed else ""},
-        "fetal_sex": body.fetal_sex, "fetal_sex_basis": basis if body.fetal_sex else "",
-        "members": members, "examinations": [exam],
-    }
-    path = folder / "manifest.json"
-    path.write_text(json.dumps(manifest), encoding="utf-8")
-    return path
+    return exam
 
 
 @app.post("/api/v1/vcf/jobs/{job_id}/run", status_code=202)
@@ -671,8 +693,13 @@ def run_vcf_job(job_id: str, body: VcfRunIn):
         raise HTTPException(409, "This analysis has already started.")
     if not body.same_fetus_confirmed:
         raise HTTPException(422, "Confirm that the VCF and the scan findings are from the same fetus.")
-    if not body.report.strip() and not body.present:
-        raise HTTPException(422, "Add the scan report or at least one HPO term.")
+    if body.case_file:
+        try:
+            load_case_file(body.case_file)
+        except CaseInputError as exc:
+            raise HTTPException(422, f"{exc}.") from exc
+    elif not body.report.strip() and not body.present:
+        raise HTTPException(422, "Add the case file, the scan report or at least one finding.")
     if len(body.report) > S.settings.max_report_chars:
         raise HTTPException(413, f"Report is longer than {S.settings.max_report_chars} characters")
     manifest = _vcf_manifest(body, folder)
@@ -773,6 +800,18 @@ def _rescore(body: RescoreIn) -> dict:
 def rescore(body: RescoreIn):
     """Score a clinician-edited list of findings. No extraction step runs."""
     return _rescore(body)
+
+
+@app.post("/api/case-file")
+def case_file(body: CaseFileIn):
+    """Lock the confirmed findings, the test plan and the gene list in one file. Nothing is kept on the server."""
+    if not body.findings_confirmed:
+        raise HTTPException(422, "Confirm the findings first.")
+    try:
+        return make_case_file(_rescore(body), confirmed_by=body.confirmed_by, no_result_known=body.no_result_known,
+                              exam_type=body.exam_type)
+    except CaseInputError as exc:
+        raise HTTPException(422, f"{exc}.") from exc
 
 
 @app.post("/api/extract-text")

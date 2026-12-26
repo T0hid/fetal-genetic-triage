@@ -4,7 +4,7 @@
 
 const $ = (s, el = document) => el.querySelector(s);
 const state = { config: null, result: null, findings: [], ga: null, edited: false, busy: false, open: new Set(), tab: "main",
-  cand: "", readText: null };
+  cand: "", readText: null, lock: { checked: false, noResult: false, who: "" } };
 
 function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -162,6 +162,7 @@ async function analyse() {
     if (text !== $("#report").value.trim()) return;
     state.findings = res.findings.map((f) => ({ ...f }));
     state.ga = res.gestational_age_weeks; state.edited = false; state.cand = ""; state.readText = text;
+    state.lock.checked = state.lock.noResult = false; // a new report needs a new check
     render(res);
     if (window.matchMedia("(max-width: 1080px)").matches) $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
@@ -189,7 +190,7 @@ function rescore() {
     } catch (err) { toast(`Could not update: ${err.message}`); }
   }, 150);
 }
-function edit(fn) { fn(); state.edited = true; rescore(); }
+function edit(fn) { fn(); state.edited = true; state.lock.checked = false; rescore(); } // changed findings need a new check
 
 function showEmpty() { clearTimeout(rescoreTimer); ++reqSeq; $("#empty").hidden = false; $("#out").hidden = true; state.result = null; }
 
@@ -215,7 +216,7 @@ function render(res, keepFocus = false) {
         tp ? nSteps(tp.steps) : ""),
       fold("conditions", "Conditions and genes", [
         driversBody(res),
-        sub("genes", `Suggested gene list and inheritance (${res.referral_packet.virtual_panel.n_genes} genes)`, genesBody(res)),
+        res.gene_list.given ? sub("genes", `Gene list before testing (${res.gene_list.n_genes} genes)`, genesBody(res)) : null,
         sub("after", "After sequencing: rank candidate genes", afterBody(res))]),
       fold("numbers", "How this was worked out", [
         numbersBody(res),
@@ -325,6 +326,32 @@ const dlCard = (n, note) => card(n, "Draft laboratory referral",
     h("button", { class: "btn btn--primary", type: "button", onclick: (e) => downloadPdf(e.currentTarget) }, "Download referral packet (PDF)"),
     h("p", { class: "ans__fine", text: note })));
 
+/* The gene list made before testing: shown only when exome or genome sequencing is part of the plan. */
+function geneCard(n, gl) {
+  return card(n, "Genes to look at first",
+    gl.given ? h("div", { class: "genes" }, ...gl.genes.slice(0, 10).map((g) => h("span", { class: "gene", title: g.condition || "", text: g.gene }))) : null,
+    h("p", { class: "ans__fine", text: gl.given ? `${gl.reliability.text} ${gl.note}` : gl.reason }),
+    gl.warning ? h("div", { class: "alert alert--warn" }, svg(ICON.warn), h("span", {}, h("strong", { text: "Few findings. " }), gl.warning,
+      gl.check_on_scan.length ? ` Not mentioned: ${gl.check_on_scan.join(", ")}.` : "")) : null);
+}
+
+/* One confirmed file for the analysis after sequencing. */
+function lockCard(n) {
+  const box = (key, text) => {
+    const input = h("input", { type: "checkbox", id: `lock-${key}`, checked: state.lock[key] });
+    input.addEventListener("change", () => { state.lock[key] = input.checked; });
+    return h("label", { class: "check" }, input, h("span", { class: "check__box", "aria-hidden": "true" }), h("span", { text }));
+  };
+  const who = h("input", { type: "text", id: "lock-who", maxlength: "60", autocomplete: "off", value: state.lock.who });
+  who.addEventListener("input", () => { state.lock.who = who.value; });
+  return card(n, "Confirm and lock the case file",
+    h("p", { class: "ans__fine", text: "Check the findings list below against the report, then lock it. The analysis after sequencing reads this file, so nobody enters the findings again. The words quoted from the report are in the file: check them for names." }),
+    box("checked", "I have checked every finding against the report."),
+    box("noResult", "No genetic result is known for this pregnancy yet."),
+    h("label", { class: "field" }, h("span", { class: "label", text: "Your role or initials" }), who),
+    h("button", { class: "btn btn--primary", type: "button", onclick: (e) => downloadCaseFile(e.currentTarget) }, "Download case file"));
+}
+
 /* Where the estimate sits between No, Maybe and Yes. The axis is stretched at the low end, where the cut-offs are. */
 const AXIS = [[0, 0], [0.05, 20], [0.1, 40], [0.25, 60], [0.5, 80], [1, 100]];
 function axisPos(x) {
@@ -369,7 +396,9 @@ function answers(res) {
       h("p", { class: "ans__test", text: tp.summary }),
       /trio/i.test(tp.summary) ? h("p", { class: "ans__fine", text: "Trio means the baby and both parents are tested together." }) : null));
   }
+  out.push(geneCard(String(out.length + 1), res.gene_list));
   out.push(dlCard(String(out.length + 1), "Findings, test plan and gene list in one file."));
+  out.push(lockCard(String(out.length + 1)));
   return h("section", { class: "answers", "aria-label": "Answers" }, ...out);
 }
 
@@ -614,43 +643,32 @@ function driversBody(res) {
 }
 
 function genesBody(res) {
-  const pk = res.referral_packet, vp = pk.virtual_panel, ph = pk.phenotype;
-  const t1 = vp.genes.filter((g) => g.tier === 1);
-  const max = t1.length ? (t1[0].share || 1) : 1;
-  const inh = Object.entries(pk.inheritance_share || {});
-  const list = t1.length
-    ? h("ol", { class: "drivers" }, ...t1.slice(0, 10).map((x, i) => {
-        const bar = h("span"); bar.style.width = `${Math.max(2, (x.share / max) * 100)}%`;
-        return h("li", { class: "drv" },
-          h("div", {}, h("div", { class: "drv__share", text: `${i + 1}` }), h("div", { class: "drv__bar" }, bar)),
-          h("div", {},
-            h("div", {}, h("span", { class: "gene", text: x.gene }), " ",
-              h("span", { class: "drv__name", text: x.disease_name }),
-              h("a", { class: "hpo drv__id", href: x.disease_id.startsWith("ORPHA:") ? `https://www.orpha.net/en/disease/detail/${x.disease_id.slice(6)}` : `https://hpo.jax.org/browse/disease/${x.disease_id}`, target: "_blank", rel: "noreferrer noopener", text: x.disease_id }),
-              x.inheritance.length ? h("span", { class: "src", text: ` ${x.inheritance.join(", ")}` }) : null)));
-      }))
-    : h("p", { class: "note", text: "No genes match the current findings." });
-  const more = t1.slice(10);
+  const gl = res.gene_list, top = gl.genes.slice(0, gl.top_group);
+  const inh = Object.entries(res.referral_packet.inheritance_share || {});
   return h("div", {},
-    h("p", { class: "note note--top", text: `A list of genes the lab can look at first, built from the findings (${vp.n_genes} genes, ${vp.n_tier1} in the top group). Organ systems: ${ph.organ_systems.join(", ") || "none recognised"}.` }),
-    res.score.gene_rank_reliability?.note ? h("p", { class: "note" }, h("b", { text: "How far to trust this order: " }), res.score.gene_rank_reliability.note) : null,
+    h("p", { class: "note note--top", text: `The PanelApp fetal anomaly genes, put in order for this fetus${gl.n_outside_panel ? `, and ${gl.n_outside_panel} other strong match${gl.n_outside_panel === 1 ? "" : "es"}` : ""}. ${gl.reliability.text}` }),
     inh.length ? h("p", { class: "label", text: "How the findings fit each inheritance pattern" }) : null,
     inh.length ? h("ul", { class: "inh" }, ...inh.map(([mo, v]) => {
       const bar = h("span"); bar.style.width = `${Math.max(1, v * 100)}%`;
       return h("li", {}, h("span", { class: "inh__m", text: mo }), h("span", { class: "inh__bar" }, bar), h("span", { class: "inh__v mono", text: pct(v) }));
     })) : null,
-    h("p", { class: "label pk-sub", text: "Top 10 genes" }),
-    list,
-    more.length ? h("p", { class: "label pk-sub", text: `Top group, ranks 11 to ${t1.length}` }) : null,
-    more.length ? h("div", { class: "genes" }, ...more.map((x) => h("span", { class: "gene", title: `${x.disease_name} (${x.disease_id})`, text: x.gene }))) : null,
+    h("p", { class: "label pk-sub", text: `First ${top.length} genes` }),
+    h("ol", { class: "drivers" }, ...top.map((x) => h("li", { class: "drv" },
+      h("div", {}, h("div", { class: "drv__share", text: String(x.position) })),
+      h("div", {},
+        h("div", {}, h("span", { class: "gene", text: x.gene }), " ", h("span", { class: "drv__name", text: x.condition || "No catalogued condition" }),
+          x.inheritance?.length ? h("span", { class: "src", text: ` ${x.inheritance.join(", ")}` }) : null,
+          x.on_fetal_panel ? null : h("span", { class: "src", text: " Outside the fetal panel" })),
+        x.matched_findings?.length ? h("p", { class: "matched" }, h("b", { text: "Matches " }), x.matched_findings.join(", ")) : null)))),
     h("div", { class: "exports pk-dl" },
-      h("button", { class: "btn btn--quiet btn--sm", type: "button", onclick: () => download(`${res.case_id}.virtual-panel.tsv`, panelTsv(res), "text/tab-separated-values") }, `Download all ${vp.n_genes} genes (TSV)`)),
-    h("p", { class: "note", text: `${vp.rule} ${vp.note}` }));
+      h("button", { class: "btn btn--quiet btn--sm", type: "button", onclick: () => download(`${res.case_id}.gene-list.tsv`, panelTsv(res), "text/tab-separated-values") }, `Download all ${gl.n_genes} genes (TSV)`)),
+    h("p", { class: "note", text: gl.note }));
 }
 
 function panelTsv(res) {
-  return ["rank\tgene\ttier\tshare\tinheritance\tbest_matching_disease\tdisease_id\tn_findings_matched",
-    ...res.referral_packet.virtual_panel.genes.map((g, i) => [i + 1, g.gene, g.tier, g.share, g.inheritance.join("; "), g.disease_name, g.disease_id, g.n_matched].join("\t"))].join("\n") + "\n";
+  return ["position\tgene\ton_fetal_panel\trank_among_all_genes\tscore\tcondition\tinheritance\tmatched_findings",
+    ...res.gene_list.genes.map((g) => [g.position, g.gene, g.on_fetal_panel ? "yes" : "no", g.rank_all_genes, g.score, g.condition || "",
+      (g.inheritance || []).join("; "), (g.matched_findings || []).join("; ")].join("\t"))].join("\n") + "\n";
 }
 
 function exportsBody(res) {
@@ -662,7 +680,7 @@ function exportsBody(res) {
     h("p", { class: "note note--top", text: "For the lab's software. Phenopacket is the GA4GH standard file for a patient's findings; TSV opens in Excel." }),
     h("div", { class: "exports" },
       btn("Referral packet (JSON)", () => download(`${id}.referral-packet.json`, JSON.stringify({ ...res.referral_packet, phenopacket: res.phenopacket }, null, 2))),
-      btn("Gene list (TSV)", () => download(`${id}.virtual-panel.tsv`, panelTsv(res), "text/tab-separated-values")),
+      res.gene_list.given ? btn("Gene list (TSV)", () => download(`${id}.gene-list.tsv`, panelTsv(res), "text/tab-separated-values")) : null,
       btn("Phenopacket v2 (JSON)", () => download(`${id}.phenopacket.json`, JSON.stringify(res.phenopacket, null, 2))),
       btn("HPO list (TSV)", () => download(`${id}.hpo.tsv`, tsv(), "text/tab-separated-values")),
       btn("Full result (JSON)", () => download(`${id}.triage.json`, JSON.stringify(res, null, 2))),
@@ -675,13 +693,25 @@ function exportsBody(res) {
 }
 
 /* ---------------------------------------------------------------- PDF */
-async function pdfBlob() {
-  const body = {
+const currentCase = () => ({
     findings: state.findings.map(({ hpo_id, status, evidence, ga_weeks, source }) => ({ hpo_id, status, evidence: evidence || "", ga_weeks, source })),
     ga_weeks: state.ga, cma_done: $("#cma").checked, cfdna_low_risk: $("#cfdna").checked, context: caseContext(), case_id: $("#caseid").value.trim() || "case-1",
     cardiac_protocol: state.result.scan_context?.cardiac_protocol ?? null,
-    extractor: state.result.extractor, patient: patient(), report_text: $("#report").value.slice(0, 20000),
-  };
+    extractor: state.result.extractor,
+});
+
+function downloadCaseFile(button) {
+  if (!state.lock.checked) { toast("Tick the box when you have checked the findings."); $("#lock-checked").focus(); return null; }
+  if (!state.lock.who.trim()) { toast("Add your role or initials."); $("#lock-who").focus(); return null; }
+  return withBusy(button, "Locking…", async () => {
+    const file = await api("/api/case-file", { ...currentCase(), findings_confirmed: true, confirmed_by: state.lock.who.trim(), no_result_known: state.lock.noResult });
+    download(`${file.case_id}.case-file.json`, JSON.stringify(file));
+    toast("Case file locked. Keep it for the VCF analysis.");
+  });
+}
+
+async function pdfBlob() {
+  const body = { ...currentCase(), patient: patient(), report_text: $("#report").value.slice(0, 20000) };
   const r = await fetch("/api/report.pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) { let m = `${r.status}`; try { const j = await r.json(); m = typeof j.detail === "string" ? j.detail : (j.detail?.[0]?.msg || m); } catch (_) {} throw new Error(m); }
   return { blob: await r.blob(), caseId: body.case_id };

@@ -12,7 +12,9 @@ See `audit/COHORT_PROVENANCE_AND_SPLIT_AUDIT.md`, `audit/cohort_provenance_audit
   - `impc_mgi_embryo.json`: Derived from IMPC Solr + MGI (`HOM_MouseHumanSequence.rpt`, `MGI_GenePheno.rpt`, `VOC_MammalianPhenotype.rpt`), explicitly filtering structural/developmental MP terms and excluding adult behavioral/metabolic noise. Used in ranking only by default.
   - `gnomad_v4_constraint.json`: Derived from gnomAD v4.1 (`LOEUF`, `pLI`, `mis_z`). Strictly ranking only; NEVER enters `PP4`.
   - `pp4_v2_calibration_v3.json`: Post-guardrail nested-LOSO exclusive-interval calibration (`research_use_only: true`).
-  - `shortlist_calibration.json`: Margin cutoff for the VCF case shortlist, from 104 solved holdout fetuses. Aggregate values only; made by `validation/calibrate_shortlist.py`.
+  - `shortlist_calibration.json`: Margin cutoffs for the VCF case shortlist, with and without parents, from simulated cases built on the solved holdout fetuses. Aggregate values only; made by `validation/whole_path_eval.py calibrate`.
+  - `pretest_list_evidence.json`: How often the causal gene was in the gene list, by number of findings. Shown on the page. Made by `validation/pretest_list_eval.py --test`.
+  - `variant_evidence.json`: Ratio for each variant pattern, with both sets of counts. Made by `validation/calibrate_variant_evidence.py`.
   - `pp4_v2_calibration.json`: Historical commit `039f986` cumulative-PLR file retained ONLY for reproducible historical comparison (rejected by `assign_pp4_tier()`).
 
 ## Validation Datasets (`validation/`)
@@ -20,6 +22,8 @@ See `audit/COHORT_PROVENANCE_AND_SPLIT_AUDIT.md`, `audit/cohort_provenance_audit
 - `option1_holdout_cases.json` + `.sha256`: 456 cases from 4 disjoint holdout studies (105 Diagnostic, 332 Unsolved/Negative, 19 VUS).
 - `published_tune.json` & `published_test.json` + `.sha256`: 46 published open-access imaging excerpts for NLP extraction evaluation.
 - External phenotype-to-gene cohorts for the shortlist (not bundled): `inputs_manual/external_cases.csv` from https://github.com/huulocmedvnu/prenatal-hpo-ranking (Tran and Tran, DOI `10.1002/pd.70335`, data CC BY 4.0). Graham 2026, Smogavec 2022 and Yao 2026 only; its Fu 2022 cohort overlaps the fitting data and is not used. No genotypes.
+- Four healthy families, GRCh37, cut to the exome targets (not bundled): Genome in a Bottle Ashkenazi (HG002, HG003, HG004) and Han Chinese (HG005, HG006, HG007; called as NA24631, NA24694, NA24695), and the 1000 Genomes high-coverage trios from Utah (NA12878, NA12891, NA12892) and Yoruba (NA19240, NA19239, NA19238; folder `technical/working/20140625_high_coverage_trios_broad`). None is a fetus. The installed variant table and cutoffs use all four; in testing, each family gets settings made from the other three.
+- ClinVar GRCh37 VCF (not bundled): pathogenic and likely pathogenic variants with two or more stars, placed into the family exomes.
 
 ## Prenatal VCF sources
 - PAGE (EGA study `EGAS00001001713`) has fetal and parental VCFs under controlled access through the Sanger Data Access Committee (`EGAC00001000205`). None has been obtained. PAGE cases published by Lord et al. 2019 are part of the fitting data, so a PAGE evaluation is independent only after the ranker is rebuilt without them.

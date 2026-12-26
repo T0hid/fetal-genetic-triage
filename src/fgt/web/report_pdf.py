@@ -170,7 +170,7 @@ def build_pdf(res: dict, patient: dict, report_text: str | None = None) -> bytes
     tp = res.get("test_pathway") or {}
     msac = tp.get("msac")
     pk = res["referral_packet"]
-    ph, vp = pk["phenotype"], pk["virtual_panel"]
+    ph, gl = pk["phenotype"], pk["gene_list"]
     pct = lambda v: "not estimated" if v is None else f"{v * 100:.0f}%"  # noqa: E731
     story = []
 
@@ -253,7 +253,8 @@ def build_pdf(res: dict, patient: dict, report_text: str | None = None) -> bytes
     funded_page = bool(tp and msac and tp.get("mode") == "funded_genome")
     answers.append([q(str(len(answers) + 1), "What the lab gets"), Spacer(1, 2.5 * mm),
                     _p("This packet: the test plan (section 1), how the numbers were worked out (2), matching "
-                       "conditions (3), a suggested gene list (4) and the findings coded in HPO (5)."
+                       "conditions (3), " + ("the gene list (4)" if gl["given"] else "why no gene list is given (4)")
+                       + " and the findings coded in HPO (5)."
                        + (" The last page has the separate funded genome check (MSAC 1793 deferred)." if funded_page else ""),
                        S["body"])])
     story += [box(answers)]
@@ -328,27 +329,26 @@ def build_pdf(res: dict, patient: dict, report_text: str | None = None) -> bytes
                  "A ranking aid, not a diagnosis.", S["small"]), Spacer(1, 2 * mm),
               table(data, [16 * mm, 64 * mm, 38 * mm, None]), Spacer(1, 5 * mm)]
 
-    # 4 gene list
-    t1 = [g for g in vp["genes"] if g["tier"] == 1]
-    data = [[_p(h, S["label"]) for h in ("RANK", "GENE", "INHERITANCE", "BEST-MATCHING CONDITION")]]
-    for i, g in enumerate(t1, 1):
-        data.append([_p(str(i), S["cell"]), Paragraph(f"<font name='Mono' size='8'>{escape(g['gene'])}</font>", S["cell"]),
-                     _p(", ".join(g["inheritance"]) or "Not annotated", S["cell"]),
-                     [_p(g["disease_name"], S["cell"]), _p(g["disease_id"], S["mono"])]])
-    if len(data) == 1:
-        data.append(["", _p("No genes match the current findings.", S["cell"]), "", ""])
+    # 4 gene list before testing
     inh = ", ".join(f"{m} {v * 100:.0f}%" for m, v in pk["inheritance_share"].items())
-    story += [_section("4", "Suggested gene list and inheritance", S),
-              _p(f"{vp['n_genes']} genes from the findings, {vp['n_tier1']} in the top group (below). "
-                 f"{vp['note']}", S["small"])]
-    if inh:
-        story += [_p(f"How the findings fit each inheritance pattern: {inh}.", S["small"])]
-    story += [Spacer(1, 2 * mm), table(data, [14 * mm, 26 * mm, 36 * mm, None])]
-    rest = vp["genes"][len(t1):]
-    if rest:
-        more = (f"Next {len(rest)} genes, by fit: " + ", ".join(g["gene"] for g in rest[:150])
-                + (f" and {len(rest) - 150} more in the gene list file." if len(rest) > 150 else "."))
-        story += [Spacer(1, 2 * mm), Paragraph(f"<font name='Mono' size='6.5'>{escape(more)}</font>", S["small"])]
+    story += [_section("4", "Gene list before testing", S), _p(gl["reason"], S["small"])]
+    if gl["warning"]:
+        checks = f" Not mentioned in the report: {', '.join(gl['check_on_scan'])}." if gl["check_on_scan"] else ""
+        story += [Spacer(1, 1 * mm), Paragraph(f"<b>Few findings.</b> {escape(gl['warning'] + checks)}", S["small"])]
+    if gl["given"]:
+        top = gl["genes"][:gl["top_group"]]
+        data = [[_p(h, S["label"]) for h in ("ORDER", "GENE", "INHERITANCE", "BEST-MATCHING CONDITION", "FITS")]]
+        for g in top:
+            data.append([_p(str(g["position"]), S["cell"]), Paragraph(f"<font name='Mono' size='8'>{escape(g['gene'])}</font>", S["cell"]),
+                         _p(", ".join(g.get("inheritance") or []) or "Not annotated", S["cell"]),
+                         _p(g.get("condition") or "None catalogued", S["cell"]),
+                         _p(", ".join((g.get("matched_findings") or [])[:4]) or "-", S["small"])])
+        story += [_p(f"{gl['n_genes']} genes in order for this fetus: the PanelApp fetal anomaly genes"
+                     + (f" and {gl['n_outside_panel']} other strong match{'' if gl['n_outside_panel'] == 1 else 'es'}" if gl["n_outside_panel"] else "")
+                     + f". The first {len(top)} are below; the full list is in the case file. {gl['reliability']['text']} {gl['note']}", S["small"])]
+        if inh:
+            story += [_p(f"How the findings fit each inheritance pattern: {inh}.", S["small"])]
+        story += [Spacer(1, 2 * mm), table(data, [14 * mm, 24 * mm, 34 * mm, 58 * mm, None])]
     story += [Spacer(1, 5 * mm)]
 
     # 5 findings
@@ -641,8 +641,18 @@ def _grid(rows: list[list], widths: list[float]) -> Table:
     return table
 
 
+def _rest(n: int) -> str:
+    return f"; and {n} more in the full result" if n > 0 else ""
+
+
+def _before_text(before: dict) -> str:
+    if before["available"]:
+        return f"{before['n_genes']} genes, locked {before['locked_at']}, case file {before['case_file_sha256'][:12]}"
+    return before["reason"]
+
+
 def build_case_pdf(result: dict) -> bytes:
-    """Review sheet for one VCF case. Shows every ranked gene when a shortlist exists, else the first 20."""
+    """Review sheet for one VCF case. Shows the first 20 ranked genes, which always include the whole shortlist."""
     _fonts()
     S = _styles()
     buf = io.BytesIO()
@@ -680,6 +690,7 @@ def build_case_pdf(result: dict) -> bytes:
             ("Genome build", case["genome_build"]),
             ("Fetal sex", case["fetal_sex"] or "not supplied"),
             ("Same fetus", case["same_fetus_basis"]),
+            ("Gene list before testing", _before_text(result["before_testing"])),
             ("Family relationships", f"{verified}. {case['relationships_basis']}"),
             ("Gestational age", _ga(phenotype["ga_weeks"])),
             ("Review status", result["review"]["status"]))], [CW * 0.28, CW * 0.72]))
@@ -700,21 +711,27 @@ def build_case_pdf(result: dict) -> bytes:
         [_p(k.replace("_", " "), S["cell"]), _p(v, S["cell"])] for k, v in counts.items()], [CW * 0.75, CW * 0.25]))
     story.append(Spacer(1, 3 * mm))
 
-    shown = result["ranked_genes"] if listed else result["ranked_genes"][:20]
+    shown = result["ranked_genes"][:20]
     story.append(_section("04", "Ranked candidates" if listed else "Ranked candidates (not a shortlist)", S))
-    rows = [[_p(h, S["label"]) for h in ("Gene", "Variants", "Inheritance", "Phenotype fit")]]
+    rows = [[_p(h, S["label"]) for h in ("Gene", "Variants", "Inheritance", "Why it is here")]]
     for g in shown:
         variants = "; ".join(
             f"{v['allele']} {v['fetus'].get('genotype', '')} "
             f"{(v['effects'].get(g['gene']) or {}).get('hgvsc', '')}"
-            + (f" [{'; '.join(v['flags'])}]" if v["flags"] else "") for v in g["variants"])
-        models = "; ".join(f"{m['model'].replace('_', ' ')} ({m['support']}): {m['detail']}" for m in g["models"])
+            + (f" [{'; '.join(v['flags'])}]" if v["flags"] else "") for v in g["variants"][:4]) + _rest(len(g["variants"]) - 4)
+        best = sorted(g["models"], key=lambda m: m["support"] != "supported")
+        models = ("; ".join(f"{m['model'].replace('_', ' ')} ({m['support']}): {m['detail']}" for m in best[:4])
+                  + _rest(len(best) - 4))
         matched = ", ".join(m["label"] for m in g["phenotype"]["matched_findings"] or []) or "no matched finding"
-        rows.append([_p(f"{g['rank']}. {g['gene']}", S["cellb"]), _p(variants, S["small"]), _p(models, S["small"]),
-                     _p(f"score {g['ranking_score']:+.2f}; {matched}", S["small"])])
-    story.append(_grid(rows, [CW * 0.15, CW * 0.31, CW * 0.31, CW * 0.23]))
+        why = [_p(f"Score {g['ranking_score']:+.2f} (findings {g['phenotype_score']:+.2f}, variant {g['variant_evidence']['added_to_score']:+.2f}). "
+                  f"Fits: {matched}.", S["small"]),
+               _p(g["before_testing"]["text"], S["small"])]
+        if g["pp4"]:
+            why.append(_p(f"PP4 check: {g['pp4']['text']}", S["small"]))
+        rows.append([_p(f"{g['rank']}. {g['gene']}", S["cellb"]), _p(variants, S["small"]), _p(models, S["small"]), why])
+    story.append(_grid(rows, [CW * 0.13, CW * 0.27, CW * 0.29, CW * 0.31]))
     if len(shown) < len(result["ranked_genes"]):
-        story.append(_p(f"{len(result['ranked_genes']) - len(shown)} more candidates are in the JSON result.", S["small"]))
+        story.append(_p(f"{len(result['ranked_genes']) - len(shown)} more candidates are in the full result.", S["small"]))
     story.append(Spacer(1, 3 * mm))
 
     story.append(_section("05", "Uncertainty, cautions and versions", S))

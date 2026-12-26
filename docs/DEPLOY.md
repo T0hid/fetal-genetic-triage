@@ -28,6 +28,7 @@ One container (or one Python process) serves both the API and the UI on port 800
 |---|---|
 | `/` | Clinician UI (static HTML, CSS, JS, self-hosted fonts; no third-party scripts) |
 | `POST /api/triage` | Report text in, HPO findings + likelihood + suggested test + phenopacket out |
+| `POST /api/case-file` | Confirmed findings in, locked case file out for the VCF analysis |
 | `POST /api/rescore` | Clinician-edited HPO list in, new score out (no extraction step) |
 | `GET /api/hpo/search?q=` | HPO term search for adding terms |
 | `POST /api/extract-text?filename=` | Raw .pdf, .docx or .txt bytes in, plain text out (no OCR; 10 MB limit) |
@@ -95,11 +96,11 @@ Rules alone found 36% of findings in published case reports; rules plus two LLMs
 2. `docker compose up -d`, then pull the models you have checked the licence for (see the Models table in `SOURCES.md`).
 3. Set `FGT_LLM_MODELS` to the names Ollama reports.
 
-The validated pair was Gemma 4 31B + Gemma 3 27B through OpenRouter. Local quantised builds have not been tested and may score differently; rerun extraction evaluation on the tune split before relying on them.
+The pair tested in November 2026 was Gemma 4 31B + Gemma 3 27B through OpenRouter. Local quantised builds have not been tested and may score differently. MedGemma 2 26B (December 2026) is a newer medical model with open weights and has not been tested here either. Score a model with `validation/compare_readers.py` before relying on it.
 
 ## 5. Optional AI reading through a hosted API (OpenRouter)
 
-Report text then leaves the server for each report the user agrees to. Check that your ethics approval and hospital rules allow this before real reports are used. Requests ask OpenRouter for providers that neither store nor train on the text (`zdr`, `data_collection: deny`).
+Report text then leaves the server for each report the user agrees to. Check that your ethics approval and hospital rules allow this before real reports are used. Requests ask OpenRouter for providers that neither store nor train on the text (`zdr`, `data_collection: deny`). In your OpenRouter privacy settings also choose "ZDR only": without it, a request may still go to a provider that keeps text for abuse checks (https://openrouter.ai/docs/guides/features/zdr).
 
 Keep the key in a file only root can read, never in the project folder:
 
@@ -110,7 +111,7 @@ sudo nano /etc/fetal_triage.env
 
 ```
 FGT_LLM_URL=https://openrouter.ai/api/v1
-FGT_LLM_MODELS=google/gemma-4-31b-it,google/gemma-3-27b-it
+FGT_LLM_MODELS=anthropic/claude-sonnet-5.6,moonshotai/kimi-k3.1-pro
 FGT_ALLOW_REMOTE_LLM=1
 FGT_REMOTE_DAILY_LIMIT=50
 FGT_LLM_API_KEY=paste-the-key-here
@@ -121,6 +122,18 @@ sudo mkdir -p /etc/systemd/system/fetal_triage.service.d
 printf '[Service]\nEnvironmentFile=/etc/fetal_triage.env\n' | sudo tee /etc/systemd/system/fetal_triage.service.d/ai.conf
 sudo systemctl daemon-reload && sudo systemctl restart fetal_triage
 ```
+
+### Which models
+
+The pair above was chosen on 26 December 2026 from what others have published, and has not been scored on our reports. Both have providers that store nothing. In a preprint that mapped clinical text to HPO terms with retrieval, as this tool does, an earlier Claude Sonnet scored 0.78 and the best model, GPT-5.1, 0.81 (doi:10.64898/2026.05.23.26353963). Newer GPT and Gemini models were left out because their providers may keep text for abuse checks. Two different makers are used so that both models are less likely to make the same mistake. The choice was made by Claude, which is made by the same company as the first model, so check it:
+
+```bash
+export FGT_LLM_API_KEY=...        # your own key, only in this window
+python validation/compare_readers.py tune readers.json
+python validation/compare_readers.py test readers.json readers_test.json
+```
+
+The first command scores every pair on 15 published reports and names the best. The second scores that one, once, on 31 others. The reference labels were written by Claude and need a clinician's correction first (`validation/label_review.py`), or a Claude model may look better than it is.
 
 To turn it off, delete `ai.conf`, then run the last line again. Set a spending limit on the key as well: the page has no sign-in, so anyone who can open it can use it.
 
@@ -136,6 +149,7 @@ Only with synthetic or published reports. Before putting it on a network:
 - Report text, uploaded files and patient details (name, date of birth, scan date, clinician) are held in memory for the length of one request. It is not written to disk, not logged (uvicorn access log is off), and API responses are sent with `Cache-Control: no-store`.
 - The page and its scripts and styles are sent with `Cache-Control: no-cache`, and `index.html` links them with `?v=<content hash>`, so a new deploy shows at once without a hard reload (also through Cloudflare, which keys its cache on the query string).
 - VCF analysis is the exception, because annotation needs files. Uploads and the pasted report go into a folder only the service user can read, and are deleted when the run ends. The result is deleted after 2 hours or when the user deletes it. Each analysis is reachable only through its random id. Uploads that are never run are deleted after 2 hours.
+- The case file is made on the server, returned at once and not kept. It holds no name or date of birth, but it holds the words quoted from the report for each finding, so check them for names before sharing it.
 - Exports (phenopacket, TSV, JSON) are generated in the browser and saved by the user.
 - The page sets a strict Content Security Policy (`default-src 'self'`), so it cannot load or send anything to other sites. The only outbound call the server makes is to the configured LLM endpoint.
 - Patient details go only into the on-screen report and the PDF. They are not in the JSON, TSV or Phenopacket exports (the Phenopacket uses the case reference as its id).

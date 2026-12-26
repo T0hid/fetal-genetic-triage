@@ -67,6 +67,7 @@ class CaseManifest:
     members: dict[str, Member]
     examinations: tuple[Examination, ...]
     sha256: str
+    case_file: dict[str, Any] | None = None  # the file locked before testing, when the findings come from one
 
     @property
     def family_structure(self) -> str:
@@ -153,9 +154,10 @@ def load_manifest(path: str | Path) -> CaseManifest:
     except ValueError as exc:
         raise CaseInputError(f"The case manifest is not valid JSON: {exc}") from exc
     obj = _object(raw, "manifest",
-                  ("schema_version", "case_id", "purpose", "genome_build", "same_fetus", "relationships",
-                   "members", "examinations"),
-                  ("cohort", "information_cutoff", "fetal_sex", "fetal_sex_basis"))
+                  ("schema_version", "case_id", "purpose", "genome_build", "same_fetus", "relationships", "members"),
+                  ("examinations", "case_file", "cohort", "information_cutoff", "fetal_sex", "fetal_sex_basis"))
+    if ("examinations" in obj) == ("case_file" in obj):
+        raise CaseInputError("The manifest needs either case_file (made before testing) or examinations, not both")
     if obj["schema_version"] != SCHEMA_VERSION:
         raise CaseInputError(f"schema_version must be {SCHEMA_VERSION}")
     case_id = _text(obj["case_id"], "case_id")
@@ -196,9 +198,18 @@ def load_manifest(path: str | Path) -> CaseManifest:
     if len(set(calls)) != len(calls):
         raise CaseInputError("Two family members point to the same sample in the same file")
 
-    if not isinstance(obj["examinations"], list):
-        raise CaseInputError("examinations must be a list")
-    exams = tuple(_examination(e, path.parent, f"examinations[{i}]") for i, e in enumerate(obj["examinations"]))
+    case_file = None
+    if "case_file" in obj:
+        from .casefile import examination, load_case_file
+
+        case_file = load_case_file(_path(obj["case_file"], path.parent, "case_file"))
+        if case_file["case_id"] != case_id:
+            raise CaseInputError(f"The case file is for case {case_file['case_id']}, not {case_id}")
+        exams: tuple[Examination, ...] = (examination(case_file),)
+    else:
+        if not isinstance(obj["examinations"], list):
+            raise CaseInputError("examinations must be a list")
+        exams = tuple(_examination(e, path.parent, f"examinations[{i}]") for i, e in enumerate(obj["examinations"]))
     if len({e.exam_id for e in exams}) != len(exams):
         raise CaseInputError("Examination ids must be unique")
     return CaseManifest(
@@ -207,5 +218,5 @@ def load_manifest(path: str | Path) -> CaseManifest:
         same_fetus_verified=same_fetus, same_fetus_basis=same_fetus_basis,
         relationships_verified=related, relationships_basis=related_basis,
         fetal_sex=sex, fetal_sex_basis=sex_basis, members=members, examinations=exams,
-        sha256=hashlib.sha256(data).hexdigest(),
+        sha256=hashlib.sha256(data).hexdigest(), case_file=case_file,
     )

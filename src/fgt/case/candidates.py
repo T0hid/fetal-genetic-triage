@@ -181,6 +181,8 @@ class _Inheritance:
                 support, detail = "uncertain", detail + "; fetal sex not supplied, so copy number on X is unknown"
             elif self.m.fetal_sex == "male" and origin == "maternal":
                 support, detail = "supported", f"One X in a male fetus, allele from the mother: {text}"
+            if self.m.fetal_sex == "male" and a.fetus.copies == 1 and a.fetus.ploidy == 2:
+                support, detail = "uncertain", detail + "; called heterozygous on the only X of a male fetus, so a mapping error is likely"
         if region == "Y":
             support, detail = "uncertain", detail + "; no Y-chromosome disease model is implemented"
         return {"model": model, "support": support, "origin": origin, "detail": detail, "alleles": [a.key]}, ""

@@ -13,6 +13,7 @@ from .nextlook import NextLook
 from . import decision
 from .jurisdictions import evaluate_jurisdiction
 from .packet import build_packet
+from .pretest import build_gene_list
 from .pathway import CONSIDER, SEQUENCE, PathwayModel
 from .recommend import Thresholds
 from .score import Scorer, detect_cardiac_protocol
@@ -46,6 +47,7 @@ class Triage:
         self.nextlook = NextLook(self.scorer)
         self.rules = RuleExtractor(self.kb)
         self.pathway = PathwayModel(self.kb)
+        self._data_dir, self._engine = data_dir, None
         clients = [llm] if isinstance(llm, LLMClient) else list(llm or [])
         if not clients:
             self.extractor = RuleExtractor(self.kb)
@@ -55,6 +57,21 @@ class Triage:
             self.extractor = HybridExtractor(self.kb, clients, min_votes=2 if len(clients) > 1 else 1)
         if thresholds != Thresholds():
             raise ValueError("Legacy threshold overrides are incompatible with the current test pathway.")
+
+    @property
+    def engine(self):
+        """The gene ranking engine, also used after sequencing. Built once, on first use."""
+        if self._engine is None:
+            from .fetal_kb import load_fetal_kb
+            from .multimodal import MultiModalFetalEngine
+
+            self._engine = MultiModalFetalEngine(self.kb, load_fetal_kb(self._data_dir), data_dir=self._data_dir,
+                                                 scorer=self.scorer)
+        return self._engine
+
+    @engine.setter
+    def engine(self, engine) -> None:
+        self._engine = engine
 
     def run_terms(self, present, absent=(), uncertain=(), cma_done=False, candidate_genes=None,
                   cfdna_low_risk=False, context: dict | None = None, ga_weeks: float | None = None,
@@ -67,6 +84,7 @@ class Triage:
                               "inheritance_share": {}, "nongenetic_pattern": None},
                     "likelihood": None, "recommendation": None, "test_pathway": path,
                     "candidate_genes": None, "next_look": {"items": []},
+                    "gene_list": build_gene_list(self.engine, [], pathway=path),
                     "scan_context": {"ga_weeks": ga_weeks, "cardiac_protocol": cardiac_protocol,
                                      "strategy": self.scorer.strategy_for(ga_weeks, first_trimester_scan)}}
         s = self.scorer.score(present, absent, uncertain,
@@ -111,6 +129,7 @@ class Triage:
         return {"score": sd, "likelihood": cd, "recommendation": r, "test_pathway": path,
                 "jurisdiction_assessment": jur_out,
                 "candidate_genes": cand, "next_look": look,
+                "gene_list": build_gene_list(self.engine, present, absent, uncertain, ga_weeks, cardiac_protocol, path),
                 "scan_context": {"ga_weeks": ga_weeks, "cardiac_protocol": cardiac_protocol,
                                  "strategy": strategy}}
 
@@ -118,7 +137,7 @@ class Triage:
         """Lab referral packet for a result dict that has findings, score, likelihood and recommendation."""
         return build_packet(res["case_id"], res["gestational_age_weeks"], res["findings"], res["score"],
                             res["likelihood"], res["recommendation"], self.kb.group_of,
-                            res.get("test_pathway"))
+                            res.get("test_pathway"), res["gene_list"])
 
     def run(self, report: str, case_id: str = "case-1", cma_done: bool = False, candidate_genes=None,
             cfdna_low_risk: bool = False, context: dict | None = None, extraction=None,

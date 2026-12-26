@@ -75,6 +75,12 @@ Honest reading: adding LLMs lifts F1 on real published phrasing from about 0.48 
 - Gene validity factor: no gain. GenCC could not be downloaded from this environment, so it was not tested.
 - Full Test 2 now: causal gene in top 10 drivers 14% (ORPHA) and 34% (ORPHA + OMIM).
 
+## Update, 26 Dec 2026
+
+- Rules only, rescored with the current code and counting fetal and general forms of a finding as one: tune precision 0.79, recall 0.51, F1 0.62; test precision 0.74, recall 0.37, F1 0.49.
+- The suggested hosted pair is now Claude Sonnet 5.6 and Kimi K3.1 Pro (`docs/DEPLOY.md`, section 5). It was chosen from published results and provider privacy terms. **It has not been scored on these reports**, because that needs an API key. `validation/compare_readers.py` does it.
+- The tables above used older models and prompts. Answers now follow a fixed JSON format, so those figures should not be compared with new ones one to one.
+
 ## What would most improve accuracy next
 
 1. Clinician-written gold labels for the 46 published cases, and ideally de-identified real reports under ethics approval. Every extraction number above depends on labels written by the same system that is being tested.
