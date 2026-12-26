@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from fgt.packet import panel_tsv
 from fgt.pipeline import Triage
+from fgt.pretest import gene_list_tsv
 
 EX = Path(__file__).resolve().parents[1] / "examples"
 
@@ -14,20 +14,19 @@ def test_referral_packet_pre_sequencing():
     ph = pk["phenotype"]
     assert ph["present_by_system"] and ph["looked_for_not_seen"]
     assert len(ph["organ_systems"]) > 1
-    vp = pk["virtual_panel"]
-    assert 0 < vp["n_tier1"] <= 25 and vp["n_genes"] >= vp["n_tier1"]
-    genes = [g["gene"] for g in vp["genes"]]
-    assert len(genes) == len(set(genes))
-    # every panel gene's best disease features at least half of the present findings
-    n_present = sum(len(v) for v in ph["present_by_system"].values())
-    assert all(g["n_matched"] >= (n_present + 1) // 2 for g in vp["genes"])
+    gl = pk["gene_list"]
+    genes = [g["gene"] for g in gl["genes"]]
+    assert gl["given"] and gl["n_genes"] == len(genes) == len(set(genes))
+    # every fetal panel gene is on the list, so an ordering error cannot hide one
+    assert t.engine.fkb.panel_green_genes <= set(genes)
+    assert [g["position"] for g in gl["genes"]] == list(range(1, len(genes) + 1))
     assert abs(sum(pk["inheritance_share"].values()) - 1) < 0.02
     ps = pk["phenotype_score"]
     assert ps["low"] <= ps["probability"] <= ps["high"] and "10.1002/pd.6115" in ps["source"]
     ey = pk["expected_yield"]
     assert ey is None or (0 <= ey["probability"] <= 1 and ey["meaning"])
-    tsv = panel_tsv(pk).splitlines()
-    assert len(tsv) == vp["n_genes"] + 1 and tsv[0].startswith("rank\tgene\ttier")
+    tsv = gene_list_tsv(gl).splitlines()
+    assert len(tsv) == gl["n_genes"] + 1 and tsv[0].startswith("position\tgene")
 
 
 def test_inheritance_parsed(kb):

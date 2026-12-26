@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from ..kb import KB
 from . import Extraction, Finding
-from .llm import LLMClient, LLMError, LLMExtractor
+from .llm import LLMClient, LLMError, LLMExtractor, _schema
 from .rules import RuleExtractor, _reconcile
 
 VERIFY_SYSTEM = "You check findings extracted from a fetal imaging report. Return only JSON."
@@ -39,6 +39,9 @@ and false otherwise. A broader or narrower wording of the same finding counts as
 {items}
 
 Return JSON: {{"answers": [true or false, one per candidate, in order]}}"""
+
+
+ANSWERS_SCHEMA = _schema("checked_findings", {"answers": {"type": "array", "items": {"type": "boolean"}}})
 
 
 class HybridExtractor:
@@ -107,7 +110,8 @@ class HybridExtractor:
         items = "\n".join(f"{i}. {self.kb.ont.label(f.hpo_id)}: {f.status} (wording: \"{f.evidence[:80]}\")"
                           for i, f in enumerate(cands, 1))
         try:
-            ans = self.llms[0].client.chat_json(VERIFY_SYSTEM, VERIFY_USER.format(report=text, items=items)).get("answers", [])
+            ans = self.llms[0].client.chat_json(VERIFY_SYSTEM, VERIFY_USER.format(report=text, items=items),
+                                              ANSWERS_SCHEMA).get("answers", [])
         except (LLMError, json.JSONDecodeError) as e:
             ex.warnings.append(f"Verification failed ({e}); kept rule findings, dropped unverified LLM ones")
             return [f for f in cands if f.source != "llm"]

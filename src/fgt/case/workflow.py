@@ -1,9 +1,13 @@
 """One prenatal case from VCF and scan findings to a shortlist or a deferral. Research use only.
 
 Order: verified linkage, call reading, annotation, quality, frequency and impact filters, inheritance,
-candidate genes, ranking with the same fetus's findings, uncertainty. The command line, API, web page
-and PDF all use `run_case`. Genotype evidence decides which genes are ranked and never enters the
-phenotype score, and no PP4 points or variant classifications are produced here.
+candidate genes, ranking with the same fetus's findings, variant pattern, uncertainty. The command line, API,
+web page and PDF all use `run_case`. The findings come from the case file locked before testing when there is one.
+
+Three things are kept apart. The phenotype score uses findings only. The variant pattern is added to it to give
+the final order (variant_evidence.py). PP4 is worked out from the findings alone and shown beside each gene; it
+does not change the order, and no variant is classified here. The gene list from before testing only labels the
+final genes: no gene is added or dropped because of it.
 """
 from __future__ import annotations
 
@@ -21,11 +25,18 @@ from ..kb import load_resource
 from ..multimodal import MultiModalFetalEngine
 from .annotate import AnnotationResources, Annotator
 from .candidates import AlleleAudit, CandidateGene, GeneNames, derive_candidates
+from .casefile import compare, prediction
 from .manifest import CaseInputError, CaseManifest, load_manifest
-from .shortlist import decide, load_calibration
+from .shortlist import decide, engine_fingerprint, load_calibration
+from .variant_evidence import gene_evidence, load_evidence, table_sha256
 from .variants import CaseCalls, Reference, read_case
 
-RESULT_SCHEMA = "fetal_case_result_v1"
+RESULT_SCHEMA = "fetal_case_result_v2"
+PP4_SHOWN = 20
+PP4_NOTE = ("PP4 is a separate research check of how well the scan findings point to one gene. It is not part of the order, "
+            "a high rank is not PP4 evidence, and the levels are not validated: on later published cases the strongest "
+            "level was weaker than its name.")
+_INHERITANCE = {"dominant": "AD", "x_linked": "XL", "recessive_homozygous": "AR", "compound_heterozygous": "AR"}
 DISCLAIMER = ("Research use only. Not clinically validated. The software suggests genes for review; "
               "classification and reporting decisions belong to the clinical scientist.")
 
@@ -123,12 +134,14 @@ def _provenance(manifest: CaseManifest, engine: MultiModalFetalEngine, annotator
         "software_version": metadata.version("fetal-genetic-triage"),
         "created": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "manifest_sha256": manifest.sha256,
+        "case_file_sha256": manifest.case_file["sha256"] if manifest.case_file else None,
         "input_sha256": {role: _sha256(m.vcf) for role, m in manifest.members.items()},
         "filter_config": {"version": config["version"], "status": config["status"], "sources": config["sources"],
                           "settings": {k: config[k] for k in ("quality", "frequency", "impact", "clinvar_review")}},
         "annotation": {**annotator.provenance(), "clinvar_use": clinvar_note},
         "ranking": {"engine_mode": engine.mode, "hpo_version": kb.get("hpo_version"),
                     "sources": list(engine.kb.sources), "weights_sha256": engine.calibration_provenance["weights_sha256"],
+                    "variant_evidence_sha256": table_sha256(engine.data_dir),
                     "gene_validity": engine.fkb.meta.get("open_validity"),
                     "cohort_studies": engine.fkb.studies_included},
     }
@@ -144,14 +157,55 @@ def _clinvar_policy(manifest: CaseManifest, annotator: Annotator) -> tuple[bool,
     return True, f"ClinVar release {released}"
 
 
-def _gene_card(card: dict, candidate: CandidateGene, audits: dict[str, AlleleAudit], engine: MultiModalFetalEngine) -> dict:
+def order_genes(engine: MultiModalFetalEngine, genes: list[CandidateGene], audits: dict[str, AlleleAudit],
+                phenotype: dict[str, Any], evidence: dict | None, cardiac_protocol: str | None = None,
+                details: bool = True) -> list[dict[str, Any]]:
+    """Candidate genes in final order: phenotype score plus what the variant pattern adds."""
+    cards = engine.rank_candidates(
+        phenotype["present"], phenotype["absent"], phenotype["uncertain"], candidate_genes=[g.gene for g in genes],
+        ga_weeks=phenotype["ga_weeks"], cardiac_protocol=cardiac_protocol, top_k=None,
+        include_details=details)["candidates"]
+    by_gene = {g.gene: g for g in genes}
+    for card in cards:
+        card["phenotype_rank"] = card["rank"]
+        card["variant_evidence"] = gene_evidence(by_gene[card["gene"]], audits, evidence)
+        card["final_score"] = round(card["v2_ranking_score"] + card["variant_evidence"]["added_to_score"], 4)
+    cards.sort(key=lambda c: (-c["final_score"], c["phenotype_rank"]))
+    for rank, card in enumerate(cards, start=1):
+        card["rank"] = rank
+    return cards
+
+
+def _pp4(engine: MultiModalFetalEngine, phenotype: dict[str, Any], candidate: CandidateGene,
+         cardiac_protocol: str | None) -> dict[str, Any]:
+    """The research PP4 check for one gene, from the scan findings only."""
+    if not phenotype["present"]:
+        return {"level": None, "text": "Not assessed: no present finding."}
+    modes = [_INHERITANCE[m["model"]] for m in sorted(candidate.models, key=lambda m: m["support"] != "supported")
+             if m["model"] in _INHERITANCE]
+    found = engine.assess_pp4(
+        phenotype["present"], candidate.gene, absent=phenotype["absent"], uncertain=phenotype["uncertain"],
+        ga_weeks=phenotype["ga_weeks"], cardiac_protocol=cardiac_protocol, inheritance=modes[0] if modes else None)["pp4"]
+    if found["pp4_points"] > 0:
+        level = found["pp4_tier"].removeprefix("PP4_")
+        return {"level": level, "tier": found["pp4_tier"], "status": found["evidence_status"], "inheritance": modes[0] if modes else None,
+                "text": f"The findings fit this gene: research level {level.lower()}, not validated."}
+    return {"level": None, "tier": found["pp4_tier"], "status": found["evidence_status"], "inheritance": modes[0] if modes else None,
+            "text": f"Not met or withheld. {found['status_reason']}"}
+
+
+def _gene_card(card: dict, candidate: CandidateGene, audits: dict[str, AlleleAudit], engine: MultiModalFetalEngine,
+               before: dict[str, Any], pp4: dict[str, Any] | None) -> dict:
     contributions = {k: round(engine.rank_weights[k] * v, 4) for k, v in card["layer_scores"].items()}
     phenotype_layers = set(engine.pure_weights)
     return {
-        "rank": card["rank"], "gene": card["gene"], "ranking_score": card["v2_ranking_score"],
+        "rank": card["rank"], "gene": card["gene"], "ranking_score": card["final_score"],
+        "phenotype_rank": card["phenotype_rank"], "phenotype_score": card["v2_ranking_score"],
+        "variant_evidence": card["variant_evidence"], "before_testing": compare(card["gene"], before), "pp4": pp4,
         "score_parts": {
             "phenotype_match": {k: v for k, v in contributions.items() if k in phenotype_layers},
             "general_gene_priors": {k: v for k, v in contributions.items() if k not in phenotype_layers},
+            "variant_pattern": card["variant_evidence"]["added_to_score"],
         },
         "in_gene_catalogue": card["gene"] in engine.phrank.gene_anc,
         "inheritance_support": candidate.inheritance_support,
@@ -185,18 +239,28 @@ def run_case(manifest_path: str | Path, engine: MultiModalFetalEngine,
         manifest, calls.alleles, config, lambda keys: annotator.annotate(keys, use_clinvar), _gene_names(engine),
         lambda gene: engine.fkb.validity[gene].established_mois if gene in engine.fkb.validity else [])
 
-    present, absent, uncertain = phenotype["present"], phenotype["absent"], phenotype["uncertain"]
-    blocked, phenotype_cautions = engine.check_pp4_safety_cautions(present)
-    ranked = engine.rank_candidates(
-        present, absent, uncertain, candidate_genes=[g.gene for g in genes], ga_weeks=phenotype["ga_weeks"],
-        top_k=None)["candidates"]
-    calibration, problem = load_calibration(engine)
-    decision = decide(ranked, calibration, problem, present,
-                      " ".join(phenotype_cautions) if blocked and present else None)
-
+    present = phenotype["present"]
+    cardiac_protocol = manifest.case_file["examination"]["cardiac_protocol"] if manifest.case_file else None
+    before = prediction(manifest.case_file)
+    evidence, evidence_problem = load_evidence(engine.data_dir)
     by_key = {a.allele.key: a for a in audits}
     by_gene = {g.gene: g for g in genes}
+    blocked, phenotype_cautions = engine.check_pp4_safety_cautions(present)
+    ranked = order_genes(engine, genes, by_key, phenotype, evidence, cardiac_protocol)
+    calibration, problem = load_calibration(engine)
+    decision = decide(ranked, calibration, problem, present,
+                      " ".join(phenotype_cautions) if blocked and present else None,
+                      both_parents=manifest.family_structure == "trio")
+    checked = {*decision["genes"], *(c["gene"] for c in ranked[:PP4_SHOWN])}
+
     cautions = calls.cautions + phenotype["cautions"] + ([] if blocked else phenotype_cautions)
+    if evidence_problem:
+        cautions.append(evidence_problem)
+    if before["available"] and manifest.case_file["gene_list"].get("engine") != engine_fingerprint(engine):
+        cautions.append("The gene list from before testing was made with other data or settings than this analysis")
+    if manifest.case_file is None and any(e.report_file for e in manifest.examinations):
+        cautions.append("The report text was read here by rules only, which miss findings, and nobody confirmed them. "
+                        "Use the case file from the scan report page instead")
     if not manifest.relationships_verified and len(manifest.members) > 1:
         cautions.append("Family relationships are not verified, so inheritance statements are provisional")
     if calls.unsupported:
@@ -222,8 +286,11 @@ def run_case(manifest_path: str | Path, engine: MultiModalFetalEngine,
         "filtering": {"input_counts": calls.counts, "stage_counts": stages, "candidate_genes": len(genes),
                       "unsupported_alleles": calls.unsupported},
         "outcome": decision,
-        "ranked_genes": [_gene_card(c, by_gene[c["gene"]], by_key, engine) for c in ranked],
-        "pp4": "Not assessed here. A rank, score or shortlist place is not PP4 evidence.",
+        "before_testing": {k: v for k, v in before.items() if k != "positions"},
+        "ranked_genes": [_gene_card(c, by_gene[c["gene"]], by_key, engine, before,
+                                    _pp4(engine, phenotype, by_gene[c["gene"]], cardiac_protocol) if c["gene"] in checked else None)
+                         for c in ranked],
+        "pp4": PP4_NOTE,
         "cautions": cautions,
         "provenance": _provenance(manifest, engine, annotator, config, clinvar_note),
     }
@@ -273,6 +340,8 @@ def summary_text(result: dict) -> str:
             models = ", ".join(sorted({m["model"].replace("_", " ") for m in g["models"]}))
             lines.append(f"  {g['rank']:3d}. {g['gene']:12s} score {g['ranking_score']:+.3f}  {models} "
                          f"[inheritance {g['inheritance_support']}]")
+            lines.append(f"       {g['before_testing']['text']} Variant: {g['variant_evidence']['text']}"
+                         + (f" PP4: {g['pp4']['text']}" if g["pp4"] else ""))
     lines += [f"Caution: {c}" for c in result["cautions"]]
     lines += [outcome["filter_loss_note"], f"Review status: {result['review']['status']}"]
     return "\n".join(lines)

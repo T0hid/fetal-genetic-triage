@@ -383,8 +383,8 @@ class PathwayModel:
                       "preferred, but acceptable option if exome not available'. A digital prenatal phenotype "
                       "panel (about 4,000 genes sequenced, about 1,300 analysed) and a digital phenotype-driven "
                       "gene panel are each rated an 'acceptable clinical option with MDT expert involvement', "
-                      "the same rating as capture whole exome. The virtual panel this tool builds is "
-                      "phenotype-driven.")},
+                      "the same rating as capture whole exome. The gene list this tool gives "
+                      "is a fetal panel put in order by the findings.")},
             {"body": "RANZCOG C-Obs 35 (2024), Screening and diagnosis of fetal structural anomalies and "
                      "chromosome conditions", "url": self.src["ranzcog2024"]["url"],
              "text": ("Checked against this guideline, which replaced the earlier C-Obs 35 as well as C-Obs 59 "
@@ -510,7 +510,7 @@ class PathwayModel:
         ] + s2.reasons[1:]
         s3.action, s3.finds_cause, s3.sources = "not_needed", None, []
         s3.reasons = ["Not a separate step here: under the draft item the lab restricts analysis to a large fetal "
-                      "anomaly gene panel (PanelApp Australia, 1454 genes) (p.11). The tool's tier 1 genes can "
+                      "anomaly gene panel (PanelApp Australia, 1454 genes) (p.11). The first genes in the tool's list can "
                       "guide the lab's review."]
         grey = el["verdict"] == "grey"
         s4.test = (f"{who} genome sequencing alone (option A), or {who.lower()} exome with microarray at the same "
@@ -636,10 +636,10 @@ class PathwayModel:
         if focus and act4 == "parallel":
             act3 = "not_needed"
             r3.append("Exome is already suggested alongside the microarray: ask the lab to look at the "
-                      "tier 1 panel genes first.")
+                      "first genes in the gene list first.")
         elif focus and act4 != "not_needed":
             act3 = "if_normal"
-            r3.append("Choose either a targeted panel or exome analysed with this virtual panel first; a panel "
+            r3.append("Choose either a targeted panel or exome analysed in the order of the gene list; a panel "
                       "is acceptable when exome is not available (ISPD 2022). If the panel is negative, go on to exome.")
         else:
             act3 = "not_needed"

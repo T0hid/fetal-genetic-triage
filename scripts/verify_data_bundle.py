@@ -33,6 +33,8 @@ REQUIRED_FILES = [
     "dev/v2_locked_weights.json",
     "dev/pp4_v2_calibration_v3.json",
     "dev/shortlist_calibration.json",
+    "dev/pretest_list_evidence.json",
+    "dev/variant_evidence.json",
 ]
 
 

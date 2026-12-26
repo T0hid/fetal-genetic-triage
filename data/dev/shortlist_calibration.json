@@ -1,20 +1,31 @@
 {
-  "schema_version": "shortlist_calibration_v1",
+  "schema_version": "shortlist_calibration_v2",
   "generated_date": "2026-12-26",
-  "method": "split conformal, margin between the leading gene and the lowest-scoring causal gene",
-  "unit": "one solved fetus",
-  "target_coverage": 0.9,
+  "method": "split conformal, margin of the final score between the leading gene and the causal gene, simulated cases",
+  "unit": "one solved fetus; its 5 variant draws in 4 families share its weight",
+  "target_coverage": 0.95,
   "max_genes": 10,
-  "margin_cutoff": 5.1621,
-  "n_fetuses": 104,
-  "studies": {
-    "de Koning 2026": 34,
-    "Tran Mau-Them 2023": 42,
-    "Drexler 2023": 20,
-    "Quinlan-Jones 2019": 8
+  "margin_cutoff": {
+    "both_parents": 3.6553,
+    "not_both_parents": 2.9006
   },
-  "n_causal_gene_outside_catalogue": 3,
-  "median_all_gene_set_size": 1772.0,
+  "n_fetuses": {
+    "both_parents": 102,
+    "not_both_parents": 102
+  },
+  "studies": [
+    "de Koning 2026",
+    "Tran Mau-Them 2023",
+    "Drexler 2023",
+    "Quinlan-Jones 2019"
+  ],
+  "families": [
+    "ashkenazi",
+    "chinese",
+    "ceu",
+    "yoruba"
+  ],
+  "clinvar_release": "2026-12-21",
   "engine": {
     "mode": "omim_free_standalone",
     "sources": [
@@ -34,10 +45,15 @@
     },
     "data_sha256": "eeaf046a37aed0d8fdb63a2bc31a389d6741c24248f5b7daec8464ada4175764"
   },
-  "cases_sha256": "e10894bb3238fddc2db9155f2ba168b29dd054e901f2f28bd5be0a97057eef1a",
+  "variant_evidence_sha256": "522f7c79cab387caa9937ed5bacb7937f2812c082e33245745e32ad20844ccc7",
+  "measured_on_later_cohorts": {
+    "both_parents": 0.9552,
+    "not_both_parents": 0.9625
+  },
   "limitations": [
-    "Margins come from ranking all catalogue genes, because no matching VCF was available. For a candidate list that contains the causal gene the margin can only be smaller, so the cutoff is conservative.",
-    "Calibration fetuses are published solved cases. Fetuses that differ from them, including unsolved and novel-gene cases, are not covered by the stated average.",
-    "Coverage is an average over fetuses, not a probability for one fetus."
+    "Calibrated on simulated cases: published solved fetuses, ClinVar variants in the same gene, 4 healthy family exomes.",
+    "Fetuses that differ from them, including unsolved and novel-gene cases, are not covered by the stated average.",
+    "Coverage is an average over fetuses and families, not a probability for one fetus.",
+    "On later published fetuses, with each family tested on settings from the others, it was 96% with both parents and 96% without."
   ]
 }

@@ -1,0 +1,157 @@
+{
+  "generated_date": "2026-12-26",
+  "rule": {
+    "outside_top": 50
+  },
+  "studies": {
+    "holdout": [
+      "Drexler 2023",
+      "Quinlan-Jones 2019",
+      "Tran Mau-Them 2023",
+      "de Koning 2026"
+    ],
+    "later": [
+      "aogs2026",
+      "graham2026",
+      "smogavec2022"
+    ]
+  },
+  "groups": {
+    "holdout": {
+      "current": {
+        "n": 104,
+        "in_list": 59,
+        "median_size": 371.0,
+        "top10": 16,
+        "top25": 22
+      },
+      "fixed_panel": {
+        "n": 104,
+        "in_list": 100,
+        "median_size": 1938.0
+      },
+      "top0": {
+        "n": 104,
+        "in_list": 100,
+        "median_size": 1938.0,
+        "top10": 25,
+        "top25": 34
+      },
+      "top50": {
+        "n": 104,
+        "in_list": 100,
+        "median_size": 1938.0,
+        "top10": 25,
+        "top25": 34
+      }
+    },
+    "later": {
+      "current": {
+        "n": 106,
+        "in_list": 62,
+        "median_size": 373.0,
+        "top10": 23,
+        "top25": 32
+      },
+      "fixed_panel": {
+        "n": 106,
+        "in_list": 102,
+        "median_size": 1938.0
+      },
+      "top0": {
+        "n": 106,
+        "in_list": 102,
+        "median_size": 1938.0,
+        "top10": 34,
+        "top25": 43
+      },
+      "top50": {
+        "n": 106,
+        "in_list": 102,
+        "median_size": 1938.0,
+        "top10": 34,
+        "top25": 43
+      }
+    }
+  },
+  "later_and_holdout": {
+    "all": {
+      "n": 210,
+      "in_list": 202,
+      "median_size": 1938.0,
+      "top10": 59,
+      "top25": 77
+    },
+    "by_findings": {
+      "1": {
+        "n": 53,
+        "in_list": 51,
+        "median_size": 1938,
+        "top10": 10,
+        "top25": 13
+      },
+      "2": {
+        "n": 46,
+        "in_list": 44,
+        "median_size": 1938.0,
+        "top10": 13,
+        "top25": 18
+      },
+      "3+": {
+        "n": 111,
+        "in_list": 107,
+        "median_size": 1938,
+        "top10": 36,
+        "top25": 46
+      }
+    },
+    "current_by_findings": {
+      "1": {
+        "n": 53,
+        "in_list": 25,
+        "median_size": 500,
+        "top10": 5,
+        "top25": 9
+      },
+      "2": {
+        "n": 46,
+        "in_list": 32,
+        "median_size": 500.0,
+        "top10": 5,
+        "top25": 11
+      },
+      "3+": {
+        "n": 111,
+        "in_list": 64,
+        "median_size": 267,
+        "top10": 29,
+        "top25": 34
+      }
+    }
+  },
+  "engine": {
+    "mode": "omim_free_standalone",
+    "sources": [
+      "ORPHA"
+    ],
+    "weights": {
+      "phrank_orpha_norm": 1.3681,
+      "phrank_orpha_log": 0.1906,
+      "cat_lr_orpha": 0.3678,
+      "fetal_eb_lr": 0.8671,
+      "descartes": 0.2855,
+      "mgi_organ": 0.2154,
+      "embryo_lethal": 0.3782,
+      "gnomad_constraint": 0.9321,
+      "panel_green": 0.8699,
+      "gencc_strong": 0.4624
+    },
+    "data_sha256": "eeaf046a37aed0d8fdb63a2bc31a389d6741c24248f5b7daec8464ada4175764"
+  },
+  "cases_sha256": "e10894bb3238fddc2db9155f2ba168b29dd054e901f2f28bd5be0a97057eef1a",
+  "external_sha256": "4fbb9eea828e19d5a490e5b4af09af5fd565e2e50128227c489444e673ff088a",
+  "limitations": [
+    "Solved, published fetuses only.",
+    "PanelApp was curated partly from published prenatal studies, so its coverage is optimistic."
+  ]
+}

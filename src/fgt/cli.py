@@ -11,8 +11,8 @@ from .fetal_intel import FetalIntelEngine
 from .fetal_kb import load_fetal_kb
 from .kb import build_kb
 from .multimodal import MultiModalFetalEngine, load_multimodal_engine
-from .packet import panel_tsv
 from .pipeline import Triage
+from .pretest import gene_list_tsv
 
 
 def _fmt(res: dict) -> str:
@@ -23,7 +23,7 @@ def _fmt(res: dict) -> str:
     for w in res["warnings"]:
         L.append(f"  warning: {w}")
     pk = res["referral_packet"]
-    ph, ey, ps, vp = pk["phenotype"], pk["expected_yield"], pk["phenotype_score"], pk["virtual_panel"]
+    ph, ey, ps, gl = pk["phenotype"], pk["expected_yield"], pk["phenotype_score"], pk["gene_list"]
     L.append("\nLAB REFERRAL PACKET (pre-sequencing)")
     L.append("\n1. Phenotype (HPO)")
     L.append(f"  Organ systems: {', '.join(ph['organ_systems']) or 'none recognised'}")
@@ -63,15 +63,17 @@ def _fmt(res: dict) -> str:
         L.append("  What to look for next on the scan:")
         L += [f"    {i}. {x['structure']} (look for: {x['label'].lower()})" for i, x in enumerate(look, 1)]
         L.append("    " + res["next_look"]["note"])
-    gr = s.get("gene_rank_reliability") or {}
-    if gr:
-        L.append(f"\n  Gene ranking reliability: {gr['tier'].upper()} "
-                 f"({gr['n_present']} present finding{'s' if gr['n_present'] != 1 else ''})")
-        L.append("  " + gr["note"])
-    L.append(f"\n3. Virtual gene panel: {vp['n_genes']} genes ({vp['n_tier1']} in tier 1)")
-    L.append(f"  {vp['rule']}")
-    L.append("  Tier 1: " + ", ".join(g["gene"] for g in vp["genes"] if g["tier"] == 1))
-    L.append(f"  Note: {vp['note']}")
+    L.append("\n3. Gene list before testing")
+    L.append(f"  {gl['reason']}")
+    if gl["warning"]:
+        L.append(f"  Warning: {gl['warning']}")
+        if gl["check_on_scan"]:
+            L.append("  Not mentioned in the report: " + ", ".join(gl["check_on_scan"]))
+    if gl["given"]:
+        L.append(f"  {gl['n_genes']} genes in order. First {gl['top_group']}: "
+                 + ", ".join(g["gene"] for g in gl["genes"][:gl["top_group"]]))
+        L.append(f"  {gl['reliability']['text']}")
+        L.append(f"  Note: {gl['note']}")
     tp = res.get("test_pathway")
     if tp:
         L.append(f"\n4. Should this case be sequenced? {tp['answer']['word']}. {tp['answer']['reason']}")
@@ -128,7 +130,12 @@ def main(argv=None) -> int:
     t.add_argument("--genes", help="research use after sequencing only: restrict the gene ranking to these genes")
     t.add_argument("--json", action="store_true", help="print full JSON")
     t.add_argument("--phenopacket", help="write a GA4GH phenopacket to this path")
-    t.add_argument("--panel", help="write the virtual gene panel (TSV) to this path")
+    t.add_argument("--gene-list", help="write the gene list made before testing (TSV) to this path")
+    t.add_argument("--case-file", help="lock the findings, test plan and gene list in a case file at this path, for `fgt case`. "
+                                       "Read the printed findings first; needs --confirmed-by")
+    t.add_argument("--confirmed-by", help="role or initials of the clinician who checked the coded findings against the report")
+    t.add_argument("--no-result-known", action="store_true",
+                   help="state that no genetic result is known yet; without it the gene list is not treated as a prediction")
     t.add_argument("--packet", help="write the lab referral packet (JSON, includes the phenopacket) to this path")
 
     cs = sub.add_parser("case", help="VCF case workflow: calls and scan findings to a gene shortlist or a deferral")
@@ -296,8 +303,20 @@ def main(argv=None) -> int:
          "nongenetic_cause": a.nongenetic_cause, "malformation_complex": a.malformation_complex})
     if a.phenopacket:
         Path(a.phenopacket).write_text(json.dumps(res["phenopacket"], indent=2))
-    if a.panel:
-        Path(a.panel).write_text(panel_tsv(res["referral_packet"]))
+    if a.gene_list:
+        Path(a.gene_list).write_text(gene_list_tsv(res["gene_list"]))
+    if a.case_file:
+        from .case.casefile import make_case_file
+        from .case.manifest import CaseInputError
+
+        if not a.confirmed_by:
+            ap.error("--case-file needs --confirmed-by: a clinician must check the coded findings first")
+        try:
+            made = make_case_file(res, confirmed_by=a.confirmed_by, no_result_known=a.no_result_known)
+        except CaseInputError as exc:
+            print(f"No case file written: {exc}", file=sys.stderr)
+            return 2
+        Path(a.case_file).write_text(json.dumps(made, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if a.packet:
         Path(a.packet).write_text(json.dumps({**res["referral_packet"], "phenopacket": res["phenopacket"]}, indent=2))
     print(json.dumps(res, indent=2) if a.json else _fmt(res))

@@ -22,6 +22,9 @@ Log of every external input. Checked 20 Nov 2026. Not legal advice: USyd's IP te
 | Synthetic reports in `validation/` | Extraction test | Written for this project |
 | `validation/published_cases.json`: short verbatim imaging excerpts from 5 open-access case reports (doi:10.3389/fgene.2022.924573, 10.1002/ccr3.8691, 10.1002/mgg3.1054, 10.3389/fgene.2020.608196, 10.3389/fgene.2022.821226) | Extraction test; gold HPO labels by this project | CC BY per Frontiers and Wiley open-access policy; not confirmed in each article's licence statement. Cited per case. |
 | `validation/published_tune.json` (15 cases) and `validation/published_test.json` (31 cases, includes the 5 above): short verbatim imaging excerpts from open-access case reports found through PubMed Central, each with DOI, PMCID and licence in the file | Extraction tuning (tune) and one final held-out report (test, frozen by sha256 in `published_test.sha256`); gold HPO labels written for this project by Claude, not by a clinician | Open access via PMC. For 41 of 46 the exact licence (CC BY or other) was not confirmed in each article; this is recorded per entry. Short excerpts for research evaluation only; check each licence before redistribution |
+| Genome in a Bottle family exomes and genomes, HG002 to HG007, GRCh37 (NIST, Zook et al. 2016 doi:10.1038/sdata.2016.25) | Healthy families for the variant pattern counts and the simulated cases. Only counts are kept here | Public data; participants consented to open release (Personal Genome Project) |
+| ClinVar VCF, GRCh37, release 2026-12-21 (NCBI) | Known pathogenic variants for the simulated cases. Not kept here | Public domain; NCBI asks for credit |
+| `inputs_manual/external_cases.csv`, https://github.com/huulocmedvnu/prenatal-hpo-ranking (Tran and Tran, doi:10.1002/pd.70335) | Later cohorts for testing. Not kept here | CC BY 4.0 for the data |
 | Published diagnostic-yield studies used to justify curated rules: Mone et al. 2023 doi:10.1016/j.ajog.2022.09.045; Pauta et al. 2023 doi:10.1002/pd.6339; Reilly et al. 2024 doi:10.1002/pd.6581; Blayney et al. 2024 doi:10.1002/pd.6466 | Numbers cited in `resources/nonspecific_findings.json`, README and docs | Facts with citation |
 
 Added in December 2026: Fu 2026 doi:10.1186/s40246-026-01022-w (yield of isolated mild brain findings); Brumfield 1996 doi:10.1016/s0029-7844(96)00358-4 (second-trimester cystic hygroma); fetal finding counts from So 2021 doi:10.1002/pd.5998, Lamouroux 2022 doi:10.1002/pd.6133 and Yu 2022 doi:10.1002/pd.6213. Only counts were taken, from the abstracts.
@@ -77,6 +80,8 @@ Streamlit was removed on 2026-11-21 when the web app replaced the demo page.
 | Qwen3 32B, Qwen3 30B-A3B Instruct 2507 (tested via OpenRouter) | Apache 2.0 per Qwen model cards (confirm at download) | |
 | Gemma 4 31B IT (tested via OpenRouter; part of the default hybrid) | Confirm the licence on the model card at download; I have not checked it | |
 | Qwen3 235B A22B Instruct 2507 (tested via OpenRouter) | Apache 2.0 per Qwen model card (confirm at download) | |
+| Claude Sonnet 5.6 (hosted, through OpenRouter) | Anthropic commercial terms and OpenRouter terms; confirm before product use | Suggested first reader since 26 Dec 2026. Not yet scored on our reports. No weights to run locally |
+| Kimi K3.1 Pro (hosted, through OpenRouter; open weights) | Confirm the licence on the model card at download; I have not checked it | Suggested second reader since 26 Dec 2026. Not yet scored on our reports |
 | Qwen (e.g. Qwen3.8-27B) | Reported Apache 2.0 (eWeek, 17 Aug 2026); confirm on the model card at download | Avoid Qwen3.8-Max (custom licence) |
 
 ## Guideline checked for the test order

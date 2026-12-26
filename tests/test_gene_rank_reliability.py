@@ -28,19 +28,13 @@ def test_low_band_warns_against_narrowing():
     assert "7.4%" in note and "78 of 4,559" in note
 
 
-def test_reliability_reaches_the_score_and_the_packet():
+def test_reliability_reaches_the_score():
     from fgt.pipeline import Triage
-    from fgt.packet import build_packet
     t = Triage()
     res = t.run_terms(["HP:0002119"])
     gr = res["score"]["gene_rank_reliability"]
     assert gr["n_present"] == 1 and gr["tier"] == "low"
     assert gr["gene_pool"] == 4559
-
-    findings = [{"hpo_id": "HP:0002119", "label": "Ventriculomegaly", "status": "present"}]
-    packet = build_packet("test", 20.0, findings, res["score"], res["likelihood"],
-                          res["recommendation"], t.kb.group_of, res["test_pathway"])
-    assert packet["virtual_panel"]["gene_rank_reliability"]["tier"] == "low"
 
 
 def test_more_findings_lift_the_band():

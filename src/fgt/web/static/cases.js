@@ -6,7 +6,7 @@
   const ROLES = ["fetus", "mother", "father"];
   const API = "/api/v1/vcf";
   const SAVED = "fgt-vcf-job";
-  const state = { info: null, job: null, files: {}, samples: {}, sent: {}, findings: new Map(), busy: false };
+  const state = { info: null, job: null, files: {}, samples: {}, sent: {}, findings: new Map(), caseFile: "", busy: false };
 
   function el(tag, text, className) {
     const node = document.createElement(tag);
@@ -152,6 +152,25 @@
   }
 
   /* ---------- step 2: findings ---------- */
+  async function caseFileChosen(file) {
+    const note = $("note-case");
+    state.caseFile = "";
+    note.classList.remove("is-bad");
+    $("typed").hidden = false;
+    if (!file) { note.textContent = "No case file chosen."; return; }
+    try {
+      const text = await file.text();
+      const c = JSON.parse(text);
+      if (c.schema_version !== "fetal_case_file_v1") throw new Error("not a case file");
+      state.caseFile = text;
+      const n = c.examination.findings.filter((f) => f.status === "present").length;
+      note.textContent = `Case ${c.case_id}: ${n} present finding${n === 1 ? "" : "s"}, locked ${new Date(c.locked_at).toLocaleString()}, confirmed by ${c.confirmation.confirmed_by}.`;
+      $("typed").hidden = true;
+    } catch (_) {
+      note.textContent = `${file.name} is not a case file. Download it from the scan report page.`;
+      note.classList.add("is-bad");
+    }
+  }
   function showPicked() {
     $("hpo-picked").replaceChildren(...[...state.findings].map(([id, label]) => {
       const b = el("button", `${label} ×`, "chip-btn");
@@ -189,9 +208,9 @@
   /* ---------- step 3: run ---------- */
   function problem() {
     if (!state.files.fetus) return "Step 1: choose the fetus VCF.";
-    const report = $("scan-report").value.trim();
-    if (!report && !state.findings.size) return "Step 2: paste the scan report or add a finding.";
-    if (!$("ga").checkValidity()) return "Step 2: weeks of pregnancy must be between 4 and 44.";
+    const typed = !state.caseFile;
+    if (typed && !$("scan-report").value.trim() && !state.findings.size) return "Step 2: add the case file, or enter the findings.";
+    if (typed && !$("ga").checkValidity()) return "Step 2: weeks of pregnancy must be between 4 and 44.";
     if (!$("same-fetus").checked) return "Step 3: confirm that the VCF and the scan are from the same fetus.";
     return "";
   }
@@ -212,9 +231,11 @@
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           fetus: member("fetus"), mother: member("mother"), father: member("father"),
-          fetal_sex: $("sex").value || null, report: $("scan-report").value, present: [...state.findings.keys()],
-          exam_type: $("exam-type").value, ga_weeks: $("ga").value ? Number($("ga").value) : null,
-          findings_before_result: yesNo("before"), same_fetus_confirmed: true, relationships_confirmed: $("relations").checked,
+          fetal_sex: $("sex").value || null,
+          ...(state.caseFile ? { case_file: state.caseFile } : {
+            report: $("scan-report").value, present: [...state.findings.keys()], exam_type: $("exam-type").value,
+            ga_weeks: $("ga").value ? Number($("ga").value) : null, findings_before_result: yesNo("before") }),
+          same_fetus_confirmed: true, relationships_confirmed: $("relations").checked,
         }),
       });
       sessionStorage.setItem(SAVED, state.job);
@@ -270,8 +291,12 @@
   const matched = (g) => (g.phenotype.matched_findings || []).map((m) => m.label).join(", ");
   function geneCard(g) {
     const li = el("li", null, "gene-card");
-    li.append(el("h3", g.gene),
+    const before = el("p", null, "gene-card__before");
+    before.append(el("b", g.before_testing.text));
+    li.append(el("h3", g.gene), before,
       el("p", matched(g) ? `Fits: ${matched(g)}` : "No direct match with the scan findings."),
+      el("p", `Variant: ${g.variant_evidence.text}`),
+      ...(g.pp4 ? [el("p", `PP4 check: ${g.pp4.text}`)] : []),
       list(g.models.map((m) => `${words(m.model)} (${m.support}): ${m.detail}`)),
       fold(`Variants (${g.variants.length})`, list(g.variants.map((v) => variantText(v, g.gene)))));
     return li;
@@ -296,15 +321,18 @@
     const cautions = [...r.cautions, r.pp4];
     const p = r.provenance;
     const out = $("vcf-result");
+    const b = r.before_testing;
     out.replaceChildren(
       el("h2", listed ? `${r.outcome.genes.length} gene${r.outcome.genes.length === 1 ? "" : "s"} to review` : "No shortlist: a scientist should review this case", "h2"),
       ...(listed ? [genes] : [el("p", "This is not a negative result. Reasons:"), list(r.outcome.deferral_reasons)]),
+      el("p", b.available ? `Compared with the list of ${b.n_genes} genes locked on ${new Date(b.locked_at).toLocaleString()}, before testing.` : b.reason, "muted"),
       el("p", r.outcome.filter_loss_note, "muted"),
       actions,
       el("h3", "Read before using this"), list(cautions),
       fold(`Findings used (${r.phenotype.findings.length})`, table(["Finding", "HPO", "Status"], r.phenotype.findings.map((f) => [f.label, f.hpo_id, f.status]))),
-      fold(`All ranked genes (${r.ranked_genes.length})`, table(["Gene", "Fits", "Score", "Variants"],
-        r.ranked_genes.map((g) => [`${g.rank}. ${g.gene}`, matched(g) || "none", g.ranking_score.toFixed(2), list(g.variants.map((v) => variantText(v, g.gene)))]))),
+      fold(`All ranked genes (${r.ranked_genes.length})`, table(["Gene", "Before testing", "Fits", "Score: findings + variant", "Variants"],
+        r.ranked_genes.map((g) => [`${g.rank}. ${g.gene}`, g.before_testing.text, matched(g) || "none",
+          `${g.ranking_score.toFixed(2)}: ${g.phenotype_score.toFixed(2)} ${g.variant_evidence.added_to_score < 0 ? "-" : "+"} ${Math.abs(g.variant_evidence.added_to_score).toFixed(2)}`, list(g.variants.map((v) => variantText(v, g.gene)))]))),
       fold("How variants were filtered", table(["Step", "Count"], Object.entries(counts).map(([k, v]) => [words(k), v]))),
       fold("Case and software versions", list([
         `Case ${r.case.case_id}, ${words(r.case.family_structure)}, ${r.case.genome_build}`,
@@ -340,6 +368,7 @@
       $(`file-${role}`).addEventListener("change", (e) => chosen(role, e.target.files[0]));
       $(`sample-${role}`).addEventListener("change", refreshSamples);
     });
+    $("case-file").addEventListener("change", (e) => caseFileChosen(e.target.files[0]));
     $("hpo-q").addEventListener("input", search);
     $("hpo-q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("hpo-hits").querySelector("button")?.click(); } });
     $("vcf-form").addEventListener("submit", run);

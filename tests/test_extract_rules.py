@@ -41,3 +41,11 @@ def test_abnormal_terms_need_abnormal_wording(kb):
     s = by_label(RuleExtractor(kb).extract("Normal four chamber view. Growth normal."))
     assert "Abnormal four chamber view of the fetal heart" not in s
     assert "Growth abnormality" not in s
+
+
+def test_mild_is_kept_when_words_stand_between(kb):
+    rx = RuleExtractor(kb)
+    assert by_label(rx.extract("Mild unilateral ventriculomegaly.")) == {"Mild fetal ventriculomegaly": "present"}
+    assert by_label(rx.extract("Mild left-sided ventriculomegaly.")) == {"Mild fetal ventriculomegaly": "present"}
+    assert by_label(rx.extract("Severe bilateral ventriculomegaly.")) == {"Ventriculomegaly": "present"}
+    assert by_label(rx.extract("No mild bilateral ventriculomegaly."))["Mild fetal ventriculomegaly"] == "absent"

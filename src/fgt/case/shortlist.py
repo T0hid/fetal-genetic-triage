@@ -1,6 +1,6 @@
 """Shortlist size, uncertainty and deferral for one ranked case.
 
-Uncertainty is the score margin: how far a gene's ranking score lies below the leading gene. The
+Uncertainty is the score margin: how far a gene's final score lies below the leading gene. The
 shortlist holds every candidate whose margin is within a cutoff taken from solved fetuses that were
 not used to fit the ranker (split conformal calibration). Coverage is an average over fetuses that
 resemble the calibration fetuses. It is not a probability for one fetus, it says nothing about a
@@ -15,9 +15,10 @@ from pathlib import Path
 from typing import Any
 
 from ..multimodal import MultiModalFetalEngine
+from .variant_evidence import table_sha256
 
 CALIBRATION_FILE = Path("dev") / "shortlist_calibration.json"
-SCHEMA_VERSION = "shortlist_calibration_v1"
+SCHEMA_VERSION = "shortlist_calibration_v2"  # v2: margins of the final score, which includes the variant pattern
 FILTER_LOSS_NOTE = (
     "The coverage figure applies only if the causal gene is among the candidates. A causal gene lost through "
     "missing calls, unsupported variant types or filtering cannot be recovered here, and that risk is not quantified."
@@ -52,14 +53,18 @@ def load_calibration(engine: MultiModalFetalEngine) -> tuple[dict | None, str]:
     calibration = json.loads(path.read_text(encoding="utf-8"))
     if calibration.get("schema_version") != SCHEMA_VERSION:
         return None, "The shortlist calibration file has an unsupported format"
-    if calibration["engine"] != engine_fingerprint(engine):
+    if calibration["engine"] != engine_fingerprint(engine) or calibration["variant_evidence_sha256"] != table_sha256(engine.data_dir):
         return None, "The shortlist calibration was made with different weights or data than the running engine"
     return calibration, ""
 
 
 def decide(ranked: list[dict], calibration: dict | None, calibration_problem: str,
-           present: list[str], phenotype_problem: str | None) -> dict[str, Any]:
-    """Return a shortlist, or defer with every reason that applies."""
+           present: list[str], phenotype_problem: str | None, both_parents: bool) -> dict[str, Any]:
+    """Return a shortlist, or defer with every reason that applies.
+
+    With both parents a new variant can be recognised, so the final scores are spread wider. The cutoff is
+    therefore calibrated separately for cases with and without both parents.
+    """
     reasons: list[str] = []
     out: dict[str, Any] = {
         "decision": "defer", "genes": [], "calibrated_set_size": None, "leader_margin": None,
@@ -69,7 +74,7 @@ def decide(ranked: list[dict], calibration: dict | None, calibration_problem: st
     if not ranked:
         reasons.append("No candidate gene remained after filtering and inheritance assessment")
         return out
-    scores = [c["v2_ranking_score"] for c in ranked]
+    scores = [c["final_score"] for c in ranked]
     if len(scores) > 1:
         out["leader_margin"] = round(scores[0] - scores[1], 4)
     if not present:
@@ -79,9 +84,11 @@ def decide(ranked: list[dict], calibration: dict | None, calibration_problem: st
     if calibration is None:
         reasons.append(calibration_problem)
         return out
-    out["calibration"] = {k: calibration[k] for k in
-                          ("target_coverage", "margin_cutoff", "n_fetuses", "studies", "max_genes", "limitations")}
-    selected = [c["gene"] for c in ranked if scores[0] - c["v2_ranking_score"] <= calibration["margin_cutoff"]]
+    group = "both_parents" if both_parents else "not_both_parents"
+    cutoff = calibration["margin_cutoff"][group]
+    out["calibration"] = {**{k: calibration[k] for k in ("target_coverage", "studies", "max_genes", "limitations")},
+                          "group": group, "margin_cutoff": cutoff, "n_fetuses": calibration["n_fetuses"][group]}
+    selected = [c["gene"] for c in ranked if round(scores[0] - c["final_score"], 4) <= cutoff]
     out["calibrated_set_size"] = len(selected)
     if len(selected) > calibration["max_genes"]:
         reasons.append(f"The calibrated set holds {len(selected)} genes, above the review limit of "

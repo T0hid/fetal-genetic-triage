@@ -13,6 +13,7 @@ import hashlib
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -54,6 +55,25 @@ that adds information not in the finding. If none fits, answer 0.
 Return JSON: {{"choices": [one number per finding, in order]}}"""
 
 
+def _schema(name: str, properties: dict) -> dict:
+    """JSON schema in the form OpenAI-compatible servers take. Strict mode needs every field listed as required."""
+    return {"type": "json_schema", "json_schema": {"name": name, "strict": True, "schema": _closed(properties)}}
+
+
+def _closed(properties: dict) -> dict:
+    return {"type": "object", "properties": properties, "required": list(properties), "additionalProperties": False}
+
+
+_WEEKS = {"type": ["number", "null"]}
+FINDINGS_SCHEMA = _schema("fetal_findings", {
+    "gestational_age_weeks": _WEEKS,
+    "findings": {"type": "array", "items": _closed({
+        "text": {"type": "string"}, "evidence": {"type": "string"},
+        "status": {"type": "string", "enum": ["present", "absent", "uncertain"]},
+        "gestational_age_weeks": _WEEKS})}})
+CHOICES_SCHEMA = _schema("term_choices", {"choices": {"type": "array", "items": {"type": "integer"}}})
+
+
 class LLMError(RuntimeError):
     pass
 
@@ -64,39 +84,61 @@ class LLMClient:
     The API key is never passed on the command line or stored: it is read from the
     environment variable named by `api_key_env` (default FGT_LLM_API_KEY). A local
     server needs no key. Token usage is counted in `self.usage` so runs can report spend.
+
+    Answers are asked for as JSON that follows a schema. Models that think before answering spend tokens on
+    it, so `max_tokens` leaves room and an answer that was cut off is an error, never a shorter finding list.
+    A server that refuses an optional setting (schema, temperature, reasoning) is asked once more without
+    them. The privacy settings are never dropped.
     """
 
     def __init__(self, base_url: str = "http://localhost:11434/v1", model: str = "medgemma-27b-text",
                  api_key_env: str = "FGT_LLM_API_KEY", timeout: float = 300.0, temperature: float = 0.0,
-                 max_tokens: int = 3000, cache_dir: str | Path | None = None, extra_body: dict | None = None):
+                 max_tokens: int = 12000, cache_dir: str | Path | None = None, extra_body: dict | None = None,
+                 reasoning_effort: str | None = "low"):
         self.base_url = base_url.rstrip("/")
         self.model, self.timeout, self.temperature, self.max_tokens = model, timeout, temperature, max_tokens
         self.cache_dir = Path(cache_dir) if cache_dir else None  # replay identical calls (prompts and answers only)
         self.extra_body = extra_body or {}
+        self.reasoning_effort = reasoning_effort
         self._key = os.environ.get(api_key_env, "local")
         self.usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "cost": 0.0}
 
-    def chat_json(self, system: str, user: str) -> dict:
+    def _post(self, body: dict) -> dict:
+        req = urllib.request.Request(
+            self.base_url + "/chat/completions", data=json.dumps(body).encode(),
+            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"})
+        with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            return json.load(r)
+
+    def chat_json(self, system: str, user: str, schema: dict | None = None) -> dict:
         cache = None
         if self.cache_dir:
-            key = hashlib.sha256(json.dumps([self.model, self.extra_body, system, user]).encode()).hexdigest()[:24]
+            key = hashlib.sha256(json.dumps([self.model, self.extra_body, self.reasoning_effort, schema, system,
+                                             user]).encode()).hexdigest()[:24]
             cache = self.cache_dir / f"{key}.json"
             if cache.exists():
                 return _parse_json(json.loads(cache.read_text())["content"])
-        body = {"model": self.model, "temperature": self.temperature, "max_tokens": self.max_tokens,
+        body = {"model": self.model, "max_tokens": self.max_tokens,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 **self.extra_body}
+        optional: dict = {"temperature": self.temperature}
+        if schema:
+            optional["response_format"] = schema
         if "openrouter.ai" in self.base_url:
             body["usage"] = {"include": True}  # OpenRouter returns cost per call
             # only providers that neither keep nor train on the text; no such provider = the call fails
             body.setdefault("provider", {"data_collection": "deny", "zdr": True})
-        req = urllib.request.Request(
-            self.base_url + "/chat/completions", data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"})
+            if self.reasoning_effort:
+                optional["reasoning"] = {"effort": self.reasoning_effort}
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
-                resp = json.load(r)
-            content = resp["choices"][0]["message"]["content"] or ""
+            try:
+                resp = self._post({**optional, **body})
+            except urllib.error.HTTPError as e:
+                if e.code not in (400, 422):
+                    raise
+                resp = self._post(body)
+            choice = resp["choices"][0]
+            content = choice["message"]["content"] or ""
         except Exception as e:  # network, HTTP or schema errors; the key is never included
             raise LLMError(f"LLM call failed: {type(e).__name__}: {str(e)[:200]}") from e
         u = resp.get("usage") or {}
@@ -104,6 +146,8 @@ class LLMClient:
         self.usage["prompt_tokens"] += u.get("prompt_tokens", 0) or 0
         self.usage["completion_tokens"] += u.get("completion_tokens", 0) or 0
         self.usage["cost"] += float(u.get("cost", 0) or 0)
+        if choice.get("finish_reason") == "length":
+            raise LLMError(f"The answer was cut off at {self.max_tokens} tokens")
         out = _parse_json(content)
         if cache:
             cache.parent.mkdir(parents=True, exist_ok=True)
@@ -158,7 +202,7 @@ class LLMExtractor:
         s1 = None
         for attempt in range(2):  # one retry: hosted models occasionally return broken JSON
             try:
-                s1 = self.client.chat_json(STEP1_SYSTEM, STEP1_USER.format(report=text) + (" " * attempt))
+                s1 = self.client.chat_json(STEP1_SYSTEM, STEP1_USER.format(report=text) + (" " * attempt), FINDINGS_SCHEMA)
                 break
             except (LLMError, json.JSONDecodeError) as e:
                 err = e
@@ -197,9 +241,14 @@ class LLMExtractor:
                                     for i, (h, sf) in enumerate(cands, 1))
                 blocks.append(f"Finding {j}: \"{ftext}\" (report wording: \"{evidence}\")\n{listing}")
             try:
-                choices = self.client.chat_json(STEP2_SYSTEM, STEP2_USER.format(blocks="\n\n".join(blocks))).get("choices", [])
+                choices = self.client.chat_json(STEP2_SYSTEM, STEP2_USER.format(blocks="\n\n".join(blocks)),
+                                                CHOICES_SCHEMA).get("choices", [])
             except (LLMError, json.JSONDecodeError) as e:
                 ex.warnings.append(f"Term choice failed: {e}")
+                continue
+            if len(choices) != len(chunk):  # answers can no longer be matched to findings
+                ex.warnings.append(f"Term choice gave {len(choices)} answers for {len(chunk)} findings; not coded: "
+                                   + "; ".join(repr(x[1]) for x in chunk))
                 continue
             for (item, ftext, evidence, status, cands), choice in zip(chunk, choices):
                 try:

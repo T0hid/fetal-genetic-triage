@@ -1,0 +1,143 @@
+{
+  "schema_version": "variant_evidence_v1",
+  "generated_date": "2026-12-26",
+  "ratios": {
+    "new": {
+      "stops": 69.639,
+      "changes": 12.031
+    },
+    "two_copies": {
+      "stops": 2.783,
+      "changes": 0.179
+    },
+    "x_from_mother": {
+      "stops": 7.834,
+      "changes": 0.979
+    },
+    "one_inherited": {
+      "stops": 0.79,
+      "changes": 0.101
+    },
+    "two_unproven": {
+      "stops": 1.731,
+      "changes": 0.098
+    },
+    "one_unresolved": {
+      "stops": 2.75,
+      "changes": 0.889
+    }
+  },
+  "causal": {
+    "studies": [
+      "Fu 2022",
+      "Jiang 2026",
+      "Sparks 2020",
+      "Qin 2023",
+      "Lord 2019 (PAGE)",
+      "Vora 2017"
+    ],
+    "fetuses": 306,
+    "left_out_without_codes": 77,
+    "counts": {
+      "new/changes": 128,
+      "new/stops": 63,
+      "one_inherited/changes": 20,
+      "one_inherited/stops": 22,
+      "two_copies/changes": 6,
+      "two_copies/stops": 51,
+      "x_from_mother/changes": 5,
+      "x_from_mother/stops": 11
+    }
+  },
+  "other_candidates": {
+    "ashkenazi": {
+      "trio": {
+        "new/changes": 9,
+        "one_inherited/changes": 114,
+        "one_inherited/stops": 15,
+        "one_unresolved/changes": 2,
+        "one_unresolved/stops": 2,
+        "two_copies/changes": 9,
+        "two_copies/stops": 12,
+        "two_unproven/changes": 3,
+        "two_unproven/stops": 2,
+        "x_from_mother/changes": 5,
+        "x_from_mother/stops": 2
+      },
+      "fetus_only": {
+        "one_unresolved/changes": 56,
+        "one_unresolved/stops": 16,
+        "two_unproven/changes": 16,
+        "two_unproven/stops": 15
+      }
+    },
+    "chinese": {
+      "trio": {
+        "new/stops": 1,
+        "one_inherited/changes": 331,
+        "one_inherited/stops": 43,
+        "one_unresolved/changes": 7,
+        "two_copies/changes": 91,
+        "two_copies/stops": 19,
+        "two_unproven/changes": 31,
+        "two_unproven/stops": 4,
+        "x_from_mother/changes": 14,
+        "x_from_mother/stops": 2
+      },
+      "fetus_only": {
+        "one_unresolved/changes": 278,
+        "one_unresolved/stops": 37,
+        "two_copies/changes": 14,
+        "two_copies/stops": 2,
+        "two_unproven/changes": 102,
+        "two_unproven/stops": 21
+      }
+    },
+    "ceu": {
+      "trio": {
+        "new/changes": 17,
+        "new/stops": 1,
+        "one_inherited/changes": 106,
+        "one_inherited/stops": 14,
+        "one_unresolved/changes": 1,
+        "one_unresolved/stops": 1,
+        "two_copies/changes": 14,
+        "two_copies/stops": 14,
+        "two_unproven/changes": 4,
+        "two_unproven/stops": 1
+      },
+      "fetus_only": {
+        "one_unresolved/changes": 33,
+        "one_unresolved/stops": 13,
+        "two_unproven/changes": 21,
+        "two_unproven/stops": 15
+      }
+    },
+    "yoruba": {
+      "trio": {
+        "new/changes": 8,
+        "one_inherited/changes": 126,
+        "one_inherited/stops": 22,
+        "one_unresolved/changes": 1,
+        "one_unresolved/stops": 1,
+        "two_copies/changes": 13,
+        "two_copies/stops": 15,
+        "two_unproven/changes": 4,
+        "two_unproven/stops": 1
+      },
+      "fetus_only": {
+        "one_unresolved/changes": 30,
+        "one_unresolved/stops": 14,
+        "two_unproven/changes": 24,
+        "two_unproven/stops": 17
+      }
+    }
+  },
+  "added_to_every_count": 1,
+  "share_of_log_ratio": 0.75,
+  "limitations": [
+    "Causal patterns are read from ACMG codes in the papers, not from genotypes.",
+    "The rate for other genes comes from the few healthy families named here, and none is a fetus. Their DNA came from cell lines, which carry more new variants than blood or amniotic fluid.",
+    "Authors used the same patterns to call a variant causal, so the ratios are optimistic."
+  ]
+}

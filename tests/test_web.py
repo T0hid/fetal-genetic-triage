@@ -54,7 +54,7 @@ def test_triage_round_trip(client):
     assert all("group" in f for f in d["findings"])
     assert 0 <= d["likelihood"]["low"] <= d["likelihood"]["probability"] <= d["likelihood"]["high"] <= 1
     assert d["phenopacket"]["id"] == "t1"
-    assert d["referral_packet"]["virtual_panel"]["n_genes"] > 0
+    assert d["gene_list"]["given"] and d["referral_packet"]["gene_list"]["n_genes"] == d["gene_list"]["n_genes"] > 0
     assert r.headers["cache-control"] == "no-store"
 
 

@@ -1,0 +1,280 @@
+{
+  "generated_date": "2026-12-26",
+  "families": [
+    "ashkenazi",
+    "chinese",
+    "ceu",
+    "yoruba"
+  ],
+  "draws_per_fetus": 5,
+  "clinvar_release": "2026-12-21",
+  "later_cohorts": {
+    "graham2026": 39,
+    "smogavec2022": 31,
+    "aogs2026": 36
+  },
+  "cutoffs_from": {
+    "Drexler 2023": 20,
+    "Quinlan-Jones 2019": 8,
+    "de Koning 2026": 34,
+    "Tran Mau-Them 2023": 42
+  },
+  "share_of_log_ratio": 0.75,
+  "target_coverage": 0.95,
+  "both_parents": {
+    "mean_over_families": {
+      "scan_findings_only": {
+        "kept_by_filters": 0.976,
+        "top1": 0.396,
+        "top3": 0.6424,
+        "top5": 0.7209,
+        "top10": 0.8351
+      },
+      "with_variant_pattern": {
+        "kept_by_filters": 0.976,
+        "top1": 0.5,
+        "top3": 0.7902,
+        "top5": 0.848,
+        "top10": 0.8835,
+        "shortlist_given": 0.5371,
+        "listed_or_deferred": 0.9552,
+        "causal_gene_on_shortlist": 0.9313,
+        "median_shortlist_size": 3.75
+      }
+    },
+    "by_family": {
+      "ashkenazi": {
+        "left_out_no_usable_variant_or_sex": 5,
+        "cutoff": 3.6738,
+        "median_candidate_genes": 159,
+        "scan_findings_only": {
+          "fetuses": 101,
+          "kept_by_filters": 0.9762,
+          "top1": 0.505,
+          "top3": 0.6911,
+          "top5": 0.7406,
+          "top10": 0.8772
+        },
+        "with_variant_pattern": {
+          "fetuses": 101,
+          "kept_by_filters": 0.9762,
+          "top1": 0.5089,
+          "top3": 0.8594,
+          "top5": 0.8812,
+          "top10": 0.8851,
+          "shortlist_given": 0.4495,
+          "listed_or_deferred": 0.9604,
+          "causal_gene_on_shortlist": 0.9231,
+          "median_shortlist_size": 3
+        }
+      },
+      "chinese": {
+        "left_out_no_usable_variant_or_sex": 5,
+        "cutoff": 3.1405,
+        "median_candidate_genes": 409,
+        "scan_findings_only": {
+          "fetuses": 101,
+          "kept_by_filters": 0.9762,
+          "top1": 0.3881,
+          "top3": 0.6158,
+          "top5": 0.7208,
+          "top10": 0.7782
+        },
+        "with_variant_pattern": {
+          "fetuses": 101,
+          "kept_by_filters": 0.9762,
+          "top1": 0.3901,
+          "top3": 0.8416,
+          "top5": 0.8851,
+          "top10": 0.8871,
+          "shortlist_given": 0.8337,
+          "listed_or_deferred": 0.9069,
+          "causal_gene_on_shortlist": 0.8907,
+          "median_shortlist_size": 4
+        }
+      },
+      "ceu": {
+        "left_out_no_usable_variant_or_sex": 7,
+        "cutoff": 3.6878,
+        "median_candidate_genes": 147.0,
+        "scan_findings_only": {
+          "fetuses": 99,
+          "kept_by_filters": 0.9758,
+          "top1": 0.3455,
+          "top3": 0.6162,
+          "top5": 0.7051,
+          "top10": 0.8343
+        },
+        "with_variant_pattern": {
+          "fetuses": 99,
+          "kept_by_filters": 0.9758,
+          "top1": 0.3414,
+          "top3": 0.6215,
+          "top5": 0.7448,
+          "top10": 0.8465,
+          "shortlist_given": 0.4835,
+          "listed_or_deferred": 0.9535,
+          "causal_gene_on_shortlist": 0.9115,
+          "median_shortlist_size": 6
+        }
+      },
+      "yoruba": {
+        "left_out_no_usable_variant_or_sex": 7,
+        "cutoff": 3.6546,
+        "median_candidate_genes": 167.0,
+        "scan_findings_only": {
+          "fetuses": 99,
+          "kept_by_filters": 0.9758,
+          "top1": 0.3455,
+          "top3": 0.6465,
+          "top5": 0.7172,
+          "top10": 0.8505
+        },
+        "with_variant_pattern": {
+          "fetuses": 99,
+          "kept_by_filters": 0.9758,
+          "top1": 0.7596,
+          "top3": 0.8384,
+          "top5": 0.8808,
+          "top10": 0.9152,
+          "shortlist_given": 0.3818,
+          "listed_or_deferred": 1,
+          "causal_gene_on_shortlist": 1,
+          "median_shortlist_size": 2.0
+        }
+      }
+    },
+    "lost_at": {
+      "impact_excluded": 28,
+      "inheritance_excluded": 20
+    }
+  },
+  "not_both_parents": {
+    "mean_over_families": {
+      "scan_findings_only": {
+        "kept_by_filters": 0.968,
+        "top1": 0.4921,
+        "top3": 0.7323,
+        "top5": 0.8089,
+        "top10": 0.8904
+      },
+      "with_variant_pattern": {
+        "kept_by_filters": 0.968,
+        "top1": 0.6016,
+        "top3": 0.7741,
+        "top5": 0.8421,
+        "top10": 0.9176,
+        "shortlist_given": 0.5806,
+        "listed_or_deferred": 0.9625,
+        "causal_gene_on_shortlist": 0.9499,
+        "median_shortlist_size": 3.5
+      }
+    },
+    "by_family": {
+      "ashkenazi": {
+        "left_out_no_usable_variant_or_sex": 5,
+        "cutoff": 2.9129,
+        "median_candidate_genes": 86,
+        "scan_findings_only": {
+          "fetuses": 101,
+          "kept_by_filters": 0.9683,
+          "top1": 0.495,
+          "top3": 0.7287,
+          "top5": 0.7921,
+          "top10": 0.8891
+        },
+        "with_variant_pattern": {
+          "fetuses": 101,
+          "kept_by_filters": 0.9683,
+          "top1": 0.6931,
+          "top3": 0.802,
+          "top5": 0.8475,
+          "top10": 0.9228,
+          "shortlist_given": 0.5327,
+          "listed_or_deferred": 0.998,
+          "causal_gene_on_shortlist": 0.9966,
+          "median_shortlist_size": 3
+        }
+      },
+      "chinese": {
+        "left_out_no_usable_variant_or_sex": 5,
+        "cutoff": 3.2609,
+        "median_candidate_genes": 335,
+        "scan_findings_only": {
+          "fetuses": 101,
+          "kept_by_filters": 0.9683,
+          "top1": 0.4554,
+          "top3": 0.6832,
+          "top5": 0.7505,
+          "top10": 0.8178
+        },
+        "with_variant_pattern": {
+          "fetuses": 101,
+          "kept_by_filters": 0.9683,
+          "top1": 0.495,
+          "top3": 0.7188,
+          "top5": 0.7683,
+          "top10": 0.8495,
+          "shortlist_given": 0.3822,
+          "listed_or_deferred": 0.9881,
+          "causal_gene_on_shortlist": 0.9707,
+          "median_shortlist_size": 4
+        }
+      },
+      "ceu": {
+        "left_out_no_usable_variant_or_sex": 7,
+        "cutoff": 2.6316,
+        "median_candidate_genes": 61.0,
+        "scan_findings_only": {
+          "fetuses": 99,
+          "kept_by_filters": 0.9677,
+          "top1": 0.4525,
+          "top3": 0.7051,
+          "top5": 0.8162,
+          "top10": 0.9172
+        },
+        "with_variant_pattern": {
+          "fetuses": 99,
+          "kept_by_filters": 0.9677,
+          "top1": 0.5293,
+          "top3": 0.7333,
+          "top5": 0.8323,
+          "top10": 0.9407,
+          "shortlist_given": 0.8148,
+          "listed_or_deferred": 0.866,
+          "causal_gene_on_shortlist": 0.8353,
+          "median_shortlist_size": 4
+        }
+      },
+      "yoruba": {
+        "left_out_no_usable_variant_or_sex": 7,
+        "cutoff": 2.8455,
+        "median_candidate_genes": 63.0,
+        "scan_findings_only": {
+          "fetuses": 99,
+          "kept_by_filters": 0.9677,
+          "top1": 0.5657,
+          "top3": 0.8121,
+          "top5": 0.8768,
+          "top10": 0.9374
+        },
+        "with_variant_pattern": {
+          "fetuses": 99,
+          "kept_by_filters": 0.9677,
+          "top1": 0.6889,
+          "top3": 0.8424,
+          "top5": 0.9205,
+          "top10": 0.9576,
+          "shortlist_given": 0.5926,
+          "listed_or_deferred": 0.998,
+          "causal_gene_on_shortlist": 0.9968,
+          "median_shortlist_size": 3.0
+        }
+      }
+    },
+    "lost_at": {
+      "inheritance_excluded": 36,
+      "impact_excluded": 28
+    }
+  }
+}

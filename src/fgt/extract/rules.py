@@ -125,6 +125,9 @@ class RuleExtractor:
                 out.append(Finding(L("Mild fetal ventriculomegaly"), "", "present", m.group(0), ga, "measurement"))
             elif v >= 15:
                 out.append(Finding(L("Ventriculomegaly"), "", "present", m.group(0), ga, "measurement"))
+        m = re.search(r"\bmild\s+(?:(?:isolated|unilateral|bilateral|left|right|sided|borderline|fetal|symmetrical|asymmetrical)[\s-]+)+ventriculomegaly", c)
+        if m:  # words between "mild" and the finding, which the dictionary cannot bridge
+            out.append(Finding(L("Mild fetal ventriculomegaly"), "", self._status(clause, m.start(), m.end()), m.group(0), ga, "rules"))
         m = re.search(r"(?:nuchal translucency|\bnt\b)[^0-9]{0,25}(\d(?:\.\d)?)\s*mm", c)
         if m and float(m.group(1)) >= 3.5:
             out.append(Finding(L("Increased nuchal translucency"), "", "present", m.group(0), ga, "measurement"))

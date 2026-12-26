@@ -31,7 +31,7 @@
 <section class="intro intro--narrow" aria-labelledby="intro-title">
   <div class="wrap">
     <h1 id="intro-title" class="display">VCF to gene shortlist</h1>
-    <p class="intro__lead">Upload the fetus's VCF, add the scan findings, and get a short list of genes to review. If the evidence is too weak, the tool says so instead.</p>
+    <p class="intro__lead">Upload the fetus's VCF and the case file from the scan report page, and get a short list of genes to review. If the evidence is too weak, the tool says so instead.</p>
   </div>
 </section>
 
@@ -74,24 +74,33 @@
 
     <section class="panel stepbox" aria-labelledby="s2">
       <h2 id="s2" class="stepbox__h"><span class="idx">2</span>Add the scan findings</h2>
-      <label class="field"><span class="label">Paste the scan report</span>
-        <textarea id="scan-report" rows="5" maxlength="20000" spellcheck="false"></textarea></label>
-      <div class="field">
-        <label class="label" for="hpo-q">Or search for a finding</label>
-        <input type="text" id="hpo-q" autocomplete="off" placeholder="e.g. diaphragmatic hernia">
-        <div class="hits" id="hpo-hits"></div>
-        <div class="picked" id="hpo-picked" aria-label="Findings added"></div>
+      <div class="pick">
+        <label class="pick__file"><span class="label">Case file from the scan report page</span>
+          <input type="file" id="case-file" accept=".json,application/json"></label>
+        <p class="field__meta" id="note-case">Use this if there is one: the findings are already confirmed, and the gene list from before testing is checked against the result.</p>
       </div>
-      <div class="stepbox__grid">
-        <label class="field"><span class="label">Scan type</span>
-          <select id="exam-type"><option value="ultrasound">Ultrasound</option><option value="fetal_echocardiography">Fetal heart scan</option><option value="fetal_mri">Fetal MRI</option></select></label>
-        <label class="field"><span class="label">Weeks of pregnancy <span class="opt">optional</span></span>
-          <input type="number" id="ga" min="4" max="44" step="0.1" inputmode="decimal"></label>
-        <label class="field"><span class="label">Fetal sex <span class="opt">optional</span></span>
-          <select id="sex"><option value="">Not known</option><option value="female">Female</option><option value="male">Male</option></select></label>
-        <label class="field"><span class="label">Scan done before the genetic result?</span>
-          <select id="before"><option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option></select></label>
-      </div>
+      <label class="field"><span class="label">Fetal sex <span class="opt">optional</span></span>
+        <select id="sex"><option value="">Not known</option><option value="female">Female</option><option value="male">Male</option></select></label>
+      <details class="fund" id="typed">
+        <summary>No case file? <span class="opt">Enter the findings here</span></summary>
+        <label class="field"><span class="label">Paste the scan report</span>
+          <textarea id="scan-report" rows="5" maxlength="20000" spellcheck="false"></textarea></label>
+        <p class="field__meta">Read by rules only, which miss findings, and not checked by anyone. A case file is safer.</p>
+        <div class="field">
+          <label class="label" for="hpo-q">Or search for a finding</label>
+          <input type="text" id="hpo-q" autocomplete="off" placeholder="e.g. diaphragmatic hernia">
+          <div class="hits" id="hpo-hits"></div>
+          <div class="picked" id="hpo-picked" aria-label="Findings added"></div>
+        </div>
+        <div class="stepbox__grid">
+          <label class="field"><span class="label">Scan type</span>
+            <select id="exam-type"><option value="ultrasound">Ultrasound</option><option value="fetal_echocardiography">Fetal heart scan</option><option value="fetal_mri">Fetal MRI</option></select></label>
+          <label class="field"><span class="label">Weeks of pregnancy <span class="opt">optional</span></span>
+            <input type="number" id="ga" min="4" max="44" step="0.1" inputmode="decimal"></label>
+          <label class="field"><span class="label">Scan done before the genetic result?</span>
+            <select id="before"><option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+        </div>
+      </details>
     </section>
 
     <section class="panel stepbox" aria-labelledby="s3">

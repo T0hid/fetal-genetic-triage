@@ -5,8 +5,10 @@
   "description": "Links the calls and the prenatal examinations of one pregnancy. Paths are absolute or relative to the manifest. Unknown fields are rejected, and there is no field for the diagnosis.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["schema_version", "case_id", "purpose", "genome_build", "same_fetus", "relationships", "members", "examinations"],
+  "required": ["schema_version", "case_id", "purpose", "genome_build", "same_fetus", "relationships", "members"],
+  "oneOf": [{ "required": ["case_file"] }, { "required": ["examinations"] }],
   "properties": {
+    "case_file": { "type": "string", "description": "Case file locked before testing (fetal_case_file_v1). It holds the confirmed findings and the gene list, so no examinations are given. Its case_id must equal the case_id here" },
     "schema_version": { "const": "fetal_case_manifest_v1" },
     "case_id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
     "purpose": { "enum": ["review", "benchmark"], "description": "benchmark withholds ClinVar releases later than information_cutoff and examinations of unknown timing" },
