@@ -12,8 +12,10 @@ FGT_ALLOW_REMOTE_LLM must be "1" to use an LLM URL that is not on this machine o
 FGT_REMOTE_DAILY_LIMIT  most reports a day sent to a remote LLM by each server process, default 100.
 FGT_MAX_REPORT_CHARS default 20000.
 FGT_PHENOTYPE_SHIFT  "off" shows the published group yield alone, without the phenotype score.
-FGT_CASE_DIR         folder with VCF case manifests (*.json). Unset, the VCF case workflow is off in the web app.
-                     Anyone who can reach the server can run and read these cases, so keep it on this machine.
+FGT_VCF_UPLOAD       "1" turns on VCF analysis in the web app. It also needs the FGT_VEP_* and reference settings.
+FGT_VCF_ACCESS_CODE  code a visitor must enter before uploading. Empty lets anyone who can open the page upload.
+FGT_VCF_MAX_MB       largest VCF upload in MB, default 95.
+FGT_VCF_WORK_DIR     private folder for uploads and results while they exist, default a folder in the system temp folder.
 FGT_DATA             data folder (HPO and Orphanet files), default <repo>/data.
 """
 from __future__ import annotations
@@ -48,7 +50,10 @@ class Settings:
     phenotype_shift: bool = True
     remote_daily_limit: int = 100
     prewarm_multimodal: bool = True
-    case_dir: str = ""
+    vcf_upload: bool = False
+    vcf_access_code: str = field(default="", repr=False)
+    vcf_max_mb: int = 95
+    vcf_work_dir: str = ""
 
     @property
     def llm_host(self) -> str:
@@ -99,5 +104,8 @@ class Settings:
             remote_daily_limit=int(env("FGT_REMOTE_DAILY_LIMIT", "100")),
             phenotype_shift=env("FGT_PHENOTYPE_SHIFT", "on").strip().lower() != "off",
             prewarm_multimodal=env("FGT_PREWARM_MULTIMODAL", "1").strip() != "0",
-            case_dir=env("FGT_CASE_DIR", "").strip(),
+            vcf_upload=env("FGT_VCF_UPLOAD", "").strip() == "1",
+            vcf_access_code=env("FGT_VCF_ACCESS_CODE", "").strip(),
+            vcf_max_mb=int(env("FGT_VCF_MAX_MB", "95")),
+            vcf_work_dir=env("FGT_VCF_WORK_DIR", "").strip(),
         )

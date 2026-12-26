@@ -2,6 +2,24 @@
 
 Not validated on patient data and not registered as a medical device. These notes cover running it for demos and pilot evaluation, not clinical service.
 
+## Update the live site
+
+1. Get the new version: `cd` to the project folder, then `git pull origin main`.
+2. Restart: `sudo systemctl restart fetal_triage`.
+3. Reload the page in the browser.
+
+## Turn on VCF analysis
+
+Do this once. It needs a 64-bit Linux server, the web app running as a systemd service, and 40 GB of free disk.
+
+1. Update the project folder (step 1 above).
+2. Run `bash scripts/setup_vcf.sh` as your normal user. It installs VEP, downloads the GRCh37 reference data, tests them, and restarts the service. If the connection drops, run it again.
+3. Open the site and choose VCF analysis.
+
+To require a code before uploads, put it in front of the command: `FGT_VCF_ACCESS_CODE=your-code bash scripts/setup_vcf.sh`. Without one, anyone who can open the site can upload.
+
+To turn it off, delete `/etc/systemd/system/fetal_triage.service.d/vcf.conf`, then run `sudo systemctl daemon-reload` and `sudo systemctl restart fetal_triage`.
+
 ## 1. What runs
 
 One container (or one Python process) serves both the API and the UI on port 8000:
@@ -58,13 +76,16 @@ sudo systemctl restart fetal_triage
 | `FGT_REMOTE_DAILY_LIMIT` | `100` | Most reports a day sent to a remote LLM, per server process (two workers = twice this). After that, reports are read with rules. |
 | `FGT_PHENOTYPE_SHIFT` | `on` | `off` shows the published group yield alone, without the phenotype score. |
 | `FGT_MAX_REPORT_CHARS` | `20000` | Request size limit. |
-| `FGT_CASE_DIR` | unset | Folder with VCF case manifests (`*.json`). Unset, the VCF case workflow is off in the web app. There is no login, so anyone who can reach the server can run and read these cases. |
-| `FGT_GENOME_BUILD`, `FGT_REFERENCE_FASTA` | unset | `GRCh37` or `GRCh38`, and the matching FASTA with its `.fai` index. Needed for VCF cases. |
+| `FGT_VCF_UPLOAD` | unset | `1` turns on VCF analysis on the website. It also needs the reference and VEP settings below. |
+| `FGT_VCF_ACCESS_CODE` | unset | Code a visitor must enter before uploading. Empty lets anyone who can open the site upload. |
+| `FGT_VCF_MAX_MB` | `95` | Largest VCF upload. Cloudflare may refuse larger requests on some plans, so check yours before raising it. |
+| `FGT_VCF_WORK_DIR` | system temp folder | Private folder for uploads and results while they exist. |
+| `FGT_GENOME_BUILD`, `FGT_REFERENCE_FASTA` | unset | `GRCh37` or `GRCh38`, and the matching FASTA with its `.fai` index. Needed for VCF analysis. |
 | `FGT_VEP_COMMAND`, `FGT_VEP_CACHE`, `FGT_VEP_CACHE_VERSION`, `FGT_VEP_FORKS` | `vep`, unset, unset, `1` | Local Ensembl VEP and its offline cache. The Docker image does not include VEP. |
 | `FGT_CLINVAR_VCF` | unset | Optional indexed ClinVar VCF for the same build. |
 | `FGT_HOST`, `FGT_PORT` | `127.0.0.1`, `8000` | `0.0.0.0` inside the container. |
 
-The header of the UI always shows the mode: "Rules only", "local model", or "Rules on this server · AI reading optional" when a remote endpoint is allowed. In that last mode a report is sent only when the user ticks AI reading for it. The API behaves the same way: without `"allow_remote": true` the text stays on the server.
+The page footer always shows the reading mode: "Reports are read on this server only", the local model name, or "Rules on this server, AI reading optional" when a remote endpoint is allowed. In that last mode a report is sent only when the user ticks AI reading for it. The API behaves the same way: without `"allow_remote": true` the text stays on the server.
 
 ## 4. Adding a local LLM
 
@@ -108,13 +129,14 @@ To turn it off, delete `ai.conf`, then run the last line again. Set a spending l
 Only with synthetic or published reports. Before putting it on a network:
 
 - Put it behind a reverse proxy with HTTPS and sign-in (for example a university SSO proxy). The app has no user accounts of its own.
-- Leave the "Not for clinical use" banner in place; it is part of the page, not a setting.
+- Leave the "Research use only" line in place; it is part of the page, not a setting.
 - Any public deployment is a decision for the project lead and USyd, not a default.
 
 ## 7. Privacy and security model
 
 - Report text, uploaded files and patient details (name, date of birth, scan date, clinician) are held in memory for the length of one request. It is not written to disk, not logged (uvicorn access log is off), and API responses are sent with `Cache-Control: no-store`.
 - The page and its scripts and styles are sent with `Cache-Control: no-cache`, and `index.html` links them with `?v=<content hash>`, so a new deploy shows at once without a hard reload (also through Cloudflare, which keys its cache on the query string).
+- VCF analysis is the exception, because annotation needs files. Uploads and the pasted report go into a folder only the service user can read, and are deleted when the run ends. The result is deleted after 2 hours or when the user deletes it. Each analysis is reachable only through its random id. Uploads that are never run are deleted after 2 hours.
 - Exports (phenopacket, TSV, JSON) are generated in the browser and saved by the user.
 - The page sets a strict Content Security Policy (`default-src 'self'`), so it cannot load or send anything to other sites. The only outbound call the server makes is to the configured LLM endpoint.
 - Patient details go only into the on-screen report and the PDF. They are not in the JSON, TSV or Phenopacket exports (the Phenopacket uses the case reference as its id).

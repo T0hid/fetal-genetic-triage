@@ -2,7 +2,8 @@
 
 RESEARCH USE ONLY — NOT CLINICALLY VALIDATED FOR PATIENT CARE OR AUTOMATIC VUS UPGRADES.
 
-Privacy: report text is processed in memory and never written to disk or logs.
+Privacy: report text is processed in memory and never written to disk or logs, except on the VCF page,
+where the files and report sit in a private folder until the run ends (see vcf_jobs.py).
 The only outbound call is to the configured LLM endpoint, if any (see config.py). When that
 endpoint is on another company's server, a report is sent only if the request says allow_remote.
 """
@@ -10,12 +11,15 @@ from __future__ import annotations
 
 import datetime as dt
 import hashlib
+import json
+import logging
 import os
 import re
+import secrets
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
@@ -24,7 +28,8 @@ from pydantic import BaseModel, Field
 
 from .config import Settings
 from .textin import ExtractError, extract_text
-from ..case.manifest import CaseInputError
+from .vcf_jobs import KEEP_SECONDS, JobStore
+from ..case.manifest import SCHEMA_VERSION as MANIFEST_SCHEMA, CaseInputError
 from ..export import to_hpo_tsv, to_phenopacket
 from ..extract import Extraction, Finding
 from ..extract.llm import LLMClient
@@ -39,6 +44,8 @@ from ..jurisdictions import SUPPORTED_JURISDICTIONS
 from ..multimodal import MultiModalFetalEngine
 from ..pipeline import DISCLAIMER, Triage, attribution
 from ..review import EXAMPLES as REVIEW_PAIRS, compare_documents
+
+log = logging.getLogger(__name__)
 
 STATIC = Path(__file__).resolve().parent / "static"
 EXAMPLES = Path(os.environ.get("FGT_EXAMPLES", Path(__file__).resolve().parents[3] / "examples"))
@@ -171,6 +178,28 @@ class InteropImportIn(BaseModel):
     include_tsv_export: bool = False
 
 
+class VcfMemberIn(BaseModel):
+    file: Literal["fetus", "mother", "father"]
+    sample: str = Field(min_length=1, max_length=200)
+    affected: bool | None = None
+
+
+class VcfRunIn(BaseModel):
+    """Answers from the VCF page. Unknown facts stay null."""
+    case_id: str = Field(default="case-1", max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    fetus: VcfMemberIn
+    mother: VcfMemberIn | None = None
+    father: VcfMemberIn | None = None
+    fetal_sex: Literal["male", "female"] | None = None
+    report: str = Field(default="", max_length=20000)
+    present: list[str] = Field(default_factory=list, max_length=200)
+    exam_type: Literal["ultrasound", "fetal_echocardiography", "fetal_mri"] = "ultrasound"
+    ga_weeks: float | None = Field(default=None, ge=4, le=44)
+    findings_before_result: bool | None = None
+    same_fetus_confirmed: bool = False
+    relationships_confirmed: bool = False
+
+
 class State:
     settings: Settings
     triage: Triage
@@ -180,8 +209,7 @@ class State:
     startup_error: str | None = None
     init_lock = threading.Lock()
     remote_lock = threading.Lock()
-    case_lock = threading.Lock()
-    case_results: dict[str, dict] = {}
+    vcf_jobs: JobStore | None = None
     remote_day: dt.date | None = None
     remote_used = 0
 
@@ -225,10 +253,12 @@ async def lifespan(app: FastAPI):
     S.startup_error = None
     S.fetal_intel = None
     S.multimodal = None
-    S.case_results = {}
+    S.vcf_jobs = None
     try:
         S.settings = Settings.from_env()
         S.triage = _build(S.settings)
+        if S.settings.vcf_upload:
+            S.vcf_jobs = JobStore(S.settings.vcf_work_dir)
         if S.settings.prewarm_multimodal:
             fkb = load_fetal_kb()
             S.fetal_intel = FetalIntelEngine(S.triage.kb, fkb, S.triage.scorer)
@@ -525,48 +555,170 @@ def interop_import(body: InteropImportIn):
     return out
 
 
-def _case_manifests() -> dict[str, Path]:
-    if not S.settings.case_dir:
-        return {}
-    return {p.stem: p for p in sorted(Path(S.settings.case_dir).glob("*.json"))}
+def _vcf_problem() -> str:
+    """Why VCF analysis cannot run here, or an empty string. Details go to the server log only."""
+    if not S.settings.vcf_upload:
+        return "VCF analysis is switched off on this server."
+    try:
+        from ..case.annotate import AnnotationResources
+        AnnotationResources.from_env()
+    except (ImportError, ValueError) as exc:
+        log.warning("VCF analysis is not ready: %s", exc)
+        return "VCF analysis is not set up yet on this server."
+    return ""
 
 
-@app.get("/api/v1/cases")
-def list_cases():
-    """VCF cases available on this server. Off unless FGT_CASE_DIR is set."""
-    return {"enabled": bool(S.settings.case_dir), "cases": list(_case_manifests())}
+def _vcf_job(job_id: str) -> Path:
+    folder = S.vcf_jobs.folder(job_id) if S.vcf_jobs else None
+    if folder is None:
+        raise HTTPException(404, "This analysis does not exist or has expired.")
+    return folder
 
 
-@app.post("/api/v1/cases/{name}/run")
-def run_vcf_case(name: str):
-    """Run one case from VCF and scan findings to a shortlist or a deferral."""
-    from ..case.workflow import run_case
+@app.get("/api/v1/vcf")
+def vcf_status():
+    """Whether VCF analysis is available, and what it accepts."""
+    problem = _vcf_problem()
+    return {"available": not problem, "message": problem, "genome_build": os.environ.get("FGT_GENOME_BUILD", ""),
+            "access_code_required": bool(S.settings.vcf_access_code), "max_mb": S.settings.vcf_max_mb,
+            "result_kept_hours": KEEP_SECONDS // 3600}
 
-    manifest = _case_manifests().get(name)
-    if manifest is None:
-        raise HTTPException(404, "No such case")
+
+@app.post("/api/v1/vcf/jobs", status_code=201)
+def create_vcf_job(request: Request):
+    """Open an analysis. The returned id is needed for every later step."""
+    problem = _vcf_problem()
+    if problem or S.vcf_jobs is None:
+        raise HTTPException(503, problem or "VCF analysis is switched off on this server.")
+    given = request.headers.get("x-access-code", "")
+    if S.settings.vcf_access_code and not secrets.compare_digest(given.encode(), S.settings.vcf_access_code.encode()):
+        raise HTTPException(403, "The access code is not correct.")
+    try:
+        return {"job_id": S.vcf_jobs.create()}
+    except CaseInputError as exc:
+        raise HTTPException(429, str(exc)) from exc
+
+
+@app.put("/api/v1/vcf/jobs/{job_id}/files/{role}")
+async def upload_vcf(job_id: str, role: Literal["fetus", "mother", "father"], request: Request):
+    """Raw VCF bytes in the request body. Returns the sample names found in the header."""
+    from ..case.variants import inspect_file
+
+    folder = _vcf_job(job_id)
+    if S.vcf_jobs.read(job_id)["state"] != "open":
+        raise HTTPException(409, "This analysis has already started.")
+    target = folder / "files" / f"{role}.vcf"
+    limit, size = S.settings.vcf_max_mb * 1024 * 1024, 0
+    try:
+        with open(target, "wb") as fh:
+            async for chunk in request.stream():
+                size += len(chunk)
+                if size > limit:
+                    raise HTTPException(413, f"The file is larger than {S.settings.vcf_max_mb} MB. Compress it with bgzip.")
+                fh.write(chunk)
+        samples, build = inspect_file(target)
+        expected = os.environ.get("FGT_GENOME_BUILD", "")
+        if build and build != expected:
+            raise CaseInputError(f"This file is {build}. This server accepts {expected} files only")
+    except CaseInputError as exc:
+        target.unlink(missing_ok=True)
+        raise HTTPException(422, f"{exc}.") from exc
+    except BaseException:
+        target.unlink(missing_ok=True)
+        raise
+    return {"samples": samples, "genome_build": build}
+
+
+def _vcf_manifest(body: VcfRunIn, folder: Path) -> Path:
+    """Write the case manifest from the answers given on the page. Nothing is filled in on the user's behalf."""
+    basis = "Confirmed on the web page by the person who uploaded the case"
+    members = {}
+    for role, member in (("fetus", body.fetus), ("mother", body.mother), ("father", body.father)):
+        if member is None:
+            continue
+        if not (folder / "files" / f"{member.file}.vcf").is_file():
+            raise HTTPException(422, f"The {role} VCF has not been uploaded.")
+        members[role] = {"vcf": f"files/{member.file}.vcf", "sample": member.sample, "affected": member.affected}
+    exam: dict[str, Any] = {
+        "id": "scan-1", "type": body.exam_type, "source": "Entered on the web page", "ga_weeks": body.ga_weeks,
+        "before_molecular_result": body.findings_before_result,
+        "findings": [{"hpo_id": h, "status": "present"} for h in _resolve_hpo_list(S.triage.kb.ont, body.present)],
+    }
+    if body.report.strip():
+        (folder / "files" / "report.txt").write_text(body.report, encoding="utf-8")
+        exam["report_file"] = "files/report.txt"
+    manifest = {
+        "schema_version": MANIFEST_SCHEMA, "case_id": body.case_id, "purpose": "review",
+        "genome_build": os.environ.get("FGT_GENOME_BUILD", ""),
+        "same_fetus": {"verified": body.same_fetus_confirmed, "basis": basis},
+        "relationships": {"verified": body.relationships_confirmed,
+                          "basis": basis if body.relationships_confirmed else ""},
+        "fetal_sex": body.fetal_sex, "fetal_sex_basis": basis if body.fetal_sex else "",
+        "members": members, "examinations": [exam],
+    }
+    path = folder / "manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    return path
+
+
+@app.post("/api/v1/vcf/jobs/{job_id}/run", status_code=202)
+def run_vcf_job(job_id: str, body: VcfRunIn):
+    """Start the analysis in the background. Poll the job for its state and result."""
+    from ..case.workflow import run_case, write_outputs
+
+    folder = _vcf_job(job_id)
+    if S.vcf_jobs.read(job_id)["state"] != "open":
+        raise HTTPException(409, "This analysis has already started.")
+    if not body.same_fetus_confirmed:
+        raise HTTPException(422, "Confirm that the VCF and the scan findings are from the same fetus.")
+    if not body.report.strip() and not body.present:
+        raise HTTPException(422, "Add the scan report or at least one HPO term.")
+    if len(body.report) > S.settings.max_report_chars:
+        raise HTTPException(413, f"Report is longer than {S.settings.max_report_chars} characters")
+    manifest = _vcf_manifest(body, folder)
     engine = _get_multimodal()
-    with S.case_lock:
-        S.case_results.pop(name, None)
+
+    def work(job_folder: Path) -> None:
         try:
-            result, _ = run_case(manifest, engine)
-        except CaseInputError as exc:
-            raise HTTPException(422, str(exc)) from exc
-        S.case_results[name] = result
-    return result
+            result, audits = run_case(manifest, engine)
+            write_outputs(result, audits, job_folder / "output")
+        finally:
+            manifest.unlink(missing_ok=True)
+
+    try:
+        S.vcf_jobs.start(job_id, work)
+    except CaseInputError as exc:
+        raise HTTPException(409, f"{exc}.") from exc
+    return {"state": "queued"}
 
 
-@app.get("/api/v1/cases/{name}/report.pdf")
-def vcf_case_pdf(name: str):
-    """PDF of the last result produced by this server process for the case."""
-    from .report_pdf import build_case_pdf
+@app.get("/api/v1/vcf/jobs/{job_id}")
+def read_vcf_job(job_id: str):
+    folder = _vcf_job(job_id)
+    status = S.vcf_jobs.read(job_id)
+    if status["state"] == "done":
+        status["result"] = json.loads(next((folder / "output").glob("*.result.json")).read_text(encoding="utf-8"))
+    return status
 
-    result = S.case_results.get(name)
-    if result is None:
-        raise HTTPException(404, "Run the case first")
-    fname = f"prenatal-case-{result['case']['case_id']}.pdf"
-    return Response(build_case_pdf(result), media_type="application/pdf",
-                    headers={"Content-Disposition": f'attachment; filename="{fname}"'})
+
+@app.get("/api/v1/vcf/jobs/{job_id}/{kind}")
+def download_vcf_output(job_id: str, kind: Literal["report.pdf", "alleles.tsv"]):
+    path = next((_vcf_job(job_id) / "output").glob(f"*.{kind}"), None)
+    if path is None:
+        raise HTTPException(404, "The analysis has no finished result.")
+    media = "application/pdf" if kind == "report.pdf" else "text/tab-separated-values"
+    return Response(path.read_bytes(), media_type=media,
+                    headers={"Content-Disposition": f'attachment; filename="{path.name}"'})
+
+
+@app.delete("/api/v1/vcf/jobs/{job_id}", status_code=204)
+def delete_vcf_job(job_id: str):
+    _vcf_job(job_id)
+    try:
+        S.vcf_jobs.delete(job_id)
+    except CaseInputError as exc:
+        raise HTTPException(409, f"{exc}.") from exc
+    return Response(status_code=204)
 
 
 @app.get("/api/examples")
@@ -677,7 +829,7 @@ def hpo_search(q: str = Query(min_length=2, max_length=100), k: int = Query(10, 
 # ---------------------------------------------------------------- UI
 def _asset_version() -> str:
     h = hashlib.sha256()
-    for name in ("app.js", "workbench.js", "pp4.js", "styles.css", "theme.js", "index.html"):
+    for name in ("app.js", "workbench.js", "cases.js", "styles.css", "theme.js", "index.html", "cases.html"):
         p = STATIC / name
         if p.exists():
             h.update(p.read_bytes())
@@ -685,8 +837,14 @@ def _asset_version() -> str:
 
 
 ASSET_V = _asset_version()
-INDEX_HTML = re.sub(r'(/static/(?:app\.js|workbench\.js|styles\.css|theme\.js))"', rf'\1?v={ASSET_V}"',
-                    (STATIC / "index.html").read_text(encoding="utf-8"))
+
+
+def _page(name: str) -> str:
+    """A page whose script and style links carry the content hash, so a new deploy shows at once."""
+    return re.sub(r'(/static/[a-z]+\.(?:js|css))"', rf'\1?v={ASSET_V}"', (STATIC / name).read_text(encoding="utf-8"))
+
+
+INDEX_HTML, VCF_HTML = _page("index.html"), _page("cases.html")
 
 
 @app.get("/", include_in_schema=False)
@@ -694,11 +852,15 @@ def index():
     return Response(INDEX_HTML, media_type="text/html; charset=utf-8", headers={"Cache-Control": "no-cache"})
 
 
+@app.get("/static/cases.html", include_in_schema=False)
+def vcf_page():
+    return Response(VCF_HTML, media_type="text/html; charset=utf-8", headers={"Cache-Control": "no-cache"})
+
+
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 def _open_review(port: int) -> None:
-    import json
     import time
     import urllib.request
     import webbrowser

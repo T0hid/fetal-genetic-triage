@@ -22,36 +22,20 @@
     <a class="brand" href="/" aria-label="Fetal Genetic Triage, home">
       <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M16 7 7.5 22.5A17.68 17.68 0 0 0 24.5 22.5Z"/><circle cx="16" cy="17" r="2.6"/></svg>
       <span class="brand__name">Fetal Genetic Triage</span>
-      <span class="brand__ver" id="ver"></span>
     </a>
-
-    <nav class="seg-nav" role="tablist" aria-label="Workflow stage">
-      <button type="button" role="tab" id="stage1-tab" class="seg-nav__btn" aria-selected="true" aria-controls="main">Pre-Sequencing</button>
-      <button type="button" role="tab" id="stage2-tab" class="seg-nav__btn" aria-selected="false" aria-controls="stage2-main">VUS &amp; PP4</button>
+    <nav class="seg-nav" aria-label="Tools">
+      <button type="button" id="stage1-tab" class="seg-nav__btn" aria-current="page">Scan report</button>
+      <a class="seg-nav__btn" href="/static/cases.html">VCF analysis</a>
+      <button type="button" id="stage2-tab" class="seg-nav__btn">Gene check</button>
     </nav>
-
-    <div class="topbar__tools">
-      <div class="mode" id="mode" role="status" aria-live="polite">
-        <span class="mode__dot"></span><span class="mode__text">Connecting…</span>
-      </div>
-      <div class="theme" role="radiogroup" aria-label="Colour theme">
-        <button type="button" role="radio" data-theme-set="system" aria-label="Match system theme" title="Match system">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5"/><path d="M7 17h6M10 13.5V17"/></svg>
-        </button>
-        <button type="button" role="radio" data-theme-set="light" aria-label="Light theme" title="Light">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg>
-        </button>
-        <button type="button" role="radio" data-theme-set="dark" aria-label="Dark theme" title="Dark">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8Z"/></svg>
-        </button>
-      </div>
-    </div>
   </div>
 </header>
 
 <section class="intro" aria-labelledby="intro-title">
   <div class="wrap">
-    <h1 id="intro-title" class="display">From a fetal imaging report to a <em>draft</em> genetic referral.</h1>
+    <h1 id="intro-title" class="display">Scan report to draft genetic referral</h1>
+    <p class="intro__lead" id="intro-lead">Add a fetal scan report. See whether sequencing is worth considering, which test, and a PDF for the lab.</p>
+    <p class="intro__rule">Research use only. Not clinically validated. Remove names and record numbers first.</p>
   </div>
 </section>
 
@@ -63,11 +47,8 @@
 <!-- ============ STAGE 1: PRE-SEQUENCING REFERRAL TRIAGE ============ -->
 <main id="main" class="wrap layout">
   <section class="panel input" aria-labelledby="in-title">
-    <header class="panel__head">
-      <h2 id="in-title" class="h2">Imaging report</h2>
-    </header>
-    <p class="alert alert--warn"><strong>Research demo. Use synthetic reports only. No patient identifiers or clinical decisions.</strong></p>
-    <p class="muted" id="privacy">Processed in memory on this server and never stored.</p>
+    <h2 id="in-title" class="h2">Your report</h2>
+    <p class="muted" id="privacy">Read in memory on this server and never stored.</p>
 
     <form id="form" novalidate>
       <div class="drop" id="drop">
@@ -75,17 +56,12 @@
         <svg class="drop__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></svg>
         <div class="drop__txt">
           <label for="file" class="drop__btn">Upload a report</label> <span>or drop a file here</span>
-          <span class="drop__meta" id="drop-meta">PDF, Word (.docx) or text. Read on this server only.</span>
+          <span class="drop__meta" id="drop-meta">PDF, Word or text file</span>
         </div>
       </div>
-      <div class="examples" id="examples" aria-label="Load a synthetic example">
-        <span class="label">Synthetic examples</span>
-      </div>
-
       <label class="field">
-        <span class="label">Report text <span class="opt">or paste it here</span></span>
+        <span class="label">Or paste the text</span>
         <textarea id="report" rows="7" spellcheck="false" placeholder="e.g. Fetal MRI at 23+1 weeks. Agenesis of the corpus callosum with colpocephaly. No hydrops." required></textarea>
-        <span class="field__meta"><span id="count">0</span> characters <span class="kbd-hint">· <kbd>Ctrl</kbd> <kbd>Enter</kbd> to analyse</span></span>
       </label>
 
       <div class="ai" id="ai-box" hidden>
@@ -100,16 +76,16 @@
       <label class="check">
         <input id="cma" type="checkbox">
         <span class="check__box" aria-hidden="true"></span>
-        <span>Chromosomal microarray already reported normal</span>
+        <span>Microarray already done, result normal</span>
       </label>
       <label class="check">
         <input id="cfdna" type="checkbox">
         <span class="check__box" aria-hidden="true"></span>
-        <span>Cell-free DNA blood screening (NIPT) gave a low-chance result</span>
+        <span>NIPT blood screen gave a low-chance result</span>
       </label>
 
       <details class="fund" id="fund">
-        <summary>Patient details &amp; measurements <span class="opt">optional</span></summary>
+        <summary>More details <span class="opt">optional</span></summary>
         <fieldset class="patient">
           <legend class="label">Patient</legend>
           <label class="field field--wide">
@@ -166,144 +142,118 @@
         </button>
         <button class="btn btn--quiet" id="clear" type="button">Clear</button>
       </div>
-      <div class="handoff-row">
-        <a href="/static/review.html">Scan vs referral check</a>
-        <a href="/static/cases.html">VCF cases</a>
-        <button type="button" class="linkish" id="carry-to-stage2">Send report to VUS &amp; PP4 →</button>
-      </div>
       <p class="form-error" id="form-error" role="alert" hidden></p>
     </form>
   </section>
 
   <section class="results" id="results" aria-live="polite" aria-labelledby="out-title">
     <div class="sheet empty" id="empty">
-      <header class="sheet__head">
-        <h2 id="out-title" class="h2">Result</h2>
-        <span class="sheet__status">Awaiting report</span>
-      </header>
+      <header class="sheet__head"><h2 id="out-title" class="h2">Your result will show</h2></header>
       <ol class="steps">
-        <li><span class="steps__n">1</span><div><h3>Should this case be sequenced?</h3><p>Yes, maybe or no, with the expected chance of finding a genetic cause.</p></div></li>
-        <li><span class="steps__n">2</span><div><h3>Which test?</h3><p>A proposed test plan for review.</p></div></li>
-        <li><span class="steps__n">3</span><div><h3>What to send the lab</h3><p>One PDF referral packet.</p></div></li>
+        <li><span class="steps__n">1</span><h3>Whether to consider sequencing</h3></li>
+        <li><span class="steps__n">2</span><h3>Which test to discuss</h3></li>
+        <li><span class="steps__n">3</span><h3>A PDF for the lab</h3></li>
       </ol>
-      <p class="empty__foot">Paste a report or pick an example, then press Analyse.</p>
     </div>
     <div id="out" class="sheet" hidden></div>
   </section>
 </main>
 
-<!-- ============ STAGE 2: VUS RANKING & RESEARCH PP4 WORKBENCH ============ -->
+<!-- ============ GENE CHECK: RANKING AND RESEARCH PP4 ============ -->
 <main id="stage2-main" class="wrap layout" hidden>
   <section class="panel input" aria-labelledby="v2-in-title">
-    <header class="panel__head">
-      <h2 id="v2-in-title" class="h2">VUS ranking &amp; research PP4</h2>
-    </header>
-    <p class="alert alert--warn"><strong>Research prototype only. Not clinically validated. Automatic VUS upgrades are suppressed. Use synthetic or de-identified reports only.</strong></p>
-
+    <h2 id="v2-in-title" class="h2">Your report and genes</h2>
     <form id="v2-form" class="v2-form" novalidate>
       <div class="drop" id="v2-drop">
         <input id="v2-file" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="sr">
         <svg class="drop__ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M12 18v-6M9.5 14.5 12 12l2.5 2.5"/></svg>
         <div class="drop__txt">
-          <label for="v2-file" class="drop__btn">Upload report</label> <span>or drop PDF / DOCX / TXT</span>
-          <span class="drop__meta" id="v2-drop-meta">Processed in memory on this server only.</span>
+          <label for="v2-file" class="drop__btn">Upload a report</label> <span>or drop a file here</span>
+          <span class="drop__meta" id="v2-drop-meta">PDF, Word or text file</span>
         </div>
       </div>
-
-      <div class="examples" aria-label="Load Stage 2 synthetic demo">
-        <span class="label">Quick demos</span>
-        <button type="button" class="chip-btn" id="v2-demo-fgfr3">FGFR3 skeletal VUS</button>
-        <button type="button" class="chip-btn" id="v2-demo-negative">Soft-marker negative</button>
-      </div>
-
       <label class="field">
-        <span class="label">Fetal imaging report</span>
-        <textarea id="v2-report" rows="5" spellcheck="false" placeholder="e.g. 20+2 weeks morphology scan. Severe micromelia, macrocephaly, platyspondyly. No hydrops."></textarea>
+        <span class="label">Or paste the text</span>
+        <textarea id="v2-report" rows="5" spellcheck="false" placeholder="Paste the scan findings here"></textarea>
       </label>
-
       <label class="field">
-        <span class="label">Candidate VUS genes <span class="opt">from VCF, optional</span></span>
-        <input id="v2-genes" type="text" placeholder="e.g. MAP2K1, FGFR3, COL2A1 (blank = genome-wide top 50)">
+        <span class="label">Genes to compare <span class="opt">optional</span></span>
+        <input id="v2-genes" type="text" placeholder="e.g. FGFR3, COL2A1. Leave empty to search all genes">
       </label>
 
       <details class="fund" id="v2-adv">
-        <summary>Advanced options <span class="opt">HPO, ACMG pts, referral audit, priors</span></summary>
+        <summary>More options <span class="opt">for variant scientists</span></summary>
         <div class="v2-adv__body">
           <div class="ai" id="v2-ai-box" hidden>
             <label class="check">
               <input id="v2-ai" type="checkbox">
               <span class="check__box" aria-hidden="true"></span>
-              <span>Hybrid AI + Rules extraction. <span class="opt" id="v2-ai-short">Remove identifiers first.</span></span>
+              <span>Read with AI. <span class="opt" id="v2-ai-short">Remove identifiers first.</span></span>
             </label>
           </div>
-
-          <label class="field">
-            <span class="label">Lab referral text <span class="opt">flags omitted findings vs scan</span></span>
-            <textarea id="v2-referral" rows="3" spellcheck="false" placeholder="Optional: paste the shorter clinical notes sent to the genomics lab."></textarea>
-          </label>
-
-          <label class="field">
-            <span class="label">Present HPO IDs <span class="opt">overrides report text</span></span>
-            <input id="v2-hpo-present" type="text" placeholder="e.g. HP:0000256, HP:0002983, HP:0000926">
-          </label>
-
-          <label class="field">
-            <span class="label">Absent HPO IDs <span class="opt">examined &amp; absent</span></span>
-            <input id="v2-hpo-absent" type="text" placeholder="e.g. HP:0001789">
-          </label>
-
           <div class="patient fund__grid">
             <label class="field">
-              <span class="label">Gestational age (wks)</span>
-              <input id="v2-ga" type="number" min="4" max="44" step="0.5" placeholder="auto">
+              <span class="label">Weeks of pregnancy</span>
+              <input id="v2-ga" type="number" min="4" max="44" step="0.5" placeholder="from the report">
             </label>
             <label class="field">
-              <span class="label">ACMG codes <span class="opt">per-allele, || for comp-het</span></span>
+              <span class="label">Inheritance</span>
+              <select id="v2-moi">
+                <option value="">Not stated</option>
+                <option value="AD">Autosomal dominant</option>
+                <option value="AR">Autosomal recessive</option>
+                <option value="XL">X-linked</option>
+                <option value="MT">Mitochondrial</option>
+              </select>
+            </label>
+            <label class="field field--wide">
+              <span class="label">ACMG codes <span class="opt">use || between two alleles</span></span>
               <input id="v2-acmg-codes" type="text" placeholder="e.g. PM2_Supporting, PP3_Moderate">
             </label>
             <label class="field">
-              <span class="label">PP1 pts <span class="opt">enforces PP1+PP4 &le; +5</span></span>
-              <input id="v2-pp1-pts" type="number" min="-8" max="8" step="1" placeholder="optional">
+              <span class="label">PP1 points</span>
+              <input id="v2-pp1-pts" type="number" min="-8" max="8" step="1">
             </label>
             <label class="field">
-              <span class="label">Other non-PP1/PP4 pts</span>
-              <input id="v2-other-pts" type="number" min="-16" max="20" step="1" placeholder="optional">
+              <span class="label">Other points <span class="opt">not PP1 or PP4</span></span>
+              <input id="v2-other-pts" type="number" min="-16" max="20" step="1">
             </label>
             <label class="field">
-              <span class="label">Inheritance (MOI)</span>
-              <select id="v2-moi">
-                <option value="">Unspecified (gene-level only)</option>
-                <option value="AD">Autosomal dominant (AD)</option>
-                <option value="AR">Autosomal recessive (AR)</option>
-                <option value="XL">X-linked (XL)</option>
-                <option value="MT">Mitochondrial (MT)</option>
-              </select>
-            </label>
-            <label class="field">
-              <span class="label">Genome-wide top K</span>
+              <span class="label">Genes to list</span>
               <select id="v2-topk">
-                <option value="20">Top 20</option>
-                <option value="50" selected>Top 50</option>
-                <option value="100">Top 100</option>
+                <option value="20">20</option>
+                <option value="50" selected>50</option>
+                <option value="100">100</option>
               </select>
             </label>
             <label class="field">
               <span class="label">Case reference</span>
-              <input id="v2-caseid" type="text" value="case-v2-1" maxlength="64" pattern="[A-Za-z0-9._\-]+">
+              <input id="v2-caseid" type="text" value="case-1" maxlength="64" pattern="[A-Za-z0-9._\-]+">
             </label>
           </div>
-
+          <label class="field">
+            <span class="label">HPO codes seen <span class="opt">used instead of the report</span></span>
+            <input id="v2-hpo-present" type="text" placeholder="e.g. HP:0000776">
+          </label>
+          <label class="field">
+            <span class="label">HPO codes looked for and absent</span>
+            <input id="v2-hpo-absent" type="text">
+          </label>
+          <label class="field">
+            <span class="label">Referral text <span class="opt">checked against the scan report</span></span>
+            <textarea id="v2-referral" rows="3" spellcheck="false"></textarea>
+          </label>
           <label class="check">
             <input id="v2-use-priors" type="checkbox" checked>
             <span class="check__box" aria-hidden="true"></span>
-            <span>Use developmental priors (IMPC lethality + gnomAD LOEUF + PanelApp) for ranking <em>(never used inside PP4; uncheck for pure phenotype / recessive genes)</em></span>
+            <span>Use general gene knowledge in the ranking. It is never used for PP4.</span>
           </label>
         </div>
       </details>
 
       <div class="actions">
         <button class="btn btn--primary" id="v2-run" type="submit">
-          <span class="btn__label">Rank genes &amp; assess PP4</span>
+          <span class="btn__label">Rank genes</span>
           <span class="spinner" aria-hidden="true"></span>
         </button>
         <button class="btn btn--quiet" id="v2-clear" type="button">Clear</button>
@@ -314,23 +264,19 @@
 
   <section class="results v2-stack" id="v2-results" aria-live="polite" aria-labelledby="v2-out-title">
     <div class="sheet empty" id="v2-empty">
-      <header class="sheet__head">
-        <h2 id="v2-out-title" class="h2">VUS &amp; PP4 Result</h2>
-        <span class="sheet__status">Research use only</span>
-      </header>
+      <header class="sheet__head"><h2 id="v2-out-title" class="h2">Your result will show</h2></header>
       <ol class="steps">
-        <li><span class="steps__n">1</span><div><h3>Multi-modal exploratory ranking</h3><p>Combines full-HPO Phrank, curated fetal cohorts, Descartes fetal single-cell organs, and MGI/IMPC developmental layers for exploratory ranking.</p></div></li>
-        <li><span class="steps__n">2</span><div><h3>Safeguarded research PP4 calibration</h3><p>Uses human clinical phenotype features with exclusive-interval calibration, gene-disease-MOI eligibility safeguards, nonspecific withholding, and Biesecker 2024 PP1+PP4 &le; +5 locus cap. Automatic VUS upgrades are suppressed.</p></div></li>
-        <li><span class="steps__n">3</span><div><h3>Research Evidence PDF &amp; NextLook v2</h3><p>Exports a research-only PP4 evidence sheet PDF, GA4GH Phenopacket v2 JSON, and gene-driven follow-up scan cues.</p></div></li>
+        <li><span class="steps__n">1</span><h3>Genes ranked by fit with the scan</h3></li>
+        <li><span class="steps__n">2</span><h3>A research PP4 check for any gene you pick</h3></li>
+        <li><span class="steps__n">3</span><h3>A PDF of that check</h3></li>
       </ol>
-      <p class="empty__foot">Upload or paste a synthetic report, enter candidate genes (optional), and click Rank.</p>
     </div>
-    <div id="v2-out" class="sheet" hidden></div>
     <div id="v2-pp4-detail" class="sheet" hidden></div>
+    <div id="v2-out" class="sheet" hidden></div>
   </section>
 </main>
 
-<footer class="foot" id="limits" aria-labelledby="lim-title">
+<footer class="foot">
   <div class="wrap">
     <details class="foot__more">
       <summary id="lim-title">Methods and sources</summary>
@@ -340,13 +286,23 @@
       <li><span>Likelihood ratios</span><p>In the spirit of LIRICAL, Robinson et al. 2020, AJHG. <a href="https://doi.org/10.1016/j.ajhg.2020.06.021" rel="noreferrer noopener" target="_blank">doi:10.1016/j.ajhg.2020.06.021</a></p></li>
       <li><span>Negation</span><p>NegEx, Chapman et al. 2001. <a href="https://doi.org/10.1006/jbin.2001.1029" rel="noreferrer noopener" target="_blank">doi:10.1006/jbin.2001.1029</a></p></li>
       <li><span>Export</span><p>GA4GH Phenopacket v2, Jacobsen et al. 2022. <a href="https://doi.org/10.1038/s41587-022-01357-4" rel="noreferrer noopener" target="_blank">doi:10.1038/s41587-022-01357-4</a></p></li>
+      <li><span>Another tool</span><p><a href="/static/review.html">Compare a scan report with a referral</a></p></li>
     </ul>
     </details>
-  </div>
-  <div class="wrap">
-    <p class="disclaim">Decision support only. Results must be reviewed by a qualified clinician.</p>
+    <p class="disclaim">Results must be reviewed by a qualified clinician.</p>
     <p class="attribution" id="attribution"></p>
-    <p class="build" id="build"></p>
+    <p class="build"><span id="mode"><span class="mode__text"></span></span> <span id="build"></span></p>
+    <div class="theme" role="radiogroup" aria-label="Colour theme">
+        <button type="button" role="radio" data-theme-set="system" aria-label="Match system theme" title="Match system">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5"/><path d="M7 17h6M10 13.5V17"/></svg>
+        </button>
+        <button type="button" role="radio" data-theme-set="light" aria-label="Light theme" title="Light">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 1.8v2M10 16.2v2M1.8 10h2M16.2 10h2M4.2 4.2l1.4 1.4M14.4 14.4l1.4 1.4M4.2 15.8l1.4-1.4M14.4 5.6l1.4-1.4"/></svg>
+        </button>
+        <button type="button" role="radio" data-theme-set="dark" aria-label="Dark theme" title="Dark">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8Z"/></svg>
+        </button>
+      </div>
   </div>
 </footer>
 </body>
