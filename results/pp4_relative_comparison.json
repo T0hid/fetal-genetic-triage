@@ -1,0 +1,32 @@
+{
+  "solved_fetuses": 105,
+  "note": "Causal genes found when 1% of the wrong genes are flagged. Other tools are read from comparator_benchmark_v3.json.",
+  "other_solved_fetal_genes": {
+    "pairs": 1050,
+    "PP4_now": 16,
+    "Exomiser_15.1.0_hiPHIVE": 4,
+    "Exomiser_15.1.0_Phenix": 0,
+    "LIRICAL_v2.4.2": 7,
+    "Phen2Gene_API": 8,
+    "Phrank_catalog_OMIM": 7,
+    "FetalPP4_v3_OMIM_free_human_only": 13,
+    "FetalPP4_v3_OMIM_free_multimodal": 11,
+    "FetalPP4_v3_Plugin_human_only": 15,
+    "FetalPP4_v3_Plugin_multimodal": 13,
+    "HISTORICAL_039f986_OMIM_free": 9
+  },
+  "random_panel_genes_in_unsolved_fetuses": {
+    "pairs": 1660,
+    "PP4_now": 29,
+    "Exomiser_15.1.0_hiPHIVE": 4,
+    "Exomiser_15.1.0_Phenix": 0,
+    "LIRICAL_v2.4.2": 20,
+    "Phen2Gene_API": 17,
+    "Phrank_catalog_OMIM": 19,
+    "FetalPP4_v3_OMIM_free_human_only": 30,
+    "FetalPP4_v3_OMIM_free_multimodal": 29,
+    "FetalPP4_v3_Plugin_human_only": 34,
+    "FetalPP4_v3_Plugin_multimodal": 37,
+    "HISTORICAL_039f986_OMIM_free": 30
+  }
+}

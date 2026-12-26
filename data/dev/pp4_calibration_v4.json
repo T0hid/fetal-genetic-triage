@@ -1,0 +1,211 @@
+{
+  "schema_version": "pp4_calibration_v4_relative",
+  "generated_date": "2026-12-26",
+  "research_use_only": true,
+  "calibration_studies": [
+    "Fu 2022",
+    "Jiang 2026",
+    "Sparks 2020",
+    "Qin 2023",
+    "Lord 2019 (PAGE)",
+    "Vora 2017"
+  ],
+  "script": "validation/calibrate_pp4_relative.py",
+  "score": "natural log of the gene's share of the summed exp(weighted findings score) over the fetal panel",
+  "wrong_genes": "every other established gene solved in the fitting studies",
+  "note": "Each cutoff is the lowest score whose likelihood ratio has a one-sided 95% lower bound (fetuses resampled) at or above set_at_lr. The level gives fewer points than that, because ratios fell on fetuses from later studies.",
+  "models": {
+    "omim_free_human_clinical_only": {
+      "method": "exclusive_interval_cluster_bootstrap_relative",
+      "weights": {
+        "phrank_orpha_norm": 2.8353,
+        "phrank_orpha_log": 0.7063,
+        "cat_lr_orpha": 0.5474,
+        "fetal_eb_lr": 1.0619
+      },
+      "n_fetuses": 373,
+      "n_wrong_genes": 189,
+      "tiers": {
+        "PP4_Moderate_Plus": {
+          "points": 3,
+          "set_at_lr": 18.7,
+          "threshold": -3.769,
+          "upper_threshold": null,
+          "interval_lr": 24.489,
+          "interval_ci95": [
+            19.037,
+            30.686
+          ],
+          "interval_lo95_onesided": 19.801,
+          "gene_cluster_lo95_onesided": 13.953,
+          "pos_hits": 69,
+          "n_pos": 373,
+          "neg_hits": 510,
+          "n_neg": 67515
+        },
+        "PP4_Supporting": {
+          "points": 1,
+          "set_at_lr": 4.33,
+          "threshold": -5.586,
+          "upper_threshold": -3.769,
+          "interval_lr": 5.026,
+          "interval_ci95": [
+            4.299,
+            5.769
+          ],
+          "interval_lo95_onesided": 4.401,
+          "gene_cluster_lo95_onesided": 4.293,
+          "pos_hits": 121,
+          "n_pos": 373,
+          "neg_hits": 4358,
+          "n_neg": 67515
+        }
+      }
+    },
+    "omim_free_multimodal_pure": {
+      "method": "exclusive_interval_cluster_bootstrap_relative",
+      "weights": {
+        "phrank_orpha_norm": 2.76,
+        "phrank_orpha_log": 0.5621,
+        "cat_lr_orpha": 0.4882,
+        "fetal_eb_lr": 0.958,
+        "descartes": 0.2657,
+        "mgi_organ": 0.3229
+      },
+      "n_fetuses": 373,
+      "n_wrong_genes": 189,
+      "tiers": {
+        "PP4_Moderate_Plus": {
+          "points": 3,
+          "set_at_lr": 18.7,
+          "threshold": -3.856,
+          "upper_threshold": null,
+          "interval_lr": 23.632,
+          "interval_ci95": [
+            18.963,
+            28.792
+          ],
+          "interval_lo95_onesided": 19.574,
+          "gene_cluster_lo95_onesided": 13.67,
+          "pos_hits": 91,
+          "n_pos": 373,
+          "neg_hits": 697,
+          "n_neg": 67515
+        },
+        "PP4_Supporting": {
+          "points": 1,
+          "set_at_lr": 4.33,
+          "threshold": -4.748,
+          "upper_threshold": -3.856,
+          "interval_lr": 5.577,
+          "interval_ci95": [
+            4.147,
+            7.226
+          ],
+          "interval_lo95_onesided": 4.351,
+          "gene_cluster_lo95_onesided": 3.882,
+          "pos_hits": 46,
+          "n_pos": 373,
+          "neg_hits": 1493,
+          "n_neg": 67515
+        }
+      }
+    },
+    "plugin_human_clinical_only": {
+      "method": "exclusive_interval_cluster_bootstrap_relative",
+      "weights": {
+        "phrank_omim_norm": 2.7101,
+        "phrank_omim_log": 1.364,
+        "cat_lr_omim": 0.4274,
+        "fetal_eb_lr": 1.1624
+      },
+      "n_fetuses": 373,
+      "n_wrong_genes": 189,
+      "tiers": {
+        "PP4_Moderate_Plus": {
+          "points": 3,
+          "set_at_lr": 18.7,
+          "threshold": -3.626,
+          "upper_threshold": null,
+          "interval_lr": 24.267,
+          "interval_ci95": [
+            18.789,
+            30.566
+          ],
+          "interval_lo95_onesided": 19.646,
+          "gene_cluster_lo95_onesided": 13.923,
+          "pos_hits": 61,
+          "n_pos": 373,
+          "neg_hits": 455,
+          "n_neg": 67515
+        },
+        "PP4_Supporting": {
+          "points": 1,
+          "set_at_lr": 4.33,
+          "threshold": -6.02,
+          "upper_threshold": -3.626,
+          "interval_lr": 4.844,
+          "interval_ci95": [
+            4.345,
+            5.383
+          ],
+          "interval_lo95_onesided": 4.414,
+          "gene_cluster_lo95_onesided": 4.342,
+          "pos_hits": 168,
+          "n_pos": 373,
+          "neg_hits": 6277,
+          "n_neg": 67515
+        }
+      }
+    },
+    "plugin_multimodal_pure": {
+      "method": "exclusive_interval_cluster_bootstrap_relative",
+      "weights": {
+        "phrank_omim_norm": 2.5762,
+        "phrank_omim_log": 1.196,
+        "cat_lr_omim": 0.4045,
+        "fetal_eb_lr": 1.0474,
+        "descartes": 0.2933,
+        "mgi_organ": 0.3215
+      },
+      "n_fetuses": 373,
+      "n_wrong_genes": 189,
+      "tiers": {
+        "PP4_Moderate_Plus": {
+          "points": 3,
+          "set_at_lr": 18.7,
+          "threshold": -3.662,
+          "upper_threshold": null,
+          "interval_lr": 25.475,
+          "interval_ci95": [
+            20.214,
+            31.463
+          ],
+          "interval_lo95_onesided": 21.02,
+          "gene_cluster_lo95_onesided": 14.603,
+          "pos_hits": 76,
+          "n_pos": 373,
+          "neg_hits": 540,
+          "n_neg": 67515
+        },
+        "PP4_Supporting": {
+          "points": 1,
+          "set_at_lr": 4.33,
+          "threshold": -5.424,
+          "upper_threshold": -3.662,
+          "interval_lr": 5.404,
+          "interval_ci95": [
+            4.509,
+            6.281
+          ],
+          "interval_lo95_onesided": 4.68,
+          "gene_cluster_lo95_onesided": 4.605,
+          "pos_hits": 111,
+          "n_pos": 373,
+          "neg_hits": 3718,
+          "n_neg": 67515
+        }
+      }
+    }
+  }
+}

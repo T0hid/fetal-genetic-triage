@@ -470,7 +470,7 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
     story.append(_p(f"Prenatal PP4 Evidence Sheet: {pp4_res.get('gene', '')}", S["h1"]))
     story.append(Spacer(1, 1.5 * mm))
     story.append(_p(
-        "Exclusive-interval calibration informed by Tavtigian et al. (2018/2020) and Biesecker et al. "
+        "The score compares this gene with every gene on the fetal panel. Levels are informed by Tavtigian et al. (2018/2020) and Biesecker et al. "
         "(AJHG 2024; PP1+PP4 <= +5 locus cap; VeryStrong disabled). Requires accredited clinical scientist review.",
         S["body"],
     ))

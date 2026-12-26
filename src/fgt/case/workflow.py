@@ -33,9 +33,10 @@ from .variants import CaseCalls, Reference, read_case
 
 RESULT_SCHEMA = "fetal_case_result_v2"
 PP4_SHOWN = 20
-PP4_NOTE = ("PP4 is a separate research check of how well the scan findings point to one gene. It is not part of the order, "
-            "a high rank is not PP4 evidence, and the levels are not validated: on later published cases the strongest "
-            "level was weaker than its name.")
+PP4_NOTE = ("PP4 is a separate research check of how much better the scan findings fit this gene than the other fetal "
+            "disease genes. It is not part of the order, a high rank is not PP4 evidence, and the levels have not been "
+            "tested on real sequencing cases.")
+PP4_LEVELS = {"PP4_Moderate_Plus": "moderate plus, 3 points", "PP4_Supporting": "supporting, 1 point"}
 _INHERITANCE = {"dominant": "AD", "x_linked": "XL", "recessive_homozygous": "AR", "compound_heterozygous": "AR"}
 DISCLAIMER = ("Research use only. Not clinically validated. The software suggests genes for review; "
               "classification and reporting decisions belong to the clinical scientist.")
@@ -187,9 +188,8 @@ def _pp4(engine: MultiModalFetalEngine, phenotype: dict[str, Any], candidate: Ca
         phenotype["present"], candidate.gene, absent=phenotype["absent"], uncertain=phenotype["uncertain"],
         ga_weeks=phenotype["ga_weeks"], cardiac_protocol=cardiac_protocol, inheritance=modes[0] if modes else None)["pp4"]
     if found["pp4_points"] > 0:
-        level = found["pp4_tier"].removeprefix("PP4_")
-        return {"level": level, "tier": found["pp4_tier"], "status": found["evidence_status"], "inheritance": modes[0] if modes else None,
-                "text": f"The findings fit this gene: research level {level.lower()}, not validated."}
+        return {"level": found["pp4_tier"].removeprefix("PP4_"), "tier": found["pp4_tier"], "status": found["evidence_status"], "inheritance": modes[0] if modes else None,
+                "text": f"The findings fit this gene better than other fetal genes: research level {PP4_LEVELS[found['pp4_tier']]}, not validated."}
     return {"level": None, "tier": found["pp4_tier"], "status": found["evidence_status"], "inheritance": modes[0] if modes else None,
             "text": f"Not met or withheld. {found['status_reason']}"}
 

@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import math
 import re
+from collections.abc import Iterable
 from typing import Any
 
 import numpy as np
@@ -40,6 +41,14 @@ ACTIVE_PP4_TIERS = (
     ("PP4_Moderate", 2, 4.33),
     ("PP4_Supporting", 1, 2.08),
 )
+
+# Levels used since the relative calibration (v4). A cutoff is set at the first ratio on the fitting studies, but the
+# level gives the points of the second ratio, because likelihood ratios fell on fetuses from later studies.
+RELATIVE_PP4_LEVELS = (
+    {"level": "PP4_Moderate_Plus", "points": 3, "set_at": "PP4_Strong", "set_at_lr": 18.7, "points_lr": 9.0},
+    {"level": "PP4_Supporting", "points": 1, "set_at": "PP4_Moderate", "set_at_lr": 4.33, "points_lr": 2.08},
+)
+RELATIVE_METHOD = "exclusive_interval_cluster_bootstrap_relative"
 
 PP1_PP4_LOCUS_CAP = 5  # Biesecker et al. (AJHG 2024, DOI 10.1016/j.ajhg.2023.11.009)
 
@@ -862,6 +871,47 @@ def fit_monotone_local_lr(
     }
 
 
+def log_sum_exp(values: Iterable[float]) -> float:
+    z = np.fromiter(values, dtype=np.float64)
+    top = float(z.max())
+    return top + math.log(float(np.exp(z - top).sum()))
+
+
+def relative_fit(gene_score: float, panel_scores: dict[str, float], gene: str) -> float:
+    """How well the findings fit this gene compared with every gene on the fetal panel.
+
+    The natural log of the gene's share of the summed exp(score). A gene that is not on the panel is added to it.
+    """
+    others = [v for g, v in panel_scores.items() if g != gene]
+    return gene_score - log_sum_exp([*others, gene_score])
+
+
+def _assign_relative_level(score: float, calibration: dict) -> dict[str, Any]:
+    out: dict[str, Any] = {"score": round(float(score), 4), "calibration_method": calibration["method"]}
+    for level in RELATIVE_PP4_LEVELS:
+        entry = calibration["tiers"].get(level["level"])
+        if entry is None or score < float(entry["threshold"]):
+            continue
+        points = f"{entry['points']} point" + ("s" if entry["points"] != 1 else "")
+        return {
+            **out, "pp4_tier": level["level"], "pp4_points": int(entry["points"]), "evidence_status": "research_calibrated_tier",
+            "status_reason": (
+                f"Relative fit {score:.2f}, cutoff {entry['threshold']:.2f}. Against other fetal disease genes in the fitting "
+                f"studies the likelihood ratio was {entry['interval_lr']:.1f} (lower bound {entry['interval_lo95_onesided']:.1f}). "
+                f"It gives {points}, fewer than that ratio alone would allow, because ratios fell on later fetuses."),
+            "cutoff_used": entry["threshold"], "upper_cutoff": entry.get("upper_threshold"),
+            "calibration_interval_lr": entry["interval_lr"], "calibration_interval_lo95": entry["interval_lo95_onesided"],
+            "calibration_plr": entry["interval_lr"], "calibration_plr_lo95": entry["interval_lo95_onesided"],
+            "target_plr": level["points_lr"],
+        }
+    return {
+        **out, "pp4_tier": "PP4_NotMet", "pp4_points": 0, "evidence_status": "evidence_not_met",
+        "status_reason": "The findings do not fit this gene clearly better than other fetal disease genes.",
+        "cutoff_used": None, "calibration_interval_lr": None, "calibration_interval_lo95": None,
+        "calibration_plr": None, "calibration_plr_lo95": None, "target_plr": RELATIVE_PP4_LEVELS[-1]["points_lr"],
+    }
+
+
 def assign_pp4_tier(score: float, calibration: dict | None) -> dict[str, Any]:
     """Assign calibrated Bayesian PP4 tier from an exclusive-interval calibration object.
 
@@ -901,6 +951,9 @@ def assign_pp4_tier(score: float, calibration: dict | None) -> dict[str, Any]:
             "calibration_interval_lo95": None,
             "calibration_method": method,
         }
+
+    if method == RELATIVE_METHOD:
+        return _assign_relative_level(score, calibration)
 
     tiers = calibration["tiers"]
     for tier_name, pts, target_plr in ACTIVE_PP4_TIERS:

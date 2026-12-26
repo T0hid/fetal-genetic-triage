@@ -7,7 +7,7 @@
 - **Evaluation Data:** Frozen 4-study external holdout (`n = 105` diagnostic [54 seen / 51 unseen], `332` unsolved fetuses, `1,050` competing wrong-gene pairs).
 - **Key Known Limitations:**
   1. Retrospective literature cohorts carry diagnostic circularity and spectrum bias (`Fu 2022` dominance; 0% GA in curation; <1% explicit absent HPOs).
-  2. Gene-clustered `PP4_Strong` `lo95` (`16.95`) falls slightly below `18.70` due to recurrent skeletal/cardiac genes (`FGFR3`, `COL1A1`), and competing wrong-gene `PP4_Strong` PLR on holdout is `5.9–7.0` (`< 18.7`).
+  2. PP4 does not reach strong evidence. Its top level gives 3 points, reaches few fetuses, and has not been tested on real sequencing cases (see "PP4 levels").
   3. Unsolved-fetus negative controls use simulated PanelApp gene draws rather than real VCF-filtered rare VUSs.
   4. The VCF case workflow (`src/fgt/case/`) has been tested on simulated cases only, not on a prenatal VCF.
   5. The rules reader misses half or more of the findings in published reports (recall 0.51 on the tuning reports, 0.37 on the test reports). A clinician must check the coded findings.
@@ -26,6 +26,25 @@
 - The new list holds no more causal genes than the fixed panel. What it adds is the order.
 - With one finding the causal gene was in the first 10 in 10 of 53 fetuses, with two in 13 of 46, with three or more in 36 of 111.
 - PanelApp curators read published prenatal studies, probably including some of these, so the 202 is optimistic.
+
+## PP4 levels
+- **What was wrong:** the previous levels (`pp4_v2_calibration_v3.json`) were set mostly on random panel genes, which are easy to rule out. Against other genes that cause fetal disease, the level called strong had a likelihood ratio of about 6 to 8, not 18.7.
+- **What changed** (`validation/calibrate_pp4_relative.py`, `data/dev/pp4_calibration_v4.json`):
+  1. Wrong genes are now every other established gene solved in the six fitting studies (189 genes).
+  2. The score is the gene's share of the fit over the whole fetal panel (1,938 genes), so a gene does not score well only because the findings are typical of many genes.
+  3. Each level gives fewer points than its cutoff was set for. The cutoff for strong evidence (18.7) gives 3 points (needs 9.0). The cutoff for moderate evidence (4.33) gives 1 point (needs 2.08).
+- **Test on fetuses not used to set the levels** (`results/pp4_relative_test.json`). Likelihood ratio with 95% interval, against the other genes solved in the same group of studies:
+
+| | Fetuses | Top level before (4 points) | Top level now (3 points) | Second level now (1 point) |
+|---|---|---|---|---|
+| Holdout studies | 101 | 5.3 (3.6 to 7.3), 26 fetuses | 11.7 (6.4 to 18.3), 14 | 2.6 (1.6 to 3.7), 20 |
+| Later studies | 104 | 8.5 (6.2 to 11.1), 33 | 10.7 (5.8 to 17.2), 13 | 5.3 (3.8 to 6.9), 33 |
+| Both | 205 | 7.9 (6.2 to 9.7), 59 | 14.3 (9.5 to 19.6), 27 | 4.3 (3.3 to 5.3), 53 |
+| Newly collected cases | 521 | 14.1 (12.3 to 15.8), 188 | 28.5 (23.1 to 34.6), 88 | 5.8 (5.1 to 6.5), 167 |
+
+- **Beside other tools** (`results/pp4_relative_comparison.json`), in the 105 solved holdout fetuses, with cutoffs that flag 1% of wrong genes. Against other solved fetal genes the new score found 16 causal genes, the old score 13, Phen2Gene 8, LIRICAL 7 and Exomiser 4. Against random panel genes in unsolved fetuses it found 29, the old score 30, LIRICAL 20, Phen2Gene 17 and Exomiser 4.
+- **The price:** fewer fetuses reach a level. Of the 205, 80 get any points instead of 116, and 27 reach the top level instead of 59.
+- **Limits.** The holdout and later studies had already shown that ratios fall when this rule was chosen, so they are not a clean test of it. In each group alone the lower bound of the top level is under 9.0, because few fetuses reach it. The 521 newly collected cases come from 34 published papers, played no part in setting this version, and were read by the rules reader, with only 30 rows checked by eye. They are not in the repository. Published cases favour typical findings, so 28.5 is probably too high for routine cases.
 
 ## Final order: findings plus variant pattern
 - **Rule:** `final score = findings score + 0.75 x ln(P(pattern | causal gene) / P(pattern | other candidate))`. A pattern is where the variant came from and whether it is predicted to stop the gene. Counts are in `data/dev/variant_evidence.json`: 306 published solved fetuses with ACMG codes, and the candidate genes of four healthy families.

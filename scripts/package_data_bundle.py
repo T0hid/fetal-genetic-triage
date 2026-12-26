@@ -28,6 +28,7 @@ REDISTRIBUTABLE_INCLUDE = [
     "dev/gnomad_v4_constraint.json",
     "dev/v2_locked_weights.json",
     "dev/pp4_v2_calibration_v3.json",
+    "dev/pp4_calibration_v4.json",
     "dev/pp4_v2_calibration.json",
     "dev/shortlist_calibration.json",
     "dev/pretest_list_evidence.json",

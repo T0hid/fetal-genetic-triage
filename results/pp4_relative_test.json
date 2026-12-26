@@ -1,0 +1,1160 @@
+{
+  "calibration": "pp4_calibration_v4.json",
+  "wrong_genes": "every other established gene solved in the same group of studies",
+  "groups": {
+    "omim_free:holdout": {
+      "fetuses": 101,
+      "not_assessed": 3,
+      "wrong_genes": 85
+    },
+    "omim_free:later": {
+      "fetuses": 104,
+      "not_assessed": 2,
+      "wrong_genes": 77
+    },
+    "omim_free:extra": {
+      "fetuses": 521,
+      "not_assessed": 39,
+      "wrong_genes": 255
+    },
+    "omim_free:holdout_and_later": {
+      "fetuses": 205,
+      "not_assessed": 5,
+      "wrong_genes": 142
+    },
+    "plugin:holdout": {
+      "fetuses": 101,
+      "not_assessed": 3,
+      "wrong_genes": 85
+    },
+    "plugin:later": {
+      "fetuses": 104,
+      "not_assessed": 2,
+      "wrong_genes": 77
+    },
+    "plugin:extra": {
+      "fetuses": 521,
+      "not_assessed": 39,
+      "wrong_genes": 255
+    },
+    "plugin:holdout_and_later": {
+      "fetuses": 205,
+      "not_assessed": 5,
+      "wrong_genes": 142
+    }
+  },
+  "models": {
+    "omim_free_human_clinical_only": {
+      "holdout": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 11.671,
+            "ci95": [
+              6.429,
+              18.271
+            ],
+            "lower95_one_sided": 7.064,
+            "gene_resampled_lower95": 6.88,
+            "causal": 14,
+            "fetuses": 101,
+            "wrong": 96,
+            "wrong_pairs": 8083
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 2.594,
+            "ci95": [
+              1.638,
+              3.718
+            ],
+            "lower95_one_sided": 1.778,
+            "gene_resampled_lower95": 1.756,
+            "causal": 20,
+            "fetuses": 101,
+            "wrong": 617,
+            "wrong_pairs": 8083
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 5.322,
+            "ci95": [
+              3.637,
+              7.252
+            ],
+            "lower95_one_sided": 3.856,
+            "gene_resampled_lower95": 3.792,
+            "causal": 26,
+            "fetuses": 101,
+            "wrong": 391,
+            "wrong_pairs": 8083
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 1.461,
+            "ci95": [
+              0.643,
+              2.403
+            ],
+            "lower95_one_sided": 0.761,
+            "gene_resampled_lower95": 0.783,
+            "causal": 9,
+            "fetuses": 101,
+            "wrong": 493,
+            "wrong_pairs": 8083
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 1.971,
+            "ci95": [
+              1.155,
+              2.817
+            ],
+            "lower95_one_sided": 1.263,
+            "gene_resampled_lower95": 1.327,
+            "causal": 18,
+            "fetuses": 101,
+            "wrong": 731,
+            "wrong_pairs": 8083
+          }
+        }
+      },
+      "later": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 10.688,
+            "ci95": [
+              5.806,
+              17.158
+            ],
+            "lower95_one_sided": 6.459,
+            "gene_resampled_lower95": 6.439,
+            "causal": 13,
+            "fetuses": 104,
+            "wrong": 90,
+            "wrong_pairs": 7695
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 5.262,
+            "ci95": [
+              3.842,
+              6.913
+            ],
+            "lower95_one_sided": 4.033,
+            "gene_resampled_lower95": 4.081,
+            "causal": 33,
+            "fetuses": 104,
+            "wrong": 464,
+            "wrong_pairs": 7695
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 8.478,
+            "ci95": [
+              6.164,
+              11.114
+            ],
+            "lower95_one_sided": 6.547,
+            "gene_resampled_lower95": 6.409,
+            "causal": 33,
+            "fetuses": 104,
+            "wrong": 288,
+            "wrong_pairs": 7695
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 1.879,
+            "ci95": [
+              0.996,
+              2.992
+            ],
+            "lower95_one_sided": 1.125,
+            "gene_resampled_lower95": 1.113,
+            "causal": 13,
+            "fetuses": 104,
+            "wrong": 512,
+            "wrong_pairs": 7695
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 1.662,
+            "ci95": [
+              0.985,
+              2.439
+            ],
+            "lower95_one_sided": 1.068,
+            "gene_resampled_lower95": 1.083,
+            "causal": 17,
+            "fetuses": 104,
+            "wrong": 757,
+            "wrong_pairs": 7695
+          }
+        }
+      },
+      "extra": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 28.509,
+            "ci95": [
+              23.077,
+              34.572
+            ],
+            "lower95_one_sided": 23.831,
+            "gene_resampled_lower95": 20.648,
+            "causal": 88,
+            "fetuses": 521,
+            "wrong": 744,
+            "wrong_pairs": 125575
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 5.834,
+            "ci95": [
+              5.094,
+              6.53
+            ],
+            "lower95_one_sided": 5.222,
+            "gene_resampled_lower95": 4.833,
+            "causal": 167,
+            "fetuses": 521,
+            "wrong": 6899,
+            "wrong_pairs": 125575
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 14.064,
+            "ci95": [
+              12.305,
+              15.848
+            ],
+            "lower95_one_sided": 12.582,
+            "gene_resampled_lower95": 10.629,
+            "causal": 188,
+            "fetuses": 521,
+            "wrong": 3222,
+            "wrong_pairs": 125575
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 3.126,
+            "ci95": [
+              2.553,
+              3.734
+            ],
+            "lower95_one_sided": 2.648,
+            "gene_resampled_lower95": 2.639,
+            "causal": 85,
+            "fetuses": 521,
+            "wrong": 6553,
+            "wrong_pairs": 125575
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 1.477,
+            "ci95": [
+              1.161,
+              1.799
+            ],
+            "lower95_one_sided": 1.212,
+            "gene_resampled_lower95": 1.12,
+            "causal": 67,
+            "fetuses": 521,
+            "wrong": 10931,
+            "wrong_pairs": 125575
+          }
+        }
+      },
+      "holdout_and_later": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 14.295,
+            "ci95": [
+              9.455,
+              19.55
+            ],
+            "lower95_one_sided": 10.206,
+            "gene_resampled_lower95": 9.775,
+            "causal": 27,
+            "fetuses": 205,
+            "wrong": 255,
+            "wrong_pairs": 27677
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 4.3,
+            "ci95": [
+              3.296,
+              5.348
+            ],
+            "lower95_one_sided": 3.497,
+            "gene_resampled_lower95": 3.409,
+            "causal": 53,
+            "fetuses": 205,
+            "wrong": 1664,
+            "wrong_pairs": 27677
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 7.91,
+            "ci95": [
+              6.209,
+              9.692
+            ],
+            "lower95_one_sided": 6.435,
+            "gene_resampled_lower95": 6.337,
+            "causal": 59,
+            "fetuses": 205,
+            "wrong": 1007,
+            "wrong_pairs": 27677
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 1.833,
+            "ci95": [
+              1.169,
+              2.573
+            ],
+            "lower95_one_sided": 1.247,
+            "gene_resampled_lower95": 1.247,
+            "causal": 22,
+            "fetuses": 205,
+            "wrong": 1620,
+            "wrong_pairs": 27677
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 1.874,
+            "ci95": [
+              1.34,
+              2.48
+            ],
+            "lower95_one_sided": 1.398,
+            "gene_resampled_lower95": 1.384,
+            "causal": 35,
+            "fetuses": 205,
+            "wrong": 2521,
+            "wrong_pairs": 27677
+          }
+        }
+      }
+    },
+    "omim_free_multimodal_pure": {
+      "holdout": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 8.636,
+            "ci95": [
+              4.834,
+              13.028
+            ],
+            "lower95_one_sided": 5.336,
+            "gene_resampled_lower95": 5.336,
+            "causal": 15,
+            "fetuses": 101,
+            "wrong": 139,
+            "wrong_pairs": 8083
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 3.652,
+            "ci95": [
+              1.798,
+              5.915
+            ],
+            "lower95_one_sided": 2.036,
+            "gene_resampled_lower95": 2.026,
+            "causal": 12,
+            "fetuses": 101,
+            "wrong": 263,
+            "wrong_pairs": 8083
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 4.668,
+            "ci95": [
+              3.234,
+              6.249
+            ],
+            "lower95_one_sided": 3.441,
+            "gene_resampled_lower95": 3.39,
+            "causal": 28,
+            "fetuses": 101,
+            "wrong": 480,
+            "wrong_pairs": 8083
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 1.823,
+            "ci95": [
+              1.114,
+              2.608
+            ],
+            "lower95_one_sided": 1.18,
+            "gene_resampled_lower95": 1.128,
+            "causal": 18,
+            "fetuses": 101,
+            "wrong": 790,
+            "wrong_pairs": 8083
+          }
+        }
+      },
+      "later": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 11.581,
+            "ci95": [
+              7.22,
+              16.913
+            ],
+            "lower95_one_sided": 7.828,
+            "gene_resampled_lower95": 7.787,
+            "causal": 18,
+            "fetuses": 104,
+            "wrong": 115,
+            "wrong_pairs": 7695
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 5.44,
+            "ci95": [
+              2.946,
+              8.258
+            ],
+            "lower95_one_sided": 3.311,
+            "gene_resampled_lower95": 3.456,
+            "causal": 15,
+            "fetuses": 104,
+            "wrong": 204,
+            "wrong_pairs": 7695
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 6.71,
+            "ci95": [
+              5.018,
+              8.704
+            ],
+            "lower95_one_sided": 5.333,
+            "gene_resampled_lower95": 5.056,
+            "causal": 37,
+            "fetuses": 104,
+            "wrong": 408,
+            "wrong_pairs": 7695
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 1.403,
+            "ci95": [
+              0.788,
+              2.105
+            ],
+            "lower95_one_sided": 0.871,
+            "gene_resampled_lower95": 0.835,
+            "causal": 15,
+            "fetuses": 104,
+            "wrong": 791,
+            "wrong_pairs": 7695
+          }
+        }
+      },
+      "extra": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 26.044,
+            "ci95": [
+              21.621,
+              31.036
+            ],
+            "lower95_one_sided": 22.383,
+            "gene_resampled_lower95": 18.817,
+            "causal": 110,
+            "fetuses": 521,
+            "wrong": 1018,
+            "wrong_pairs": 125575
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 9.712,
+            "ci95": [
+              8.092,
+              11.443
+            ],
+            "lower95_one_sided": 8.311,
+            "gene_resampled_lower95": 7.139,
+            "causal": 99,
+            "fetuses": 521,
+            "wrong": 2457,
+            "wrong_pairs": 125575
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 12.537,
+            "ci95": [
+              11.047,
+              14.007
+            ],
+            "lower95_one_sided": 11.29,
+            "gene_resampled_lower95": 9.813,
+            "causal": 208,
+            "fetuses": 521,
+            "wrong": 3999,
+            "wrong_pairs": 125575
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 2.33,
+            "ci95": [
+              1.957,
+              2.71
+            ],
+            "lower95_one_sided": 2.019,
+            "gene_resampled_lower95": 1.887,
+            "causal": 110,
+            "fetuses": 521,
+            "wrong": 11378,
+            "wrong_pairs": 125575
+          }
+        }
+      },
+      "holdout_and_later": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 12.766,
+            "ci95": [
+              9.076,
+              16.932
+            ],
+            "lower95_one_sided": 9.56,
+            "gene_resampled_lower95": 9.227,
+            "causal": 33,
+            "fetuses": 205,
+            "wrong": 349,
+            "wrong_pairs": 27677
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 5.49,
+            "ci95": [
+              3.595,
+              7.544
+            ],
+            "lower95_one_sided": 3.886,
+            "gene_resampled_lower95": 3.898,
+            "causal": 27,
+            "fetuses": 205,
+            "wrong": 664,
+            "wrong_pairs": 27677
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 6.91,
+            "ci95": [
+              5.518,
+              8.337
+            ],
+            "lower95_one_sided": 5.726,
+            "gene_resampled_lower95": 5.585,
+            "causal": 65,
+            "fetuses": 205,
+            "wrong": 1270,
+            "wrong_pairs": 27677
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 1.714,
+            "ci95": [
+              1.178,
+              2.282
+            ],
+            "lower95_one_sided": 1.259,
+            "gene_resampled_lower95": 1.224,
+            "causal": 33,
+            "fetuses": 205,
+            "wrong": 2600,
+            "wrong_pairs": 27677
+          }
+        }
+      }
+    },
+    "plugin_human_clinical_only": {
+      "holdout": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 17.056,
+            "ci95": [
+              8.754,
+              28.387
+            ],
+            "lower95_one_sided": 9.845,
+            "gene_resampled_lower95": 10.593,
+            "causal": 13,
+            "fetuses": 101,
+            "wrong": 61,
+            "wrong_pairs": 8083
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 3.373,
+            "ci95": [
+              2.504,
+              4.28
+            ],
+            "lower95_one_sided": 2.62,
+            "gene_resampled_lower95": 2.614,
+            "causal": 37,
+            "fetuses": 101,
+            "wrong": 878,
+            "wrong_pairs": 8083
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 5.263,
+            "ci95": [
+              3.706,
+              7.026
+            ],
+            "lower95_one_sided": 3.938,
+            "gene_resampled_lower95": 3.921,
+            "causal": 29,
+            "fetuses": 101,
+            "wrong": 441,
+            "wrong_pairs": 8083
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 2.387,
+            "ci95": [
+              1.596,
+              3.219
+            ],
+            "lower95_one_sided": 1.681,
+            "gene_resampled_lower95": 1.691,
+            "causal": 21,
+            "fetuses": 101,
+            "wrong": 704,
+            "wrong_pairs": 8083
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 2.466,
+            "ci95": [
+              1.212,
+              4.003
+            ],
+            "lower95_one_sided": 1.348,
+            "gene_resampled_lower95": 1.353,
+            "causal": 11,
+            "fetuses": 101,
+            "wrong": 357,
+            "wrong_pairs": 8083
+          }
+        }
+      },
+      "later": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 10.435,
+            "ci95": [
+              5.222,
+              16.959
+            ],
+            "lower95_one_sided": 5.92,
+            "gene_resampled_lower95": 5.955,
+            "causal": 11,
+            "fetuses": 104,
+            "wrong": 78,
+            "wrong_pairs": 7695
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 5.54,
+            "ci95": [
+              4.286,
+              6.903
+            ],
+            "lower95_one_sided": 4.451,
+            "gene_resampled_lower95": 4.454,
+            "causal": 45,
+            "fetuses": 104,
+            "wrong": 601,
+            "wrong_pairs": 7695
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 8.45,
+            "ci95": [
+              6.333,
+              10.854
+            ],
+            "lower95_one_sided": 6.64,
+            "gene_resampled_lower95": 6.595,
+            "causal": 37,
+            "fetuses": 104,
+            "wrong": 324,
+            "wrong_pairs": 7695
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 2.722,
+            "ci95": [
+              1.715,
+              3.94
+            ],
+            "lower95_one_sided": 1.859,
+            "gene_resampled_lower95": 1.853,
+            "causal": 22,
+            "fetuses": 104,
+            "wrong": 598,
+            "wrong_pairs": 7695
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 0.755,
+            "ci95": [
+              0.174,
+              1.583
+            ],
+            "lower95_one_sided": 0.196,
+            "gene_resampled_lower95": 0.196,
+            "causal": 4,
+            "fetuses": 104,
+            "wrong": 392,
+            "wrong_pairs": 7695
+          }
+        }
+      },
+      "extra": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 34.313,
+            "ci95": [
+              27.218,
+              41.808
+            ],
+            "lower95_one_sided": 28.304,
+            "gene_resampled_lower95": 25.474,
+            "causal": 82,
+            "fetuses": 521,
+            "wrong": 576,
+            "wrong_pairs": 125575
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 5.078,
+            "ci95": [
+              4.574,
+              5.579
+            ],
+            "lower95_one_sided": 4.657,
+            "gene_resampled_lower95": 4.434,
+            "causal": 213,
+            "fetuses": 521,
+            "wrong": 10110,
+            "wrong_pairs": 125575
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 13.508,
+            "ci95": [
+              11.956,
+              15.064
+            ],
+            "lower95_one_sided": 12.222,
+            "gene_resampled_lower95": 11.213,
+            "causal": 204,
+            "fetuses": 521,
+            "wrong": 3640,
+            "wrong_pairs": 125575
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 2.969,
+            "ci95": [
+              2.53,
+              3.447
+            ],
+            "lower95_one_sided": 2.582,
+            "gene_resampled_lower95": 2.553,
+            "causal": 106,
+            "fetuses": 521,
+            "wrong": 8604,
+            "wrong_pairs": 125575
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 1.238,
+            "ci95": [
+              0.784,
+              1.722
+            ],
+            "lower95_one_sided": 0.861,
+            "gene_resampled_lower95": 0.818,
+            "causal": 24,
+            "fetuses": 521,
+            "wrong": 4674,
+            "wrong_pairs": 125575
+          }
+        }
+      },
+      "holdout_and_later": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 17.327,
+            "ci95": [
+              11.25,
+              24.142
+            ],
+            "lower95_one_sided": 12.208,
+            "gene_resampled_lower95": 12.065,
+            "causal": 24,
+            "fetuses": 205,
+            "wrong": 187,
+            "wrong_pairs": 27677
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 4.711,
+            "ci95": [
+              3.896,
+              5.568
+            ],
+            "lower95_one_sided": 4.047,
+            "gene_resampled_lower95": 3.994,
+            "causal": 82,
+            "fetuses": 205,
+            "wrong": 2350,
+            "wrong_pairs": 27677
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 7.715,
+            "ci95": [
+              6.196,
+              9.294
+            ],
+            "lower95_one_sided": 6.412,
+            "gene_resampled_lower95": 6.365,
+            "causal": 66,
+            "fetuses": 205,
+            "wrong": 1155,
+            "wrong_pairs": 27677
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 2.669,
+            "ci95": [
+              1.976,
+              3.422
+            ],
+            "lower95_one_sided": 2.079,
+            "gene_resampled_lower95": 2.041,
+            "causal": 43,
+            "fetuses": 205,
+            "wrong": 2175,
+            "wrong_pairs": 27677
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 1.593,
+            "ci95": [
+              0.857,
+              2.402
+            ],
+            "lower95_one_sided": 0.957,
+            "gene_resampled_lower95": 1.008,
+            "causal": 15,
+            "fetuses": 205,
+            "wrong": 1271,
+            "wrong_pairs": 27677
+          }
+        }
+      }
+    },
+    "plugin_multimodal_pure": {
+      "holdout": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 13.798,
+            "ci95": [
+              7.622,
+              21.344
+            ],
+            "lower95_one_sided": 8.72,
+            "gene_resampled_lower95": 8.247,
+            "causal": 15,
+            "fetuses": 101,
+            "wrong": 87,
+            "wrong_pairs": 8083
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 3.638,
+            "ci95": [
+              2.421,
+              4.934
+            ],
+            "lower95_one_sided": 2.595,
+            "gene_resampled_lower95": 2.434,
+            "causal": 28,
+            "fetuses": 101,
+            "wrong": 616,
+            "wrong_pairs": 8083
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 5.852,
+            "ci95": [
+              4.296,
+              7.622
+            ],
+            "lower95_one_sided": 4.494,
+            "gene_resampled_lower95": 4.483,
+            "causal": 34,
+            "fetuses": 101,
+            "wrong": 465,
+            "wrong_pairs": 8083
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 1.738,
+            "ci95": [
+              1.061,
+              2.443
+            ],
+            "lower95_one_sided": 1.179,
+            "gene_resampled_lower95": 1.12,
+            "causal": 20,
+            "fetuses": 101,
+            "wrong": 921,
+            "wrong_pairs": 8083
+          }
+        }
+      },
+      "later": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 12.045,
+            "ci95": [
+              6.792,
+              18.775
+            ],
+            "lower95_one_sided": 7.398,
+            "gene_resampled_lower95": 7.627,
+            "causal": 14,
+            "fetuses": 104,
+            "wrong": 86,
+            "wrong_pairs": 7695
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 5.793,
+            "ci95": [
+              4.204,
+              7.548
+            ],
+            "lower95_one_sided": 4.487,
+            "gene_resampled_lower95": 4.362,
+            "causal": 35,
+            "fetuses": 104,
+            "wrong": 447,
+            "wrong_pairs": 7695
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 7.949,
+            "ci95": [
+              6.047,
+              10.152
+            ],
+            "lower95_one_sided": 6.345,
+            "gene_resampled_lower95": 6.166,
+            "causal": 39,
+            "fetuses": 104,
+            "wrong": 363,
+            "wrong_pairs": 7695
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 2.002,
+            "ci95": [
+              1.221,
+              2.856
+            ],
+            "lower95_one_sided": 1.328,
+            "gene_resampled_lower95": 1.401,
+            "causal": 21,
+            "fetuses": 104,
+            "wrong": 776,
+            "wrong_pairs": 7695
+          }
+        }
+      },
+      "extra": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 32.736,
+            "ci95": [
+              26.918,
+              39.076
+            ],
+            "lower95_one_sided": 27.75,
+            "gene_resampled_lower95": 24.898,
+            "causal": 102,
+            "fetuses": 521,
+            "wrong": 751,
+            "wrong_pairs": 125575
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 6.853,
+            "ci95": [
+              6.026,
+              7.736
+            ],
+            "lower95_one_sided": 6.148,
+            "gene_resampled_lower95": 5.433,
+            "causal": 165,
+            "fetuses": 521,
+            "wrong": 5803,
+            "wrong_pairs": 125575
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 13.434,
+            "ci95": [
+              11.894,
+              14.97
+            ],
+            "lower95_one_sided": 12.132,
+            "gene_resampled_lower95": 11.119,
+            "causal": 207,
+            "fetuses": 521,
+            "wrong": 3714,
+            "wrong_pairs": 125575
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 2.785,
+            "ci95": [
+              2.393,
+              3.198
+            ],
+            "lower95_one_sided": 2.449,
+            "gene_resampled_lower95": 2.443,
+            "causal": 131,
+            "fetuses": 521,
+            "wrong": 11337,
+            "wrong_pairs": 125575
+          }
+        }
+      },
+      "holdout_and_later": {
+        "now": {
+          "PP4_Moderate_Plus": {
+            "points": 3,
+            "lr": 15.599,
+            "ci95": [
+              10.78,
+              20.953
+            ],
+            "lower95_one_sided": 11.469,
+            "gene_resampled_lower95": 10.913,
+            "causal": 29,
+            "fetuses": 205,
+            "wrong": 251,
+            "wrong_pairs": 27677
+          },
+          "PP4_Supporting": {
+            "points": 1,
+            "lr": 5.463,
+            "ci95": [
+              4.28,
+              6.727
+            ],
+            "lower95_one_sided": 4.466,
+            "gene_resampled_lower95": 4.346,
+            "causal": 63,
+            "fetuses": 205,
+            "wrong": 1557,
+            "wrong_pairs": 27677
+          }
+        },
+        "before": {
+          "PP4_Strong": {
+            "points": 4,
+            "lr": 8.052,
+            "ci95": [
+              6.648,
+              9.645
+            ],
+            "lower95_one_sided": 6.87,
+            "gene_resampled_lower95": 6.67,
+            "causal": 73,
+            "fetuses": 205,
+            "wrong": 1224,
+            "wrong_pairs": 27677
+          },
+          "PP4_Moderate": {
+            "points": 2,
+            "lr": 1.954,
+            "ci95": [
+              1.427,
+              2.494
+            ],
+            "lower95_one_sided": 1.516,
+            "gene_resampled_lower95": 1.486,
+            "causal": 41,
+            "fetuses": 205,
+            "wrong": 2833,
+            "wrong_pairs": 27677
+          }
+        }
+      }
+    }
+  }
+}
