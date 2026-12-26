@@ -703,7 +703,6 @@ textarea { min-height: 180px; }
 #v2-pp4-detail, #results, .stepbox { scroll-margin-top: 84px; }
 .is-bad { color: var(--danger); }
 .intro__lead { margin-top: var(--s-2); color: var(--ink-2); max-width: 68ch; }
-.intro__rule { margin-top: var(--s-2); font-size: var(--t-14); font-weight: 600; color: var(--warn); }
 .empty .steps li { grid-template-columns: 36px 1fr; padding: var(--s-4) 0; align-items: center; }
 .empty .steps li:last-child { border-bottom: 0; }
 .empty .steps__n { font-size: var(--t-28); }

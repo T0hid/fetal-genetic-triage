@@ -33,7 +33,6 @@ SIG = colors.HexColor("#a4472a")
 WARN = colors.HexColor("#7f5200")
 WARN_SOFT = colors.HexColor("#f8eed9")
 
-FOOTER_NOTE = "Research prototype. Not clinically validated. Do not use for patient care."
 _REGISTERED = False
 
 
@@ -159,7 +158,6 @@ def build_pdf(res: dict, patient: dict, report_text: str | None = None) -> bytes
         # footer
         c.line(margin, margin + 6 * mm, W - margin, margin + 6 * mm)
         c.setFont("Sans", 7)
-        c.drawString(margin, margin + 2 * mm, FOOTER_NOTE)
         c.drawRightString(W - margin, margin + 2 * mm, f"Page {doc.page}")
         c.restoreState()
 
@@ -178,7 +176,7 @@ def build_pdf(res: dict, patient: dict, report_text: str | None = None) -> bytes
 
     if tp.get("withheld"):
         story = [_p("Review required", S["h1"]), _p(tp["summary"], S["body"]),
-                 _p(res["disclaimer"], S["body"]), _p(res["case_id"], S["label"])]
+                 _p(res["case_id"], S["label"])]
         for finding in res["findings"]:
             story.append(_p(f"{finding['status']} | {finding['label']} | {finding['hpo_id']}", S["body"]))
         doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
@@ -453,7 +451,6 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
         c.line(margin, H - margin - 11 * mm, W - margin, H - margin - 11 * mm)
         c.line(margin, margin + 6 * mm, W - margin, margin + 6 * mm)
         c.setFont("Sans", 7)
-        c.drawString(margin, margin + 2 * mm, FOOTER_NOTE)
         c.drawRightString(W - margin, margin + 2 * mm, f"Page {doc.page}")
         c.restoreState()
 
@@ -470,11 +467,10 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
     layers = pp4_res.get("layer_scores") or {}
 
     story = []
-    story.append(_p(f"RESEARCH USE ONLY — Prenatal PP4 Evidence Sheet: {pp4_res.get('gene', '')}", S["h1"]))
+    story.append(_p(f"Prenatal PP4 Evidence Sheet: {pp4_res.get('gene', '')}", S["h1"]))
     story.append(Spacer(1, 1.5 * mm))
     story.append(_p(
-        "RESEARCH PROTOTYPE ONLY — NOT CLINICALLY VALIDATED FOR PATIENT CARE OR AUTOMATIC VUS UPGRADES. "
-        "Exclusive-interval research calibration informed by Tavtigian et al. (2018/2020) and Biesecker et al. "
+        "Exclusive-interval calibration informed by Tavtigian et al. (2018/2020) and Biesecker et al. "
         "(AJHG 2024; PP1+PP4 <= +5 locus cap; VeryStrong disabled). Requires accredited clinical scientist review.",
         S["body"],
     ))
@@ -627,8 +623,6 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
     if studies:
         st_str = "; ".join(f"{s['study']} (n={s['n_cases']}, {s.get('doi', '')})" for s in studies[:6])
         story.append(_p(f"Curated prenatal cohorts: {st_str}", S["small"]))
-    story.append(Spacer(1, 2 * mm))
-    story.append(_p(pp4_res.get("advisory_note", ""), S["small"]))
 
     doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
     return buf.getvalue()
@@ -667,7 +661,6 @@ def build_case_pdf(result: dict) -> bytes:
         c.setFont("Sans", 7)
         c.setFillColor(INK3)
         c.drawRightString(W - margin, H - margin - 5.6 * mm, f"{case['case_id']}  {provenance['created']}")
-        c.drawString(margin, margin + 2 * mm, FOOTER_NOTE)
         c.drawRightString(W - margin, margin + 2 * mm, f"Page {doc.page}")
         c.restoreState()
 
@@ -677,7 +670,7 @@ def build_case_pdf(result: dict) -> bytes:
     story = [_p("Shortlist for review" if listed else "Deferred to scientist review", S["h1"]), Spacer(1, 2 * mm)]
     story += [_p(", ".join(outcome["genes"]), S["value"])] if listed else [
         _p(r, S["body"]) for r in outcome["deferral_reasons"]]
-    story += [_p(result["disclaimer"], S["body"]), _p(outcome["filter_loss_note"], S["small"]), Spacer(1, 3 * mm)]
+    story += [_p(outcome["filter_loss_note"], S["small"]), Spacer(1, 3 * mm)]
 
     story.append(_section("01", "Case and inputs", S))
     verified = "verified" if case["relationships_verified"] else "not verified"

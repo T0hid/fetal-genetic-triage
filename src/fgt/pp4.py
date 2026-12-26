@@ -913,8 +913,7 @@ def assign_pp4_tier(score: float, calibration: dict | None) -> dict[str, Any]:
                 "status_reason": (
                     f"Score {score:.3f} falls in exclusive calibrated interval "
                     f"[{entry['threshold']:.3f}, {entry.get('upper_threshold') or 'inf'}) "
-                    f"(development interval LR={entry['interval_lr']}, cluster lo95={entry['interval_lo95_onesided']} >= {target_plr}). "
-                    "Research use only; requires prospective variant-level clinical validation."
+                    f"(development interval LR={entry['interval_lr']}, cluster lo95={entry['interval_lo95_onesided']} >= {target_plr})."
                 ),
                 "score": round(float(score), 4),
                 "cutoff_used": entry["threshold"],

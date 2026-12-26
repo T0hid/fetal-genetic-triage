@@ -205,7 +205,7 @@
         ${matched.length ? items(matched.map((m) => `${esc(m.label || m.hpo_id)} (${esc(m.status || "present")})`)) : `<p class="muted">None matched.</p>`}</div>
       ${alleles.length ? `<div><h3 class="v2-h">Research point count</h3>
         ${items(alleles.map((a) => `Allele ${esc(a.allele_index)}: other ${esc(a.other_non_pp1_pp4_points)}, PP1 ${esc(a.pp1_points)}, PP4 ${esc(a.pp4_points_applied_after_cap)}${a.locus_cap_applied ? " (capped)" : ""}. Total <strong>${esc(a.research_points_with_capped_pp4)}</strong>`))}</div>` : ""}
-      <p class="alert alert--warn">This is a research estimate. It does not change the class of any variant.</p>
+      <p class="muted">This check does not change the class of any variant.</p>
       <div class="v2-actions"><button type="button" class="btn btn--primary" id="v2-dl-pdf">Download PDF</button></div>
       <div>
         ${fold("What else to look for on a scan", (d.targeted_scan_cues || []).length ? items(d.targeted_scan_cues.slice(0, 5).map((c) => `<strong>${esc(c.structure)}</strong>: ${esc(c.label)}. ${esc(c.reason)}`)) : "")}
@@ -217,8 +217,7 @@
           <table class="v2-tbl"><thead><tr><th>Part</th><th>Score</th></tr></thead><tbody>
             <tr><td>Phenotype score</td><td class="mono">${Number(d.v2_pure_phenotype_score ?? 0).toFixed(3)}</td></tr>
             ${Object.entries(d.layer_scores || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="mono">${Number(v).toFixed(3)}</td></tr>`).join("")}
-          </tbody></table>
-          <p class="muted">${esc(d.advisory_note)}</p>`)}
+          </tbody></table>`)}
       </div>
     `;
 

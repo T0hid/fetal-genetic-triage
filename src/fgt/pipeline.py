@@ -84,7 +84,7 @@ class Triage:
                                 context, definite=list(present), ga_weeks=ga_weeks)
         # Keep the API field, but derive it from the same decision shown on screen.
         r = {"test": path["summary"], "reasons": [path["answer"]["reason"]],
-             "caveats": [DISCLAIMER], "panel_genes": [x["gene"] for x in sd["virtual_panel"] if x["tier"] == 1]}
+             "caveats": [], "panel_genes": [x["gene"] for x in sd["virtual_panel"] if x["tier"] == 1]}
         strategy = self.scorer.strategy_for(ga_weeks, first_trimester_scan)
         look = self.nextlook.suggest(s.posterior, list(present), list(absent), list(uncertain), ga_weeks,
                                      cardiac_protocol, strategy)

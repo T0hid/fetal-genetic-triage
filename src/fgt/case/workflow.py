@@ -256,7 +256,7 @@ def write_outputs(result: dict, audits: list[AlleleAudit], directory: str | Path
 
 def summary_text(result: dict) -> str:
     case, outcome, filtering = result["case"], result["outcome"], result["filtering"]
-    lines = [f"PRENATAL CASE {case['case_id']}  ({result['disclaimer']})",
+    lines = [f"PRENATAL CASE {case['case_id']}",
              f"Input: {case['family_structure'].replace('_', ' ')}, {case['genome_build']}",
              "Present findings: " + (", ".join(f["label"] for f in result["phenotype"]["findings"]
                                                if f["status"] == "present") or "none"),

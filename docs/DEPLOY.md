@@ -129,7 +129,6 @@ To turn it off, delete `ai.conf`, then run the last line again. Set a spending l
 Only with synthetic or published reports. Before putting it on a network:
 
 - Put it behind a reverse proxy with HTTPS and sign-in (for example a university SSO proxy). The app has no user accounts of its own.
-- Leave the "Research use only" line in place; it is part of the page, not a setting.
 - Any public deployment is a decision for the project lead and USyd, not a default.
 
 ## 7. Privacy and security model
