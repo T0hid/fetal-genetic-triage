@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
-<title>Prenatal VCF cases</title>
+<title>VCF analysis | Fetal Genetic Triage</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2322406b'/%3E%3Cpath d='M16 7 7.5 22.5A17.68 17.68 0 0 0 24.5 22.5Z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3Ccircle cx='16' cy='17' r='2.6' fill='%23e7966f'/%3E%3C/svg%3E">
 <script src="/static/theme.js"></script>
 <link rel="stylesheet" href="/static/styles.css">
@@ -19,15 +19,109 @@
     <a class="brand" href="/" aria-label="Fetal Genetic Triage, home">
       <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M16 7 7.5 22.5A17.68 17.68 0 0 0 24.5 22.5Z"/><circle cx="16" cy="17" r="2.6"/></svg>
       <span class="brand__name">Fetal Genetic Triage</span>
-      <span class="brand__ver">v2 · FetalPP4</span>
     </a>
-    <nav class="seg-nav" aria-label="Workflow stage">
-      <a class="seg-nav__btn" href="/">Pre-Sequencing</a>
-      <a class="seg-nav__btn" href="/static/pp4.html">VUS &amp; PP4</a>
-      <a class="seg-nav__btn" href="/static/cases.html" aria-current="page">VCF cases</a>
+    <nav class="seg-nav" aria-label="Tools">
+      <a class="seg-nav__btn" href="/">Scan report</a>
+      <a class="seg-nav__btn" href="/static/cases.html" aria-current="page">VCF analysis</a>
+      <a class="seg-nav__btn" href="/?stage=2">Gene check</a>
     </nav>
-    <div class="topbar__tools">
-      <div class="theme" role="radiogroup" aria-label="Colour theme">
+  </div>
+</header>
+
+<section class="intro intro--narrow" aria-labelledby="intro-title">
+  <div class="wrap">
+    <h1 id="intro-title" class="display">VCF to gene shortlist</h1>
+    <p class="intro__lead">Upload the fetus's VCF, add the scan findings, and get a short list of genes to review. If the evidence is too weak, the tool says so instead.</p>
+    <p class="intro__rule">Research use only. Not clinically validated. Remove names and record numbers first.</p>
+  </div>
+</section>
+
+<main id="cases-main" class="wrap vcf">
+  <p class="alert alert--info" id="vcf-off" role="status">Checking whether VCF analysis is available.</p>
+
+  <form id="vcf-form" novalidate hidden>
+    <section class="panel stepbox" aria-labelledby="s1">
+      <h2 id="s1" class="stepbox__h"><span class="idx">1</span>Add the VCF</h2>
+      <label class="field" id="code-box" hidden><span class="label">Access code</span><input type="password" id="access-code" autocomplete="off"></label>
+        <div class="pick" data-role="fetus">
+          <label class="pick__file"><span class="label">Fetus VCF</span>
+            <input type="file" id="file-fetus" accept=".vcf,.gz,.bgz,.bcf"></label>
+          <p class="field__meta" id="note-fetus">.vcf, .vcf.gz or .bcf</p>
+          <label class="field" id="sample-box-fetus" hidden><span class="label">Which sample?</span><select id="sample-fetus"></select></label>
+        </div>
+      <details class="fund" id="parents">
+        <summary>Add parents <span class="opt">optional, gives inheritance</span></summary>
+        <div class="stepbox__grid">
+        <div class="pick" data-role="mother">
+          <label class="pick__file"><span class="label">Mother VCF</span>
+            <input type="file" id="file-mother" accept=".vcf,.gz,.bgz,.bcf"></label>
+          <p class="field__meta" id="note-mother">Leave empty if she is in the fetus file</p>
+          <label class="field" id="sample-box-mother" hidden><span class="label">Which sample?</span><select id="sample-mother"></select></label>
+          <label class="field"><span class="label">Affected?</span>
+            <select id="affected-mother"><option value="">Not known</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+        </div>
+        <div class="pick" data-role="father">
+          <label class="pick__file"><span class="label">Father VCF</span>
+            <input type="file" id="file-father" accept=".vcf,.gz,.bgz,.bcf"></label>
+          <p class="field__meta" id="note-father">Leave empty if he is in the fetus file</p>
+          <label class="field" id="sample-box-father" hidden><span class="label">Which sample?</span><select id="sample-father"></select></label>
+          <label class="field"><span class="label">Affected?</span>
+            <select id="affected-father"><option value="">Not known</option><option value="no">No</option><option value="yes">Yes</option></select></label>
+        </div>
+        </div>
+      </details>
+      <p class="muted" id="vcf-limits"></p>
+    </section>
+
+    <section class="panel stepbox" aria-labelledby="s2">
+      <h2 id="s2" class="stepbox__h"><span class="idx">2</span>Add the scan findings</h2>
+      <label class="field"><span class="label">Paste the scan report</span>
+        <textarea id="scan-report" rows="5" maxlength="20000" spellcheck="false"></textarea></label>
+      <div class="field">
+        <label class="label" for="hpo-q">Or search for a finding</label>
+        <input type="text" id="hpo-q" autocomplete="off" placeholder="e.g. diaphragmatic hernia">
+        <div class="hits" id="hpo-hits"></div>
+        <div class="picked" id="hpo-picked" aria-label="Findings added"></div>
+      </div>
+      <div class="stepbox__grid">
+        <label class="field"><span class="label">Scan type</span>
+          <select id="exam-type"><option value="ultrasound">Ultrasound</option><option value="fetal_echocardiography">Fetal heart scan</option><option value="fetal_mri">Fetal MRI</option></select></label>
+        <label class="field"><span class="label">Weeks of pregnancy <span class="opt">optional</span></span>
+          <input type="number" id="ga" min="4" max="44" step="0.1" inputmode="decimal"></label>
+        <label class="field"><span class="label">Fetal sex <span class="opt">optional</span></span>
+          <select id="sex"><option value="">Not known</option><option value="female">Female</option><option value="male">Male</option></select></label>
+        <label class="field"><span class="label">Scan done before the genetic result?</span>
+          <select id="before"><option value="">Not known</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+      </div>
+    </section>
+
+    <section class="panel stepbox" aria-labelledby="s3">
+      <h2 id="s3" class="stepbox__h"><span class="idx">3</span>Confirm and run</h2>
+      <label class="check"><input type="checkbox" id="same-fetus"><span class="check__box" aria-hidden="true"></span>
+        <span>The VCF and the scan findings are from the same fetus.</span></label>
+      <label class="check" id="relations-box" hidden><input type="checkbox" id="relations"><span class="check__box" aria-hidden="true"></span>
+        <span>The parent samples have been confirmed as this fetus's parents. Leave empty if not confirmed.</span></label>
+      <button class="btn btn--primary" id="vcf-run" type="submit"><span class="btn__label">Run analysis</span><span class="spinner" aria-hidden="true"></span></button>
+      <p class="muted" id="vcf-privacy"></p>
+      <p class="form-error" id="vcf-error" role="alert" hidden></p>
+    </section>
+  </form>
+
+  <section class="panel stepbox" id="vcf-progress" role="status" hidden>
+    <h2 class="stepbox__h">Analysis running</h2>
+    <p id="vcf-progress-text"></p>
+    <div class="bar"><span id="vcf-bar"></span></div>
+  </section>
+
+  <section class="panel stepbox vcf__result" id="vcf-result" aria-live="polite" tabindex="-1" hidden></section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p class="disclaim">Results must be reviewed by a qualified clinician.</p>
+    <p class="attribution" id="attribution"></p>
+    <p class="build"><span id="mode"><span class="mode__text"></span></span> <span id="build"></span></p>
+    <div class="theme" role="radiogroup" aria-label="Colour theme">
         <button type="button" role="radio" data-theme-set="system" aria-label="Match system theme" title="Match system">
           <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10" rx="1.5"/><path d="M7 17h6M10 13.5V17"/></svg>
         </button>
@@ -38,34 +132,7 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 12.3A7 7 0 0 1 7.7 3.5a7 7 0 1 0 8.8 8.8Z"/></svg>
         </button>
       </div>
-    </div>
   </div>
-</header>
-
-<section class="intro" aria-labelledby="intro-title">
-  <div class="wrap">
-    <h1 id="intro-title" class="display">From a prenatal VCF and scan findings to a gene shortlist, or a deferral.</h1>
-  </div>
-</section>
-
-<main id="cases-main" class="wrap case-review">
-  <section class="panel" aria-labelledby="case-run-title">
-    <h2 id="case-run-title" class="h2">Run a case</h2>
-    <p class="alert alert--warn"><strong>Research use only. Not clinically validated.</strong></p>
-    <p id="case-state" role="status">Loading cases.</p>
-    <form id="case-form" class="case-review__form" hidden>
-      <label class="field">
-        <span class="label">Case manifest on this server</span>
-        <select id="case-name"></select>
-      </label>
-      <button class="btn btn--primary" id="case-run" type="submit">
-        <span class="btn__label">Run case</span>
-        <span class="spinner" aria-hidden="true"></span>
-      </button>
-    </form>
-    <p class="form-error" id="case-error" role="alert" hidden></p>
-  </section>
-  <section class="panel" id="case-result" aria-live="polite" hidden></section>
-</main>
+</footer>
 </body>
 </html>

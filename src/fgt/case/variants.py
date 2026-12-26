@@ -148,6 +148,19 @@ def in_pseudoautosomal(build: str, chrom: str, pos: int) -> bool:
     return regions is not None and any(a <= pos <= b for a, b in regions[build])
 
 
+def inspect_file(path: str | Path) -> tuple[list[str], str | None]:
+    """Sample names in a VCF or BCF, and the genome build when the header gives the length of chromosome 1."""
+    try:
+        with pysam.VariantFile(str(path)) as vf:
+            samples = list(vf.header.samples)
+            lengths = {canonical_contig(c.name): c.length for c in vf.header.contigs.values()}
+    except (OSError, ValueError) as exc:
+        raise CaseInputError("This file cannot be read as VCF or BCF, or it is incomplete") from exc
+    if not samples:
+        raise CaseInputError("This VCF has no sample genotypes")
+    return samples, next((b for b, n in CHR1_LENGTH.items() if lengths.get("1") == n), None)
+
+
 def _open(member: Member, reference: Reference) -> tuple[pysam.VariantFile, bool]:
     try:
         vf = pysam.VariantFile(str(member.vcf))

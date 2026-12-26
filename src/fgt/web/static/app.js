@@ -77,7 +77,7 @@ async function api(path, body) {
 /* ---------------------------------------------------------------- boot */
 async function boot() {
   const report = $("#report");
-  report.addEventListener("input", () => { reportChanged(); markExample(null); });
+  report.addEventListener("input", reportChanged);
   report.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); analyse(); } });
   $("#form").addEventListener("submit", (e) => { e.preventDefault(); analyse(); });
   $("#clear").addEventListener("click", () => { report.value = ""; report.dispatchEvent(new Event("input")); showEmpty(); report.focus(); });
@@ -90,19 +90,13 @@ async function boot() {
   setupUpload();
 
   try {
-    const [cfg, ex] = await Promise.all([api("/api/config"), api("/api/examples")]);
+    const cfg = await api("/api/config");
     state.config = cfg;
     renderMode(cfg);
     $("#attribution").textContent = cfg.attribution;
     const kb = cfg.knowledge_base || {};
-    $("#ver").textContent = `v${cfg.version}`;
-    $("#build").textContent = `v${cfg.version} · ${kb.hpo_version || "HPO"} · ${kb.n_diseases || "?"} monogenic disease models · sources ${cfg.sources.join(", ")} · extractor: ${cfg.extractor}`;
+    $("#build").textContent = `v${cfg.version} · ${kb.hpo_version || "HPO"} · ${cfg.sources.join(", ")}`;
     report.maxLength = cfg.max_report_chars;
-    const box = $("#examples");
-    for (const e of ex) {
-      box.append(h("button", { type: "button", class: "chip-btn", "aria-pressed": "false", "data-id": e.id,
-        onclick: () => { report.value = e.text; reportChanged(); markExample(e.id); } }, e.title));
-    }
   } catch (err) {
     const m = $("#mode"); m.dataset.state = "down"; $(".mode__text", m).textContent = "Server not reachable";
   }
@@ -111,7 +105,6 @@ async function boot() {
 /* Agreeing to AI reading covers one report: a different text needs a new tick. */
 function reportChanged() {
   const v = $("#report").value;
-  $("#count").textContent = v.length.toLocaleString();
   if (state.readText != null && v.trim() !== state.readText) { showEmpty(); const ai = $("#ai"); if (ai) ai.checked = false; state.readText = null; }
 }
 const remoteAI = () => !!(state.config?.llm.enabled && state.config.llm.remote);
@@ -123,14 +116,10 @@ function nameInText(text) {
   return words.find((w) => inText.has(w)) || null;
 }
 
-function markExample(id) {
-  document.querySelectorAll("#examples .chip-btn").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
-}
-
 function renderMode(cfg) {
   const m = $("#mode"), t = $(".mode__text", m);
   if (cfg.llm.enabled && cfg.llm.remote) {
-    m.dataset.state = "local"; t.textContent = "Rules on this server · AI reading optional";
+    m.dataset.state = "local"; t.textContent = "Rules on this server, AI reading optional.";
     m.title = `AI reading sends the report text to ${cfg.llm.host}, only for reports where you tick the box.`;
     $("#ai-box").hidden = false;
     const short = $("#ai-short");
@@ -143,7 +132,7 @@ function renderMode(cfg) {
     m.dataset.state = "local"; t.textContent = `${cfg.extractor} · local model`;
     m.title = `Models: ${cfg.llm.models.join(", ")} at ${cfg.llm.host}`;
   } else {
-    m.dataset.state = "local"; t.textContent = "Rules only · runs on this server";
+    m.dataset.state = "local"; t.textContent = "Reports are read on this server only.";
     m.title = "No language model configured. Deterministic rule extractor.";
   }
 }
@@ -160,7 +149,7 @@ function formError(msg) { const e = $("#form-error"); e.hidden = !msg; e.textCon
 async function analyse() {
   const text = $("#report").value.trim();
   const caseId = $("#caseid").value.trim() || "case-1";
-  if (!text) { formError("Paste a report first, or load a synthetic example."); $("#report").focus(); return; }
+  if (!text) { formError("Add a report first."); $("#report").focus(); return; }
   if (!/^[A-Za-z0-9._-]+$/.test(caseId)) { const more = $("#fund"); if (more) more.open = true; formError("Case reference may use letters, numbers, dot, dash and underscore only."); return; }
   const ai = useAI(), named = ai ? nameInText(text) : null;
   if (named) { formError(`The report text still contains the patient's name ("${named}"). Remove it before using AI reading, or untick AI reading.`); $("#report").focus(); return; }
@@ -282,7 +271,7 @@ function fold(id, title, body, hint, cls) {
 function head(res) {
   return h("header", { class: "sheet__head" },
     h("h2", { class: "h2", id: "out-title", text: "Result" }),
-    h("span", { class: "sheet__status", text: `${gaText(res.gestational_age_weeks)} · ${res.case_id}` }));
+    h("span", { class: "sheet__status", text: `${res.gestational_age_weeks == null ? "Weeks not stated" : gaText(res.gestational_age_weeks)} · ${res.case_id}` }));
 }
 
 function patient() {
@@ -750,7 +739,7 @@ function setupUpload() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : `${r.status}`);
       const report = $("#report");
-      report.value = j.text; reportChanged(); markExample(null);
+      report.value = j.text; reportChanged();
       drop.classList.add("is-loaded"); meta.textContent = `${file.name} · ${j.chars.toLocaleString()} characters loaded. Check the text below, then analyse.`;
       report.focus();
     } catch (err) {

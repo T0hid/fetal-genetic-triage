@@ -1,67 +1,32 @@
-/* Unified 2-Stage Workflow Tabs & FetalPP4 v2 Post-Sequencing Workbench (strict CSP, zero inline scripts). */
+/* Switches between the scan report and the gene check on the home page, and runs the gene check. */
 (() => {
   const $ = (id) => document.getElementById(id);
   const esc = (s) =>
     String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  // ---------------- 2-Stage Tab Switcher (present on index.html) ----------------
   const tab1 = $("stage1-tab");
   const tab2 = $("stage2-tab");
-  const main1 = $("main");
-  const main2 = $("stage2-main");
-  const introTitle = $("intro-title");
+  const TITLES = {
+    1: ["Scan report to draft genetic referral", "Add a fetal scan report. See whether sequencing is worth considering, which test, and a PDF for the lab."],
+    2: ["Which genes fit the scan?", "Add the scan report and any genes with a variant of uncertain significance. See how well each gene fits, then check research PP4 evidence."],
+  };
 
   function setStage(stage) {
-    if (!tab1 || !tab2 || !main1 || !main2) return;
-    const isTwo = stage === 2;
-    tab1.setAttribute("aria-selected", String(!isTwo));
-    tab2.setAttribute("aria-selected", String(isTwo));
-    main1.hidden = isTwo;
-    main2.hidden = !isTwo;
-    if (introTitle) {
-      introTitle.innerHTML = isTwo
-        ? "From a fetal imaging report to <em>research-only</em> VUS ranking &amp; PP4."
-        : "From a fetal imaging report to a <em>draft</em> genetic referral.";
-    }
-    try {
-      const targetHash = isTwo ? "#stage2" : "#stage1";
-      if (window.location.hash !== targetHash) {
-        history.replaceState(null, "", targetHash);
-      }
-    } catch (_) {}
-  }
-
-  if (tab1 && tab2) {
-    tab1.addEventListener("click", () => setStage(1));
-    tab2.addEventListener("click", () => setStage(2));
-    const params = new URLSearchParams(window.location.search);
-    if (window.location.hash === "#stage2" || params.get("stage") === "2") {
-      setStage(2);
-    }
-  }
-
-  // Carry report text & case ID from Stage 1 directly into Stage 2
-  const carryBtn = $("carry-to-stage2");
-  if (carryBtn) {
-    carryBtn.addEventListener("click", () => {
-      const s1Report = $("report")?.value?.trim() || "";
-      const s1Case = $("caseid")?.value?.trim() || "";
-      if (s1Report && $("v2-report")) {
-        $("v2-report").value = s1Report;
-        if ($("v2-hpo-present")) $("v2-hpo-present").value = "";
-        if ($("v2-hpo-absent")) $("v2-hpo-absent").value = "";
-      }
-      if (s1Case && $("v2-caseid")) {
-        $("v2-caseid").value = s1Case;
-      }
-      setStage(2);
-      $("v2-report")?.focus();
+    [tab1, tab2].forEach((tab, i) => {
+      if (i + 1 === stage) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
     });
+    $("main").hidden = stage === 2;
+    $("stage2-main").hidden = stage === 1;
+    [$("intro-title").textContent, $("intro-lead").textContent] = TITLES[stage];
+    history.replaceState(null, "", stage === 2 ? "#stage2" : "#stage1");
+    if (stage === 2 && !$("v2-report").value.trim()) $("v2-report").value = $("report").value.trim();
   }
+  tab1.addEventListener("click", () => setStage(1));
+  tab2.addEventListener("click", () => setStage(2));
+  if (window.location.hash === "#stage2" || new URLSearchParams(window.location.search).get("stage") === "2") setStage(2);
 
-  // ---------------- Stage 2 FetalPP4 v2 Workbench ----------------
   const form = $("v2-form");
-  if (!form) return;
 
   const errEl = $("v2-form-error");
   const emptyEl = $("v2-empty");
@@ -115,9 +80,9 @@
         box.hidden = false;
         const shortEl = $("v2-ai-short");
         if (shortEl && cfg.llm.remote) {
-          shortEl.textContent = `Uses ${cfg.llm.provider || "configured LLM"} + rules. Remove patient identifiers first.`;
+          shortEl.textContent = `Sends the text to ${cfg.llm.host || "an outside company"}. Remove names first.`;
         } else if (shortEl) {
-          shortEl.textContent = "Runs locally on this server (Hybrid Rules + local LLM).";
+          shortEl.textContent = "Runs on this server.";
         }
       }
     })
@@ -126,7 +91,7 @@
   // File upload & drag-drop via /api/extract-text
   async function handleFile(f) {
     if (!f) return;
-    if (dropMeta) dropMeta.textContent = `Reading ${f.name} in memory...`;
+    if (dropMeta) dropMeta.textContent = `Reading ${f.name}`;
     if (dropBox) dropBox.classList.add("is-busy");
     showErr("");
     try {
@@ -143,11 +108,11 @@
       $("v2-report").value = data.text || "";
       $("v2-hpo-present").value = "";
       $("v2-hpo-absent").value = "";
-      if (dropMeta) dropMeta.textContent = `Loaded ${f.name} (${data.chars} chars) in memory.`;
+      if (dropMeta) dropMeta.textContent = `${f.name} loaded. Check the text below.`;
       if (dropBox) dropBox.classList.add("is-loaded");
     } catch (e) {
       showErr(e.message);
-      if (dropMeta) dropMeta.textContent = "PDF, Word (.docx) or text. Extracted in memory on this server only.";
+      if (dropMeta) dropMeta.textContent = "PDF, Word or text file";
     } finally {
       if (dropBox) dropBox.classList.remove("is-busy");
     }
@@ -170,50 +135,6 @@
     });
   }
 
-  // Demo 1: Classic FGFR3 skeletal dysplasia VUS (PP4 upgrade)
-  const demoFgfr3 = $("v2-demo-fgfr3");
-  if (demoFgfr3) {
-    demoFgfr3.addEventListener("click", () => {
-      $("v2-report").value =
-        "Detailed fetal anatomy scan at 20+2 weeks. Severe micromelia, macrocephaly, and platyspondyly. No hydrops.";
-      if ($("v2-referral")) {
-        $("v2-referral").value = "20 weeks gestation. Short limbs and macrocephaly.";
-        const rb = $("v2-referral-box");
-        if (rb) rb.open = true;
-      }
-      $("v2-hpo-present").value = "";
-      $("v2-hpo-absent").value = "";
-      $("v2-genes").value = "FGFR3, COL2A1, L1CAM, PKHD1, KMT2D, TSC2";
-      $("v2-ga").value = "20";
-      if ($("v2-acmg-codes")) $("v2-acmg-codes").value = "PM2_Supporting, PP3_Moderate";
-      if ($("v2-moi")) $("v2-moi").value = "AD";
-      $("v2-caseid").value = "demo-fgfr3-20w";
-      showErr("");
-    });
-  }
-
-  // Demo 2: Soft-marker / nonspecific negative-sample safety demonstration
-  const demoNeg = $("v2-demo-negative");
-  if (demoNeg) {
-    demoNeg.addEventListener("click", () => {
-      $("v2-report").value =
-        "Anatomy scan at 21+0 weeks. Isolated echogenic intracardiac focus and mild intrauterine growth restriction. No structural brain or skeletal anomalies.";
-      if ($("v2-referral")) {
-        $("v2-referral").value = "21 weeks. Intrauterine growth restriction.";
-        const rb = $("v2-referral-box");
-        if (rb) rb.open = true;
-      }
-      $("v2-hpo-present").value = "";
-      $("v2-hpo-absent").value = "";
-      $("v2-genes").value = "FGFR3, PTPN11, COL1A1, KMT2D";
-      $("v2-ga").value = "21";
-      if ($("v2-acmg-codes")) $("v2-acmg-codes").value = "";
-      if ($("v2-moi")) $("v2-moi").value = "";
-      $("v2-caseid").value = "demo-softmarker-21w";
-      showErr("");
-    });
-  }
-
   const clearBtn = $("v2-clear");
   if (clearBtn) {
     clearBtn.addEventListener("click", () => {
@@ -222,7 +143,7 @@
       pp4El.hidden = true;
       emptyEl.hidden = false;
       showErr("");
-      if (dropMeta) dropMeta.textContent = "Extracted in memory on this server only.";
+      if (dropMeta) dropMeta.textContent = "PDF, Word or text file";
       if (dropBox) dropBox.classList.remove("is-loaded");
     });
   }
@@ -230,7 +151,8 @@
   async function assessGene(gene) {
     showErr("");
     pp4El.hidden = false;
-    pp4El.innerHTML = `<div class="v2-body"><p class="muted">Assessing research PP4 evidence for <strong>${esc(gene)}</strong>...</p></div>`;
+    pp4El.innerHTML = `<div class="v2-body"><p class="muted">Checking ${esc(gene)}</p></div>`;
+    pp4El.scrollIntoView({ behavior: "smooth", block: "start" });
     const acmgRaw = $("v2-acmg-codes")?.value?.trim() || "";
     const pp1Raw = $("v2-pp1-pts")?.value?.trim() || "";
     const otherRaw = $("v2-other-pts")?.value?.trim() || "";
@@ -262,136 +184,48 @@
     }
   }
 
+  const TIERS = { PP4_Strong: "Strong", PP4_Moderate: "Moderate", PP4_Supporting: "Supporting", PP4_NotMet: "Not met" };
+  const items = (rows) => `<ul class="v2-list">${rows.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+  const fold = (title, html) => (html ? `<details class="sub"><summary>${esc(title)}</summary><div class="sub__body">${html}</div></details>` : "");
+
   function renderPP4(d, reqPayload) {
     const p = d.pp4 || {};
-    const rc = d.acmg_reclassification;
-    const layers = d.layer_scores || {};
-    const matched = d.matched_findings || [];
-    const unseen = d.unseen_expected_features || [];
-    const cues = d.targeted_scan_cues || [];
-    const cautions = d.pp4_safety_cautions || [];
-    const studies = d.fetal_cohort_studies || [];
-
     const tier = p.pp4_tier || "PP4_NotMet";
-    const pts = p.pp4_points ?? 0;
-
-    let body = `
-      <div class="v2-kpi">
-        <div class="v2-kpi__item">
-          <span class="v2-kpi__lbl">Calibrated PP4</span>
-          <span class="v2-kpi__val"><span class="${badgeForTier(tier)}">${esc(tier)} (+${esc(pts)} pts)</span></span>
-          <span class="v2-kpi__sub">${p.cutoff_used != null ? `Cutoff ≥ ${Number(p.cutoff_used).toFixed(3)}` : "Capped at Strong (+4)"}</span>
-        </div>
-        <div class="v2-kpi__item">
-          <span class="v2-kpi__lbl">Pure Phenotype Score</span>
-          <span class="v2-kpi__val">${Number(d.v2_pure_phenotype_score ?? 0).toFixed(3)}</span>
-          <span class="v2-kpi__sub">${d.omim_free ? "OMIM-free v2" : "Plug-in v2"}</span>
-        </div>
-        <div class="v2-kpi__item">
-          <span class="v2-kpi__lbl">ClinGen / PanelApp</span>
-          <span class="v2-kpi__val">${d.clingen_pp4_eligible ? "Established" : "Unestablished"}</span>
-          <span class="v2-kpi__sub">${esc(d.clingen_pp4_eligibility_note || "")}</span>
-        </div>
-        <div class="v2-kpi__item">
-          <span class="v2-kpi__lbl">Curated Fetal Cohort</span>
-          <span class="v2-kpi__val">${esc(d.fetal_cohort_cases ?? 0)} cases</span>
-          <span class="v2-kpi__sub">${studies.length ? esc(studies.slice(0, 3).join(", ")) : "No prior cohort cases"}</span>
-        </div>
-      </div>
-    `;
-
-    if (p.guardrail_note) {
-      body += `<p class="alert alert--warn"><strong>Safety Guardrail Active:</strong> ${esc(p.guardrail_note)}</p>`;
-    } else if (cautions.length) {
-      body += `<p class="alert alert--warn"><strong>Negative-Sample Clinical Caution:</strong> ${esc(cautions.join(" "))}</p>`;
-    }
-
     const la = d.locus_accounting || {};
-    if (la && la.status && la.status !== "not_requested") {
-      const alleleHtml = (la.alleles || [])
-        .map(
-          (al) =>
-            `<li><strong>Allele ${esc(al.allele_index)}</strong> (${esc(al.inheritance)}, phase=${esc(al.phase)}): ` +
-            `other=${esc(al.other_non_pp1_pp4_points)}, PP1=${esc(al.pp1_points)}, ` +
-            `PP4 applied=+${esc(al.pp4_points_applied_after_cap)} ` +
-            `(PP1+PP4 cap=${esc(al.locus_cap_limit)}, capped=${al.locus_cap_applied ? "yes" : "no"}) → ` +
-            `research total=<strong>${esc(al.research_points_with_capped_pp4)}</strong> ` +
-            `<span class="badge badge--warn">Clinical upgrade suppressed</span></li>`
-        )
-        .join("");
-      body += `
-        <div class="v2-card">
-          <h3>Locus-Level PP1/PP4 Accounting (Research Preview — Clinical Upgrades Suppressed)</h3>
-          <p class="v2-meta"><strong>Status:</strong> ${esc(la.status)} — ${esc(la.reason || "")}</p>
-          ${alleleHtml ? `<ul class="v2-list">${alleleHtml}</ul>` : ""}
-        </div>
-      `;
-    }
+    const matched = d.matched_findings || [];
+    const studies = (d.fetal_cohort_studies || []).map((s) => `${s.study} (${s.n_cases})`).join(", ");
+    const warning = p.guardrail_note || (d.pp4_safety_cautions || []).join(" ");
+    const alleles = la.status && la.status !== "not_requested" ? la.alleles || [] : [];
 
-    const layerRows = Object.entries(layers)
-      .map(([k, v]) => `<tr><td class="mono">${esc(k)}</td><td class="mono">${Number(v).toFixed(4)}</td></tr>`)
-      .join("");
-    body += `
-      <div class="v2-card">
-        <h3>Multi-Modal Pure Phenotype Layer Breakdown</h3>
-        <div class="v2-tbl-wrap">
-          <table class="v2-tbl">
-            <thead><tr><th>Phenotype Layer</th><th>Score Contribution</th></tr></thead>
-            <tbody>${layerRows}</tbody>
-          </table>
-        </div>
+    const body = `
+      ${warning ? `<p class="alert alert--warn">${esc(warning)}</p>` : ""}
+      <p class="v2-meta">${esc(d.clingen_pp4_eligible ? "The gene has an established link to disease." : "The gene does not have an established link to disease, so PP4 is not given.")}
+        ${d.fetal_cohort_cases ? `Published fetal cases in our data: ${esc(d.fetal_cohort_cases)}${studies ? `, from ${esc(studies)}` : ""}.` : "No published fetal cases in our data."}</p>
+      <div><h3 class="v2-h">Scan findings compared</h3>
+        ${matched.length ? items(matched.map((m) => `${esc(m.label || m.hpo_id)} (${esc(m.status || "present")})`)) : `<p class="muted">None matched.</p>`}</div>
+      ${alleles.length ? `<div><h3 class="v2-h">Research point count</h3>
+        ${items(alleles.map((a) => `Allele ${esc(a.allele_index)}: other ${esc(a.other_non_pp1_pp4_points)}, PP1 ${esc(a.pp1_points)}, PP4 ${esc(a.pp4_points_applied_after_cap)}${a.locus_cap_applied ? " (capped)" : ""}. Total <strong>${esc(a.research_points_with_capped_pp4)}</strong>`))}</div>` : ""}
+      <p class="alert alert--warn">This is a research estimate. It does not change the class of any variant.</p>
+      <div class="v2-actions"><button type="button" class="btn btn--primary" id="v2-dl-pdf">Download PDF</button></div>
+      <div>
+        ${fold("What else to look for on a scan", (d.targeted_scan_cues || []).length ? items(d.targeted_scan_cues.slice(0, 5).map((c) => `<strong>${esc(c.structure)}</strong>: ${esc(c.label)}. ${esc(c.reason)}`)) : "")}
+        ${fold("Expected features not reported", (d.unseen_expected_features || []).length ? items(d.unseen_expected_features.slice(0, 6).map((u) => `<strong>${esc(u.label || u.hpo_id)}</strong>. ${esc(u.guidance || "")}`)) : "")}
+        ${fold("How this was scored", `
+          <p class="v2-meta">${esc(p.status_reason || "")}</p>
+          <p class="v2-meta">${esc(d.clingen_pp4_eligibility_note || "")}</p>
+          ${la.reason && alleles.length ? `<p class="v2-meta">${esc(la.reason)}</p>` : ""}
+          <table class="v2-tbl"><thead><tr><th>Part</th><th>Score</th></tr></thead><tbody>
+            <tr><td>Phenotype score</td><td class="mono">${Number(d.v2_pure_phenotype_score ?? 0).toFixed(3)}</td></tr>
+            ${Object.entries(d.layer_scores || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="mono">${Number(v).toFixed(3)}</td></tr>`).join("")}
+          </tbody></table>
+          <p class="muted">${esc(d.advisory_note)}</p>`)}
       </div>
-    `;
-
-    if (matched.length) {
-      const mRows = matched
-        .slice(0, 8)
-        .map(
-          (m) =>
-            `<li><strong>${esc(m.label || m.hpo_id)}</strong> (<span class="mono">${esc(m.hpo_id)}</span>) — ${esc(m.source || "match")}</li>`
-        )
-        .join("");
-      body += `<div class="v2-card"><h3>Matched Prenatal Findings</h3><ul class="v2-list">${mRows}</ul></div>`;
-    }
-
-    if (unseen.length) {
-      const uRows = unseen
-        .slice(0, 6)
-        .map(
-          (u) =>
-            `<li><strong>${esc(u.label || u.hpo_id)}</strong> (${esc(u.status || "not yet visible")}; typical min GA ${esc(u.min_ga_weeks ?? "—")}w): ${esc(u.explanation || "")}</li>`
-        )
-        .join("");
-      body += `
-        <div class="v2-card">
-          <h3>Gestational-Age Visibility Audit (Unseen Expected Features)</h3>
-          <ul class="v2-list">${uRows}</ul>
-        </div>
-      `;
-    }
-
-    if (cues.length) {
-      const cueRows = cues
-        .slice(0, 5)
-        .map(
-          (c) =>
-            `<li><strong>${esc(c.structure)}</strong> (${esc(c.label)}, min GA ${esc(c.ga_min || "any")}w): ${esc(c.reason)}</li>`
-        )
-        .join("");
-      body += `<div class="v2-card"><h3>Gene-Specific Follow-Up Scan Cues</h3><ul class="v2-list">${cueRows}</ul></div>`;
-    }
-
-    body += `
-      <div class="v2-actions">
-        <button type="button" class="btn btn--primary" id="v2-dl-pdf">Download Research PP4 Evidence PDF</button>
-      </div>
-      <p class="muted">${esc(d.advisory_note)}</p>
     `;
 
     pp4El.innerHTML = `
       <header class="sheet__head">
-        <h2 class="h2">Bayesian PP4 Evidence: ${esc(d.gene)}</h2>
-        <span class="${badgeForTier(tier)}">${esc(tier)} (+${esc(pts)} pts)</span>
+        <h2 class="h2">PP4 check: ${esc(d.gene)}</h2>
+        <span class="${badgeForTier(tier)}">${esc(TIERS[tier] || tier.replace(/^PP4_/, "").replace(/_/g, " "))}, ${esc(p.pp4_points ?? 0)} points</span>
       </header>
       <div class="v2-body">${body}</div>
     `;
@@ -399,163 +233,78 @@
     const pdfBtn = $("v2-dl-pdf");
     if (pdfBtn) {
       pdfBtn.addEventListener("click", async () => {
-        const pdfBody = { ...reqPayload, case_id: $("v2-caseid").value.trim() || "case-v2-1" };
+        const pdfBody = { ...reqPayload, case_id: $("v2-caseid").value.trim() || "case-1" };
         const r = await fetch("/api/v1/pp4/pdf", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(pdfBody),
         });
-        if (!r.ok) return showErr("Could not generate Clinical PP4 PDF.");
+        if (!r.ok) return showErr("The PDF could not be made.");
         const blob = await r.blob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `fetalpp4-v2-${d.gene}-${pdfBody.case_id}.pdf`;
+        a.download = `pp4-check-${d.gene}-${pdfBody.case_id}.pdf`;
         a.click();
         URL.revokeObjectURL(url);
       });
     }
   }
 
+  const TOP = 10;
+
   function renderRanking(res) {
     lastRankRes = res;
     emptyEl.hidden = true;
     outEl.hidden = false;
+    pp4El.hidden = true;
 
-    const sc = res.scan_context || {};
     const cands = res.candidates || [];
-    const organsD = (sc.mapped_descartes_fetal_organs || []).join(", ") || "None mapped";
-    const organsM = (sc.mapped_mgi_dev_organs || []).join(", ") || "None mapped";
+    const found = res.extracted_findings || [];
     const cautions = res.pp4_safety_cautions || [];
-    const extFindings = res.extracted_findings || [];
-    const rev = res.referral_review || null;
-    const nl = res.next_look_v2 || null;
-
-    let body = "";
-
-    // Part 4: Non-Genetic / Soft-Marker Safety Banner
-    if (cautions.length) {
-      body += `<p class="alert alert--warn"><strong>Negative-Sample / Soft-Marker PP4 Safety Flag:</strong> ${esc(cautions.join(" "))}</p>`;
-    }
-
-    // Part 1: Scan-vs-Referral Discrepancy Check (review.py)
-    if (rev && Array.isArray(rev.rows) && rev.rows.length) {
-      const flagged = rev.rows.filter((r) => r.kind !== "Same code and status" && r.kind !== "Negative finding");
-      const revRows = rev.rows
-        .map(
-          (r) => `
-          <tr>
-            <td><strong>${esc(r.label)}</strong> <span class="mono muted">${esc(r.id)}</span></td>
-            <td><span class="${badgeForReviewKind(r.kind)}">${esc(r.kind)}</span></td>
-            <td>${r.scan ? esc(r.scan.status) : "—"}</td>
-            <td>${r.referral ? esc(r.referral.status) : "—"}</td>
-          </tr>`
-        )
-        .join("");
-      const revAlert = flagged.length
-        ? `<p class="alert alert--warn"><strong>${flagged.length} discrepancy(ies) between scan report and lab referral:</strong> check omitted or altered findings before finalising PP4.</p>`
-        : `<p class="alert alert--info"><strong>Scan vs Referral check:</strong> all positive findings match between ultrasound report and lab referral.</p>`;
-      body += `
-        <div class="v2-card">
-          <h3>Scan vs Lab Referral Audit</h3>
-          ${revAlert}
-          <div class="v2-tbl-wrap">
-            <table class="v2-tbl">
-              <thead><tr><th>Finding</th><th>Audit Status</th><th>Ultrasound</th><th>Lab Referral</th></tr></thead>
-              <tbody>${revRows}</tbody>
-            </table>
-          </div>
-          ${rev.notes && rev.notes.length ? `<p class="muted">${esc(rev.notes.join(" "))}</p>` : ""}
-        </div>
-      `;
-    }
-
-    // Extracted HPO findings summary (when report text was parsed)
-    if (extFindings.length) {
-      const fChips = extFindings
-        .map(
-          (f) =>
-            `<span class="badge ${f.status === "present" ? "badge--info" : ""}">${esc(f.label)} (${esc(f.hpo_id)} · ${esc(f.status)})</span>`
-        )
-        .join(" ");
-      body += `
-        <div class="v2-card">
-          <h3>Extracted Prenatal Phenotypes (${extFindings.length}) · <span class="mono">${esc(res.extractor || "rules")}</span></h3>
-          <div class="v2-actions">${fChips}</div>
-          ${res.warnings && res.warnings.length ? `<p class="muted">${esc(res.warnings.join(" "))}</p>` : ""}
-        </div>
-      `;
-    }
-
-    // Developmental biological context strip
-    body += `
-      <p class="v2-meta">
-        <strong>Descartes fetal organs (72–129 pcd):</strong> ${esc(organsD)} &nbsp;·&nbsp;
-        <strong>MGI developmental domains:</strong> ${esc(organsM)} &nbsp;·&nbsp;
-        <strong>GA:</strong> ${esc(sc.ga_weeks ?? "not stated")}w
-      </p>
-    `;
-
-    // Ranked candidate genes table
-    const rows = cands
-      .map(
-        (c) => `
+    const review = res.referral_review;
+    const look = res.next_look_v2;
+    const row = (c) => `
       <tr>
         <td class="mono">${esc(c.rank)}</td>
-        <td><strong>${esc(c.gene)}</strong></td>
-        <td class="mono">${Number(c.v2_ranking_score).toFixed(3)}</td>
-        <td class="mono">${Number(c.v2_pure_phenotype_score).toFixed(3)}</td>
-        <td class="mono">${esc(c.fetal_cohort_cases ?? 0)}</td>
-        <td><span class="badge ${c.clingen_pp4_eligible ? "badge--ok" : "badge--warn"}">${c.clingen_pp4_eligible ? "Valid" : "Novel"}</span></td>
-        <td><button type="button" class="btn btn--quiet btn--sm v2-pp4-btn" data-gene="${esc(c.gene)}">Assess PP4</button></td>
-      </tr>
-    `
-      )
-      .join("");
+        <td><strong>${esc(c.gene)}</strong><br><span class="muted">${esc(c.best_catalog_disease || "")}</span></td>
+        <td class="mono">${Number(c.v2_ranking_score).toFixed(2)}</td>
+        <td><button type="button" class="btn btn--quiet btn--sm v2-pp4-btn" data-gene="${esc(c.gene)}">Check PP4</button></td>
+      </tr>`;
+    const table = (rows) => `<div class="v2-tbl-wrap"><table class="v2-tbl">
+      <thead><tr><th>Rank</th><th>Gene and best matching condition</th><th>Fit score</th><th></th></tr></thead><tbody>${rows.map(row).join("")}</tbody></table></div>`;
 
-    body += `
-      <div class="v2-lookup">
-        <label for="v2-lookup-gene">Check PP4 for any gene</label>
-        <input id="v2-lookup-gene" type="text" placeholder="e.g. MAP2K1" maxlength="30">
-        <button type="button" class="btn btn--quiet btn--sm" id="v2-lookup-go">Assess PP4</button>
-      </div>
-      <div class="v2-tbl-wrap">
-        <table class="v2-tbl">
-          <thead><tr><th>#</th><th>Gene</th><th>v2 Rank</th><th>Pure Pheno</th><th>Fetal Cases</th><th>ClinGen</th><th>PP4</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-      </div>
-    `;
-
-    // Part 5: Upgraded NextLook v2 reverse-phenotyping scan cues driven by v2 top VUS genes
-    if (nl && Array.isArray(nl.items) && nl.items.length) {
-      const nlRows = nl.items
-        .map((it) => {
-          const drives = (it.if_seen || []).map((x) => x.name).join(", ");
-          return `<li><strong>${esc(it.structure)}</strong> — look for <em>${esc(it.label)}</em> (<span class="mono">${esc(it.hpo_id)}</span>; p_seen ${Math.round(Number(it.p_seen || 0) * 100)}%${drives ? `; supports ${esc(drives)}` : ""})</li>`;
-        })
-        .join("");
-      body += `
-        <div class="v2-card">
-          <h3>NextLook v2 · Gene-Driven Reverse-Phenotyping Scan Cues</h3>
-          <ul class="v2-list">${nlRows}</ul>
-          <p class="muted">${esc(nl.note || "")}</p>
-        </div>
-      `;
+    let reviewHtml = "";
+    if (review && Array.isArray(review.rows) && review.rows.length) {
+      const flagged = review.rows.filter((r) => r.kind !== "Same code and status" && r.kind !== "Negative finding").length;
+      reviewHtml = `<div><h3 class="v2-h">Scan compared with referral</h3>
+        <p class="v2-meta">${flagged ? `${flagged} finding${flagged === 1 ? " differs" : "s differ"}. Check before sending.` : "No differences found."}</p>
+        <div class="v2-tbl-wrap"><table class="v2-tbl"><thead><tr><th>Finding</th><th>Result</th><th>Scan</th><th>Referral</th></tr></thead><tbody>
+        ${review.rows.map((r) => `<tr><td>${esc(r.label)}</td><td><span class="${badgeForReviewKind(r.kind)}">${esc(r.kind)}</span></td><td>${esc(r.scan ? r.scan.status : "not found")}</td><td>${esc(r.referral ? r.referral.status : "not found")}</td></tr>`).join("")}
+        </tbody></table></div><p class="muted">${esc((review.notes || []).join(" "))}</p></div>`;
     }
 
-    body += `
-      <div class="v2-actions">
-        <button type="button" class="btn btn--quiet btn--sm" id="v2-dl-pkt">Download GA4GH Phenopacket v2 JSON</button>
-      </div>
-    `;
-
     outEl.innerHTML = `
-      <header class="sheet__head">
-        <h2 class="h2">Ranked Candidate Genes (${cands.length} of ${esc(res.n_candidates_evaluated)})</h2>
-        <span class="sheet__status">${res.omim_free ? "OMIM-free v2" : "Plug-in v2"}</span>
-      </header>
-      <div class="v2-body">${body}</div>
+      <header class="sheet__head"><h2 class="h2">Genes that fit the scan</h2></header>
+      <div class="v2-body">
+        ${cautions.length ? `<p class="alert alert--warn">${esc(cautions.join(" "))}</p>` : ""}
+        ${found.length ? `<div><h3 class="v2-h">Findings read from the report</h3>
+          <div class="v2-actions">${found.map((f) => `<span class="badge ${f.status === "present" ? "badge--info" : ""}">${esc(f.label)}${f.status === "present" ? "" : ` (${esc(f.status)})`}</span>`).join(" ")}</div>
+          <p class="muted">Check that nothing is missing or wrong. ${esc((res.warnings || []).join(" "))}</p></div>` : ""}
+        ${reviewHtml}
+        ${cands.length ? table(cands.slice(0, TOP)) : `<p class="muted">No gene matched.</p>`}
+        <p class="muted">Compared ${esc(res.n_candidates_evaluated)} genes. A high rank is not a diagnosis.</p>
+        <div class="v2-lookup">
+          <label for="v2-lookup-gene">Check another gene</label>
+          <input id="v2-lookup-gene" type="text" maxlength="30">
+          <button type="button" class="btn btn--quiet btn--sm" id="v2-lookup-go">Check PP4</button>
+        </div>
+        <div>
+          ${fold(`More genes (${cands.length - TOP})`, cands.length > TOP ? table(cands.slice(TOP)) : "")}
+          ${fold("What to look for next on the scan", look && (look.items || []).length ? `${items(look.items.map((x) => `<strong>${esc(x.structure)}</strong>: ${esc(x.label)}`))}<p class="muted">${esc(look.note || "")}</p>` : "")}
+          ${fold("Files for lab software", `<button type="button" class="btn btn--quiet btn--sm" id="v2-dl-pkt">Phenopacket v2 (JSON)</button>`)}
+        </div>
+      </div>
     `;
 
     outEl.querySelectorAll(".v2-pp4-btn").forEach((btn) => {
@@ -586,16 +335,10 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `${$("v2-caseid").value.trim() || "case-v2-1"}-phenopacket.json`;
+        a.download = `${$("v2-caseid").value.trim() || "case-1"}-phenopacket.json`;
         a.click();
         URL.revokeObjectURL(url);
       });
-    }
-
-    if (cands.length > 0 && lastPresent.length > 0) {
-      assessGene(cands[0].gene);
-    } else {
-      pp4El.hidden = true;
     }
   }
 
@@ -612,7 +355,7 @@
     const allowRemote = Boolean($("v2-ai") && $("v2-ai").checked);
 
     if (!hpoPresent.length && !report) {
-      showErr("Upload/paste a fetal imaging report or enter at least one present HPO ID.");
+      showErr("Add a report first.");
       return;
     }
 
@@ -627,7 +370,7 @@
       ga_weeks: ga,
       use_fetal_prior: $("v2-use-priors").checked,
       top_k: topK,
-      case_id: $("v2-caseid").value.trim() || "case-v2-1",
+      case_id: $("v2-caseid").value.trim() || "case-1",
     };
 
     if (runBtn) {

@@ -4,7 +4,7 @@
 
 This repository contains a unified **two-stage prenatal genomics research prototype**:
 - **Stage 1 (Pre-Sequencing Referral Triage — `/`):** In-memory PDF/DOCX/TXT ultrasound/MRI report parsing, Rules + optional local/explicit-opt-in LLM HPO extraction, Mellis 2022 expected diagnostic yield calibration, single-finding sensitivity/fragility analysis, pluggable jurisdiction pathway modules (`neutral` default, `au_msac1793` [deferred July 2026 PSD], `uk_nhs_r21`, `us_smfm_acmg`), scan-vs-referral discrepancy audit (`/static/review.html`), virtual gene panel, GA4GH Phenopacket v2 export, and draft research referral PDF.
-- **Stage 2 (Post-Sequencing Exploratory VUS Ranking & Safeguarded Research PP4 — `/static/pp4.html`):** Multi-modal prenatal gene ranking (`Full-HPO Fetal-Bridged Phrank`, Empirical-Bayes curated prenatal cohorts across 6 curation studies, Descartes human fetal single-cell organ alignment [Cao et al., *Science* 2020], MGI/IMPC embryonic lethality & structural organ morphology, and gnomAD v4.1 constraint) paired with a safeguarded research `PP4` calibrator.
+- **Stage 2 (Post-Sequencing Exploratory VUS Ranking & Safeguarded Research PP4, `/?stage=2`):** Multi-modal prenatal gene ranking (`Full-HPO Fetal-Bridged Phrank`, Empirical-Bayes curated prenatal cohorts across 6 curation studies, Descartes human fetal single-cell organ alignment [Cao et al., *Science* 2020], MGI/IMPC embryonic lethality & structural organ morphology, and gnomAD v4.1 constraint) paired with a safeguarded research `PP4` calibrator.
 
 ## Key Methodological Safeguards (v0.6.0-rc1)
 1. **OMIM-free default everywhere:** Defaults to `FGT_SOURCES=ORPHA` across `config.py`, CLI, direct Uvicorn, Docker, and Compose. Enabling `OMIM` requires explicit `FGT_ALLOW_OMIM=1` / `--allow-omim` authorization.
@@ -21,8 +21,8 @@ uvicorn fgt.web.app:app --host 127.0.0.1 --port 8000
 ```
 Open in browser:
 - Stage 1 (Pre-Sequencing Referral Triage): `http://127.0.0.1:8000/`
-- Stage 2 (Exploratory VUS Ranking & Research PP4): `http://127.0.0.1:8000/static/pp4.html`
-- VCF cases: `http://127.0.0.1:8000/static/cases.html`
+- Gene check (ranking and research PP4): `http://127.0.0.1:8000/?stage=2`
+- VCF analysis: `http://127.0.0.1:8000/static/cases.html`
 - Scan vs Referral Discrepancy Review: `http://127.0.0.1:8000/static/review.html`
 - Interactive OpenAPI Docs: `http://127.0.0.1:8000/api/docs`
 
@@ -37,7 +37,9 @@ One case goes from a fetal VCF (parental calls optional) and the same fetus's sc
 
 No PP4 points and no variant classification come from this workflow. It has not been run on a prenatal VCF, because no accessible one was available. See `docs/MODEL_CARD.md`.
 
-Python 3.11 or later on Linux, macOS or WSL. GRCh37 example, about 28 GB of reference data:
+For the website, `scripts/setup_vcf.sh` does the setup below on a Linux server that runs the app with systemd. See `docs/DEPLOY.md`.
+
+For the command line: Python 3.11 or later on Linux, macOS or WSL. GRCh37 example, about 28 GB of reference data:
 ```bash
 pip install -e ".[web,case]"
 micromamba create -n vep -c conda-forge -c bioconda ensembl-vep=115
@@ -60,7 +62,8 @@ fgt case /secure/case/manifest.json --output-dir /secure/results
 - `POST /api/v1/pp4` — Research-only safeguarded Bayesian `PP4` + locus-level `PP1+PP4` accounting
 - `POST /api/v1/pp4/pdf` — Research-only `PP4` Evidence Sheet PDF
 - `POST /api/v1/interop/import` — Validated research batch JSON/TSV candidate importer
-- `GET /api/v1/cases`, `POST /api/v1/cases/{name}/run`, `GET /api/v1/cases/{name}/report.pdf`: VCF case workflow, off unless `FGT_CASE_DIR` is set
+- `GET /api/v1/vcf`: whether VCF analysis is on, and what it accepts. It is off unless `FGT_VCF_UPLOAD=1`
+- `POST /api/v1/vcf/jobs`, then `PUT .../{id}/files/{fetus|mother|father}`, `POST .../{id}/run`, `GET .../{id}`, `GET .../{id}/report.pdf`, `GET .../{id}/alleles.tsv`, `DELETE .../{id}`: one VCF analysis
 
 ## CLI Commands
 ```bash
