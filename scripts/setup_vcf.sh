@@ -58,7 +58,7 @@ else
   sudo -H "$python" -m pip install --quiet "pysam>=0.22" "reportlab>=4.0"
 fi
 
-step 3/6 "Installing Ensembl VEP 115.2"
+step 3/6 "Installing Ensembl VEP 115.2 (can take several minutes with no output)"
 mamba="$data/micromamba"
 if [[ ! -x $mamba ]]; then
   curl -fL --retry 5 -o "$mamba.part" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64
@@ -67,9 +67,11 @@ if [[ ! -x $mamba ]]; then
 fi
 export MAMBA_ROOT_PREFIX="$data/mamba"
 make_env() {
-  local name=$1 program=$2
+  local prefix="$MAMBA_ROOT_PREFIX/envs/$1" program=$2
   shift 2
-  [[ -x $MAMBA_ROOT_PREFIX/envs/$name/bin/$program ]] || "$mamba" create -y -q -n "$name" -c conda-forge -c bioconda "$@"
+  # A full path and --no-rc, because a .condarc file can send named environments to another folder.
+  [[ -x $prefix/bin/$program ]] || "$mamba" create -y -q --no-rc -p "$prefix" -c conda-forge -c bioconda "$@"
+  [[ -x $prefix/bin/$program ]] || stop "$program was not installed in $prefix. Delete that folder and run this again."
 }
 make_env vep vep ensembl-vep=115.2
 make_env aws aws awscli
