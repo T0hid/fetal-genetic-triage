@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="420" viewBox="0 0 820 420" font-family="system-ui,Segoe UI,Arial,sans-serif">
+<rect width="820" height="420" fill="#ffffff"/>
+<text x="410.0" y="26" text-anchor="middle" font-size="15" font-weight="700" fill="#0f172a">Figure 1. OMIM-Free PP4 Calibration: Historical Cumulative vs Exclusive Interval LRs vs v3 Recalibrated</text>
+<text x="410.0" y="44" text-anchor="middle" font-size="11" fill="#475569">Log-scale LR on curation LOSO (v3 uses post-guardrail exclusive-interval cluster bootstrap; Tavtigian targets shown as dashed lines)</text>
+<line x1="75" y1="312.3" x2="790" y2="312.3" stroke="#e2e8f0" stroke-width="1"/>
+<text x="67" y="316.3" text-anchor="end" font-size="10.5" fill="#475569" font-weight="400">0.5</text>
+<line x1="75" y1="272.1" x2="790" y2="272.1" stroke="#e2e8f0" stroke-width="1"/>
+<text x="67" y="276.1" text-anchor="end" font-size="10.5" fill="#475569" font-weight="400">1</text>
+<line x1="75" y1="229.6" x2="790" y2="229.6" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="67" y="233.6" text-anchor="end" font-size="10.5" fill="#0f766e" font-weight="700">2.08</text>
+<line x1="75" y1="187.0" x2="790" y2="187.0" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="67" y="191.0" text-anchor="end" font-size="10.5" fill="#0f766e" font-weight="700">4.33</text>
+<line x1="75" y1="138.5" x2="790" y2="138.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="67" y="142.5" text-anchor="end" font-size="10.5" fill="#475569" font-weight="400">10</text>
+<line x1="75" y1="102.1" x2="790" y2="102.1" stroke="#0f766e" stroke-width="1.2" stroke-dasharray="4,3"/>
+<text x="67" y="106.1" text-anchor="end" font-size="10.5" fill="#0f766e" font-weight="700">18.7</text>
+<line x1="75" y1="74.7" x2="790" y2="74.7" stroke="#e2e8f0" stroke-width="1"/>
+<text x="67" y="78.7" text-anchor="end" font-size="10.5" fill="#475569" font-weight="400">30</text>
+<text x="20" y="200.0" transform="rotate(-90 20 200.0)" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Likelihood Ratio (log scale)</text>
+<rect x="115.2" y="225.9" width="46" height="116.1" rx="3" fill="#94a3b8"/>
+<text x="138.2" y="220.9" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">2.22</text>
+<rect x="171.2" y="300.1" width="46" height="41.9" rx="3" fill="#dc2626"/>
+<text x="194.2" y="295.1" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">0.62</text>
+<rect x="227.2" y="212.6" width="46" height="129.4" rx="3" fill="#2563eb"/>
+<text x="250.2" y="207.6" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">2.79</text>
+<text x="194.2" y="360.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Supporting</text>
+<text x="194.2" y="374.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0f172a">(req &gt;= 2.08)</text>
+<rect x="353.5" y="180.7" width="46" height="161.3" rx="3" fill="#94a3b8"/>
+<text x="376.5" y="175.7" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">4.83</text>
+<rect x="409.5" y="215.0" width="46" height="127.0" rx="3" fill="#dc2626"/>
+<text x="432.5" y="210.0" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">2.67</text>
+<rect x="465.5" y="173.5" width="46" height="168.5" rx="3" fill="#2563eb"/>
+<text x="488.5" y="168.5" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">5.47</text>
+<text x="432.5" y="360.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Moderate</text>
+<text x="432.5" y="374.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0f172a">(req &gt;= 4.33)</text>
+<rect x="591.8" y="90.1" width="46" height="251.9" rx="3" fill="#94a3b8"/>
+<text x="614.8" y="85.1" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">23.01</text>
+<rect x="647.8" y="90.1" width="46" height="251.9" rx="3" fill="#ea580c"/>
+<text x="670.8" y="85.1" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">23.01</text>
+<rect x="703.8" y="84.4" width="46" height="257.6" rx="3" fill="#2563eb"/>
+<text x="726.8" y="79.4" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">25.36</text>
+<text x="670.8" y="360.0" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f172a">Strong</text>
+<text x="670.8" y="374.0" text-anchor="middle" font-size="11.5" font-weight="400" fill="#0f172a">(req &gt;= 18.70)</text>
+<rect x="75" y="394" width="11" height="11" rx="2" fill="#94a3b8"/>
+<text x="90" y="404" font-size="10.5" fill="#334155">Historical Cumulative LR (039f986)</text>
+<rect x="296.8" y="394" width="11" height="11" rx="2" fill="#dc2626"/>
+<text x="311.8" y="404" font-size="10.5" fill="#334155">Historical Exclusive Tier LR (fails Supporting/Moderate)</text>
+<rect x="644.0" y="394" width="11" height="11" rx="2" fill="#2563eb"/>
+<text x="659.0" y="404" font-size="10.5" fill="#334155">Recalibrated v3 Exclusive Tier LR (cluster lo95 &gt;= target)</text>
+</svg>

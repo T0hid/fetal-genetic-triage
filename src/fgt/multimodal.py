@@ -1,26 +1,33 @@
-"""FetalPP4 v2: Multi-Modal Developmental Prenatal Phenotype Engine & ClinGen-Guarded PP4 Assessor.
+"""FetalPP4 v2: Research-Use Multi-Modal Prenatal Phenotype Ranking & Safeguarded PP4 Assessor.
 
-Integrates four open biological & clinical layers with weights locked strictly via 6-study LOSO-CV
-(`data/dev/v2_locked_weights.json`, zero external holdout tuning):
-  1. Full-HPO Fetal-Bridged Marginal-IC (Phrank without 25-root truncation + fetal HPO bridges).
-  2. Empirical-Bayes Curated Fetal Cohort LR + Gestational-Age-Aware Catalog LR.
-  3. Descartes Human Fetal Single-Cell Organ Alignment (Cao et al., Science 2020; 15 fetal organs,
-     172 organ-specific cell-type annotations collapsing to 77 main cell types, 72-129 pcd).
-  4. MGI/IMPC Developmental Structural Organ Morphology (adult behavior/metabolic noise excluded)
-     plus gene-level developmental essentiality (`IMPC/MGI` embryonic lethality + `gnomAD v4.1`
-     constraint + `PanelApp`/`GenCC` validity) used STRICTLY for gene ranking, NEVER for PP4.
+RESEARCH USE ONLY — NOT CLINICALLY VALIDATED FOR PATIENT CARE OR AUTOMATIC VUS UPGRADES.
 
-Clinical Safety Guardrails (Biesecker et al., AJHG 2024):
-  - Pure phenotype-specific score ONLY enters PP4 calibration (zero global gene priors).
-  - PP4 is capped at `PP4_Strong` (+4 pts; `PP4_VeryStrong` disabled per Biesecker +5 locus cap).
-  - PP4 is only assigned to genes with established gene-disease validity (`GenCC Definitive/Strong`
-    or `PanelApp AU/UK Fetal Green`); unestablished genes receive `PP4_NotEligible_NovelGene`.
+Architecture & Safeguards:
+  1. Exploratory Gene Ranking (`rank_candidates`):
+     - Combines Full-HPO Fetal-Bridged Phrank, Empirical-Bayes curated prenatal cohorts,
+       gestational-age-aware catalog LR, Descartes human fetal scRNA organ alignment,
+       MGI/IMPC structural organ morphology, and optional gene-level developmental priors
+       (`embryo_lethal`, `gnomad_constraint`, `panel_green`, `gencc_strong`).
+     - Global developmental priors NEVER enter PP4 scoring.
+  2. Research PP4 Assessment (`assess_pp4`):
+     - Defaults to `pp4_feature_scope="human_clinical_only"` (unvalidated biological layers
+       Descartes/MGI remain in ranking only unless explicitly requested in research comparison mode).
+     - Loads exclusive-interval, fetus-cluster-bootstrapped calibration (`pp4_v2_calibration_v3.json`),
+       rejecting deprecated cumulative-PLR calibration files or mismatched OMIM/ORPHA sources.
+     - Enforces gene-disease-inheritance eligibility informed by Biesecker et al. (AJHG 2024,
+       DOI 10.1016/j.ajhg.2023.11.009) with NO clinical bypass.
+     - Enforces project nonspecific/soft-marker/non-genetic withholding safeguards.
+     - Tracks PP1, PP4, other criteria, allele, phase, and inheritance separately via
+       `compute_locus_accounting()` with the combined PP1+PP4 <= +5 locus cap.
+     - Suppresses automatic clinical VUS upgrades (`clinical_use_allowed=False`).
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 from pathlib import Path
+from typing import Any
 
 from .dev_layers import DevelopmentalLayers, FullHpoPhrank
 from .extract import Extraction
@@ -28,12 +35,34 @@ from .fetal_intel import FetalIntelEngine
 from .fetal_kb import FetalKB, load_fetal_kb
 from .kb import DEFAULT_DATA, KB, build_kb, load_resource
 from .nextlook import NextLook
-from .pp4 import acmg_class_from_points, assign_pp4_tier
+from .pp4 import assign_pp4_tier, compute_locus_accounting
 from .score import Scorer
+from .skeletal_atlas import SkeletalLimbAtlasAdapter
+
+_MOI_NORMALIZE = {
+    "AD": "Autosomal dominant",
+    "AUTOSOMAL DOMINANT": "Autosomal dominant",
+    "MONOALLELIC": "Autosomal dominant",
+    "AR": "Autosomal recessive",
+    "AUTOSOMAL RECESSIVE": "Autosomal recessive",
+    "BIALLELIC": "Autosomal recessive",
+    "XL": "X-linked",
+    "XLD": "X-linked",
+    "XLR": "X-linked",
+    "X-LINKED": "X-linked",
+    "MT": "Mitochondrial",
+    "MITOCHONDRIAL": "Mitochondrial",
+}
+
+
+def _file_sha256(p: Path) -> str | None:
+    if not p.exists():
+        return None
+    return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
 class MultiModalFetalEngine:
-    """Production FetalPP4 v2 multi-modal ranking and ClinGen-guarded PP4 assessment engine."""
+    """Research-use FetalPP4 v2 multi-modal ranking and safeguarded PP4 assessment engine."""
 
     def __init__(
         self,
@@ -41,17 +70,23 @@ class MultiModalFetalEngine:
         fetal_kb: FetalKB,
         data_dir: str | Path = DEFAULT_DATA,
         scorer: Scorer | None = None,
+        enable_skeletal_atlas: bool = False,
+        default_pp4_feature_scope: str = "human_clinical_only",
     ):
         self.data_dir = Path(data_dir)
         self.kb = kb
         self.fkb = fetal_kb
-        self.omim_free = "OMIM" not in kb.sources
+        self.omim_free = "OMIM" not in {s.upper() for s in kb.sources}
         self.mode = "omim_free_standalone" if self.omim_free else "platform_plugin_with_omim"
+        self.prefix = "omim_free" if self.omim_free else "plugin"
+        self.default_pp4_feature_scope = default_pp4_feature_scope
+        self.enable_skeletal_atlas = bool(enable_skeletal_atlas)
 
         kb.precompute_prop()
         self.base = FetalIntelEngine(kb, fetal_kb, scorer=scorer or Scorer(kb), use_fetal_kb=True, use_fetal_prior=False)
         self.nextlook = NextLook(self.base.sc)
         self.dev = DevelopmentalLayers(self.data_dir, kb)
+        self.skeletal_atlas = SkeletalLimbAtlasAdapter(self.data_dir, kb) if self.enable_skeletal_atlas else None
 
         raw = self.data_dir / "raw"
         self.phrank = FullHpoPhrank(
@@ -64,22 +99,50 @@ class MultiModalFetalEngine:
         )
 
         locked_path = self.data_dir / "dev" / "v2_locked_weights.json"
-        locked = json.loads(locked_path.read_text(encoding="utf-8"))["models"]
-        prefix = "omim_free" if self.omim_free else "plugin"
-        self.pure_weights: dict[str, float] = locked[f"{prefix}_pure_pheno"]["weights"]
-        self.rank_weights: dict[str, float] = locked[f"{prefix}_rank_unseen_safe"]["weights"]
+        if not locked_path.exists():
+            raise FileNotFoundError(f"Missing locked weights file: {locked_path}")
+        locked_raw = json.loads(locked_path.read_text(encoding="utf-8"))
+        locked = locked_raw["models"]
+        pure_key = f"{self.prefix}_pure_pheno"
+        rank_key = f"{self.prefix}_rank_unseen_safe"
+        if pure_key not in locked or rank_key not in locked:
+            raise ValueError(f"Incompatible locked weights for mode '{self.mode}' (missing {pure_key}/{rank_key})")
+        self.pure_weights: dict[str, float] = locked[pure_key]["weights"]
+        self.rank_weights: dict[str, float] = locked[rank_key]["weights"]
 
-        cal_path = self.data_dir / "dev" / "pp4_v2_calibration.json"
-        self.pp4_calibration: dict | None = None
-        if cal_path.exists():
-            cal_all = json.loads(cal_path.read_text(encoding="utf-8"))
-            self.pp4_calibration = cal_all.get(prefix)
+        # Load exclusive-interval recalibration (v3). Reject incompatible or deprecated cumulative calibration!
+        self.cal_v3_path = self.data_dir / "dev" / "pp4_v2_calibration_v3.json"
+        self.pp4_calibrations: dict[str, dict[str, Any]] = {}
+        self.calibration_provenance: dict[str, Any] = {
+            "path": str(self.cal_v3_path),
+            "loaded": False,
+            "sha256": _file_sha256(self.cal_v3_path),
+            "weights_sha256": _file_sha256(locked_path),
+            "mode": self.mode,
+            "sources": list(kb.sources),
+        }
+        if self.cal_v3_path.exists():
+            cal_all = json.loads(self.cal_v3_path.read_text(encoding="utf-8"))
+            if cal_all.get("schema_version") == "pp4_calibration_v3_exclusive_interval":
+                models = cal_all.get("models") or {}
+                for scope in ("human_clinical_only", "multimodal_pure"):
+                    mkey = f"{self.prefix}_{scope}"
+                    entry = models.get(mkey)
+                    if entry and entry.get("method") == "exclusive_interval_cluster_bootstrap":
+                        # Verify feature keys match active OMIM/ORPHA mode (Req 18 compatibility check!)
+                        expected_pk = "orpha" if self.omim_free else "omim"
+                        fkeys = entry.get("features") or []
+                        if any(f"_{expected_pk}" in fk for fk in fkeys):
+                            self.pp4_calibrations[scope] = entry
+                self.calibration_provenance["loaded"] = len(self.pp4_calibrations) > 0
+                self.calibration_provenance["available_scopes"] = sorted(self.pp4_calibrations)
+                self.calibration_provenance["generated_date"] = cal_all.get("generated_date")
 
         self.all_genes: list[str] = sorted(
             set(self.base.all_genes) | set(self.phrank.genes) | set(fetal_kb.panel_green_genes)
         )
 
-        # Nonspecific / soft-marker safety sets (protects negative/non-Mendelian fetuses from false PP4!)
+        # Project safeguards: nonspecific / soft-marker safety sets
         ns_labels = load_resource("nonspecific_findings.json").get("labels", [])
         ns_ids: set[str] = set()
         for lbl in ns_labels:
@@ -89,28 +152,22 @@ class MultiModalFetalEngine:
         self._nonspecific_ids: frozenset[str] = frozenset(ns_ids)
 
     def check_pp4_safety_cautions(self, present: list[str]) -> tuple[bool, list[str]]:
-        """Check whether findings are non-genetic patterns or exclusively soft-markers/nonspecific.
-
-        Returns (block_pp4, cautions_list). Directly supports our negative-sample safety focus by
-        preventing false PP4 upgrades on isolated nonspecific findings or non-genetic complexes.
-        """
+        """Project safeguard: withhold PP4 on non-genetic patterns or exclusively soft-markers/nonspecific terms."""
         cautions: list[str] = []
         block = False
         ont = self.kb.ont
         resolved = [ont.resolve(h) for h in present if ont.resolve(h)]
         if not resolved:
-            return True, ["No resolved phenotype terms provided."]
+            return True, ["No resolved phenotype terms provided (missing data)."]
 
-        # 1. Check isolated low-yield / non-genetic patterns (fires ONLY when ALL present terms fall under the pattern)
         for pat in self.kb.patterns:
             pterms = pat.get("terms") or []
             if pterms and all(any(ont.is_a(q, t) for t in pterms) for q in resolved):
                 block = True
                 cautions.append(
-                    f"Matches known non-genetic/low-yield isolated pattern '{pat['name']}' — PP4 withheld to prevent false upgrade."
+                    f"Project safeguard: matches low-yield/non-genetic isolated pattern '{pat['name']}' — PP4 withheld."
                 )
 
-        # 2. Check if ALL findings are ultrasound soft markers or nonspecific findings (e.g. isolated FGR)
         specific_terms = [
             h for h in resolved
             if (not self.kb.is_soft_marker(h)) and (h not in self._nonspecific_ids)
@@ -118,26 +175,132 @@ class MultiModalFetalEngine:
         if not specific_terms:
             block = True
             cautions.append(
-                "All reported findings are ultrasound soft markers or nonspecific findings (e.g. isolated FGR) — "
-                "PP4 withheld per negative-sample safety guardrail."
+                "Project safeguard: all reported findings are ultrasound soft markers or nonspecific findings "
+                "(e.g. isolated FGR) — PP4 withheld."
             )
         elif len(specific_terms) < len(resolved):
             n_ns = len(resolved) - len(specific_terms)
             cautions.append(
-                f"{n_ns} finding(s) flagged as soft marker or nonspecific; interpret PP4 cautiously alongside structural anomalies."
+                f"{n_ns} finding(s) flagged as soft marker or nonspecific; interpret alongside structural anomalies."
             )
         return block, cautions
 
-    def is_established_gene(self, gene: str) -> tuple[bool, str]:
-        """ClinGen Biesecker 2024 guardrail: PP4 requires established gene-disease validity."""
-        gv = self.fkb.validity.get(gene.upper())
+    def check_clinical_eligibility(
+        self,
+        gene: str,
+        *,
+        inheritance: str | None = None,
+        disease_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Evaluate gene-disease-inheritance eligibility informed by Biesecker et al. (AJHG 2024, DOI 10.1016/j.ajhg.2023.11.009).
+
+        Unlike gene-only checks, verifies:
+          1. Established gene-disease validity (`GenCC Definitive/Strong` or `PanelApp AU/UK Fetal Green`).
+          2. If `inheritance` (MOI) is supplied, checks compatibility against established MOIs for that gene.
+          3. Flags disputed/refuted GenCC assertions or missing MOI mappings conservatively.
+        """
+        gu = gene.strip().upper()
+        gv = self.fkb.validity.get(gu)
         if not gv:
-            return False, "No GenCC or PanelApp fetal validity record"
+            return {
+                "eligible": False,
+                "status": "ineligible_gene_disease",
+                "reason": "No GenCC or PanelApp fetal gene-disease validity record (unestablished/novel gene).",
+                "established_mois": [],
+                "warnings": [],
+            }
+
+        has_est = gv.fetal_panel_green or (gv.gencc_tier in ("Definitive", "Strong"))
+        if not has_est:
+            return {
+                "eligible": False,
+                "status": "ineligible_gene_disease",
+                "reason": (
+                    f"Gene-disease validity not established for PP4 "
+                    f"(GenCC={gv.gencc_tier}, PanelApp AU={gv.panelapp_au}/UK={gv.panelapp_uk})."
+                ),
+                "established_mois": gv.established_mois,
+                "warnings": ["Retained for exploratory gene ranking only."],
+            }
+
+        warnings: list[str] = []
+        if gv.has_disputed_or_refuted:
+            warnings.append(
+                "GenCC contains at least one Disputed/Refuted assertion for this gene; verify exact disease-mechanism match."
+            )
+
+        est_mois = gv.established_mois
+        # Also consult KB catalog diseases for this gene if established MOI is missing from open validity tables
+        if not est_mois:
+            cat_mois: set[str] = set()
+            for d in self.kb.diseases.values():
+                if gu in {x.upper() for x in d.genes}:
+                    cat_mois.update(d.inheritance)
+            est_mois = sorted(cat_mois)
+
+        if inheritance and inheritance.strip().lower() not in ("", "unknown"):
+            norm_req = _MOI_NORMALIZE.get(inheritance.strip().upper())
+            if not norm_req:
+                return {
+                    "eligible": False,
+                    "status": "ineligible_inheritance_mismatch",
+                    "reason": f"Unrecognized or unsupported inheritance mode '{inheritance}'; conservatively withheld.",
+                    "established_mois": est_mois,
+                    "warnings": warnings,
+                }
+            if not est_mois:
+                return {
+                    "eligible": False,
+                    "status": "ineligible_inheritance_mismatch",
+                    "reason": (
+                        f"Requested MOI '{norm_req}', but no established MOI record is mapped for {gu}; "
+                        "conservatively withheld pending manual gene-disease-MOI curation."
+                    ),
+                    "established_mois": [],
+                    "warnings": warnings,
+                }
+            if norm_req not in est_mois:
+                return {
+                    "eligible": False,
+                    "status": "ineligible_inheritance_mismatch",
+                    "reason": (
+                        f"Inheritance mismatch: candidate supplied as '{norm_req}', whereas established "
+                        f"validity for {gu} covers {est_mois}. A strong association under another MOI does not establish PP4 eligibility."
+                    ),
+                    "established_mois": est_mois,
+                    "warnings": warnings,
+                }
+        else:
+            warnings.append(
+                "Candidate inheritance/MOI and specific disease-mechanism were not supplied; "
+                "gene-level validity alone cannot confirm gene-disease-MOI match."
+            )
+
+        if disease_id:
+            d_up = disease_id.strip().upper()
+            known_ids = {r.get("disease_id", "").upper() for r in gv.disease_moi_records if r.get("rank", 0) >= 3}
+            if known_ids and d_up not in known_ids and d_up not in self.kb.diseases:
+                warnings.append(
+                    f"Supplied disease_id '{disease_id}' not matched to established GenCC Definitive/Strong records for {gu}."
+                )
+
         if gv.fetal_panel_green:
-            return True, f"PanelApp Fetal Green (AU={gv.panelapp_au}, UK={gv.panelapp_uk}; GenCC={gv.gencc_tier})"
-        if gv.gencc_tier in ("Definitive", "Strong"):
-            return True, f"GenCC {gv.gencc_tier} (PanelApp AU={gv.panelapp_au}, UK={gv.panelapp_uk})"
-        return False, f"Unestablished for PP4 (GenCC={gv.gencc_tier}, PanelApp AU={gv.panelapp_au}/UK={gv.panelapp_uk})"
+            reason = f"PanelApp Fetal Green (AU={gv.panelapp_au}, UK={gv.panelapp_uk}; GenCC={gv.gencc_tier}; MOI={est_mois})"
+        else:
+            reason = f"GenCC {gv.gencc_tier} (PanelApp AU={gv.panelapp_au}, UK={gv.panelapp_uk}; MOI={est_mois})"
+
+        return {
+            "eligible": True,
+            "status": "eligible",
+            "reason": reason,
+            "established_mois": est_mois,
+            "warnings": warnings,
+        }
+
+    def is_established_gene(self, gene: str) -> tuple[bool, str]:
+        """Backward-compatible wrapper around `check_clinical_eligibility`."""
+        chk = self.check_clinical_eligibility(gene)
+        return chk["eligible"], chk["reason"]
 
     def _feature_bundle(
         self,
@@ -154,7 +317,7 @@ class MultiModalFetalEngine:
         base_res = self.base.rank_candidates(
             present, absent, uncertain,
             candidate_genes=pool, ga_weeks=ga_weeks, cardiac_protocol=cardiac_protocol,
-            top_k=None, include_details=False,
+            top_k=None, include_details=False, use_fetal_prior=False,
         )
         cat_lr = {r["gene"].upper(): max(-2.5, min(8.0, float(r["log10_lr_catalog"]))) for r in base_res["candidates"]}
         fet_lr = {r["gene"].upper(): max(-2.5, min(8.0, float(r["log10_lr_fetal"]))) for r in base_res["candidates"]}
@@ -223,7 +386,7 @@ class MultiModalFetalEngine:
             det = self.base.rank_candidates(
                 list(present), list(absent), list(uncertain),
                 candidate_genes=top_genes, ga_weeks=ga_weeks, cardiac_protocol=cardiac_protocol,
-                top_k=None, include_details=True,
+                top_k=None, include_details=True, use_fetal_prior=False,
             )
             detail_map = {c["gene"].upper(): c for c in det["candidates"]}
 
@@ -231,7 +394,10 @@ class MultiModalFetalEngine:
         mgi_organs = self.dev.map_hpos_to_mgi_organs(list(present))
         safety_block, safety_cautions = self.check_pp4_safety_cautions(list(present))
 
-        # Upgrade NextLook reverse-phenotyping scan cues to v2's top candidate VUS genes!
+        skeletal_info = None
+        if self.skeletal_atlas is not None:
+            _, skeletal_info = self.skeletal_atlas.score_genes(list(present), pool, ga_weeks=ga_weeks)
+
         next_look_v2 = {"items": [], "note": ""}
         if include_details and shown:
             top_weights: dict[str, float] = {}
@@ -252,15 +418,16 @@ class MultiModalFetalEngine:
 
         cards = []
         for idx, (rank_s, pure_s, g, r_parts, p_parts) in enumerate(shown, start=1):
-            est, est_reason = self.is_established_gene(g)
+            elig = self.check_clinical_eligibility(g)
             card = {
                 "rank": idx,
                 "gene": g,
                 "v2_ranking_score": round(rank_s, 4),
                 "v2_pure_phenotype_score": round(pure_s, 4),
                 "layer_scores": r_parts if use_dev_priors else p_parts,
-                "clingen_pp4_eligible": est,
-                "clingen_pp4_eligibility_note": est_reason,
+                "clingen_pp4_eligible": elig["eligible"],
+                "clingen_pp4_eligibility_note": elig["reason"],
+                "established_mois": elig["established_mois"],
             }
             if include_details and g in detail_map:
                 d = detail_map[g]
@@ -282,15 +449,20 @@ class MultiModalFetalEngine:
 
         return {
             "engine": "FetalPP4_v2_multimodal",
+            "research_use_only": True,
+            "clinical_use_allowed": False,
             "mode": self.mode,
             "omim_free": self.omim_free,
+            "sources": list(self.kb.sources),
             "use_dev_priors": use_dev_priors,
             "pp4_safety_blocked": safety_block,
             "pp4_safety_cautions": safety_cautions,
+            "calibration_provenance": self.calibration_provenance,
             "scan_context": {
                 **base_res["scan_context"],
                 "mapped_descartes_fetal_organs": desc_organs,
                 "mapped_mgi_dev_organs": mgi_organs,
+                "skeletal_atlas_info": skeletal_info,
             },
             "next_look_v2": next_look_v2,
             "n_candidates_evaluated": len(pool),
@@ -306,80 +478,149 @@ class MultiModalFetalEngine:
         ga_weeks: float | None = None,
         cardiac_protocol: str | None = None,
         existing_non_pp4_points: int | None = None,
+        pp1_points: int | None = None,
+        other_non_pp1_pp4_points: int | None = None,
+        acmg_codes_raw: str | None = None,
+        inheritance: str | None = None,
+        phase: str | None = None,
+        disease_id: str | None = None,
+        pp4_feature_scope: str | None = None,
         enforce_clingen_validity: bool = True,
-    ) -> dict:
-        """Compute ClinGen-guarded Bayesian prenatal PP4 / ACMG v4 phenotype evidence for one gene/VUS."""
+    ) -> dict[str, Any]:
+        """Research-use safeguarded PP4 assessment (Req 02, 06, 08, 09, 10, 12).
+
+        - Disabling `enforce_clingen_validity` is NOT permitted (raises ValueError).
+        - Defaults to `human_clinical_only` scope (excludes Descartes/MGI from PP4 score).
+        - Suppresses automatic clinical VUS upgrades (`clinical_use_allowed=False`).
+        """
+        if not enforce_clingen_validity:
+            raise ValueError(
+                "Disabling gene-disease validity eligibility (enforce_clingen_validity=False) is not permitted. "
+                "Use rank_candidates() for exploratory evaluation of novel/unestablished genes."
+            )
+
+        scope = pp4_feature_scope or self.default_pp4_feature_scope
+        if scope not in ("human_clinical_only", "multimodal_pure"):
+            raise ValueError(f"Unsupported pp4_feature_scope '{scope}'. Expected 'human_clinical_only' or 'multimodal_pure'.")
+
         gu = gene.strip().upper()
-        res = self.rank_candidates(
-            present, absent, uncertain,
-            candidate_genes=[gu], ga_weeks=ga_weeks, cardiac_protocol=cardiac_protocol,
-            use_dev_priors=False, top_k=1, include_details=True,
+        feats, base_res = self._feature_bundle(
+            list(present), list(absent), list(uncertain), [gu], ga_weeks, cardiac_protocol
         )
-        card = res["candidates"][0]
-        pure_score = float(card["v2_pure_phenotype_score"])
-        est, est_reason = self.is_established_gene(gu)
+        det = self.base.rank_candidates(
+            list(present), list(absent), list(uncertain),
+            candidate_genes=[gu], ga_weeks=ga_weeks, cardiac_protocol=cardiac_protocol,
+            top_k=1, include_details=True, use_fetal_prior=False,
+        )
+        card = det["candidates"][0]
+
+        cal = self.pp4_calibrations.get(scope)
+        if cal is not None and cal.get("weights"):
+            active_w = cal["weights"]
+        else:
+            # Fallback to pure weights only for score inspection while marking calibration withheld!
+            active_w = {k: v for k, v in self.pure_weights.items() if scope == "multimodal_pure" or k not in ("descartes", "mgi_organ")}
+
+        pure_score, layer_parts = self._score_gene_linear(gu, feats, active_w)
+        # Verify global gene priors NEVER entered active_w!
+        assert not (set(active_w) & {"embryo_lethal", "gnomad_constraint", "panel_green", "gencc_strong"})
+
+        elig = self.check_clinical_eligibility(gu, inheritance=inheritance, disease_id=disease_id)
         safety_block, safety_cautions = self.check_pp4_safety_cautions(list(present))
 
-        if enforce_clingen_validity and not est:
+        resolved_present = [self.kb.ont.resolve(h) for h in present if self.kb.ont.resolve(h)]
+        if not resolved_present:
             pp4 = {
-                "pp4_tier": "PP4_NotEligible_NovelGene",
+                "pp4_tier": "PP4_Withheld_MissingData",
                 "pp4_points": 0,
+                "evidence_status": "missing_data",
+                "status_reason": "No valid present HPO terms supplied.",
                 "score": round(pure_score, 4),
                 "cutoff_used": None,
-                "calibration_plr": None,
-                "calibration_plr_lo95": None,
+                "calibration_interval_lr": None,
+                "calibration_interval_lo95": None,
+                "guardrail_note": "No valid present HPO terms supplied.",
+            }
+        elif not elig["eligible"]:
+            tier_lbl = "PP4_NotEligible_InheritanceMismatch" if elig["status"] == "ineligible_inheritance_mismatch" else "PP4_NotEligible_NovelGene"
+            pp4 = {
+                "pp4_tier": tier_lbl,
+                "pp4_points": 0,
+                "evidence_status": elig["status"],
+                "status_reason": elig["reason"],
+                "score": round(pure_score, 4),
+                "cutoff_used": None,
+                "calibration_interval_lr": None,
+                "calibration_interval_lo95": None,
                 "guardrail_note": (
-                    f"Blocked per ClinGen SVI (Biesecker et al., AJHG 2024): PP4 applies only to "
-                    f"established gene-disease relationships ({est_reason}). Use v2 ranking score for gene discovery."
+                    f"Blocked per gene-disease-inheritance eligibility safeguard (Biesecker et al., AJHG 2024): "
+                    f"{elig['reason']}"
                 ),
             }
         elif safety_block:
             pp4 = {
                 "pp4_tier": "PP4_Caution_NonspecificOrNongenetic",
                 "pp4_points": 0,
+                "evidence_status": "withheld_safety_guardrail",
+                "status_reason": " ".join(safety_cautions),
                 "score": round(pure_score, 4),
                 "cutoff_used": None,
-                "calibration_plr": None,
-                "calibration_plr_lo95": None,
+                "calibration_interval_lr": None,
+                "calibration_interval_lo95": None,
                 "guardrail_note": " ".join(safety_cautions),
             }
-        elif self.pp4_calibration is not None:
-            pp4 = assign_pp4_tier(pure_score, self.pp4_calibration)
-            # Hard cap at PP4_Strong (+4 pts) per Biesecker AJHG 2024 (+5 PP4+PP1 locus cap)
-            if pp4["pp4_tier"] == "PP4_VeryStrong":
-                pp4["pp4_tier"] = "PP4_Strong"
-                pp4["pp4_points"] = 4
-                pp4["capped_from"] = "PP4_VeryStrong"
         else:
-            pp4 = {"pp4_tier": "Uncalibrated", "pp4_points": 0, "score": round(pure_score, 4)}
+            pp4 = assign_pp4_tier(pure_score, cal)
 
-        reclass = None
-        if existing_non_pp4_points is not None:
-            before_cls = acmg_class_from_points(existing_non_pp4_points)
-            after_pts = existing_non_pp4_points + int(pp4["pp4_points"])
-            after_cls = acmg_class_from_points(after_pts)
-            reclass = {
-                "non_pp4_points": existing_non_pp4_points,
-                "class_without_pp4": before_cls,
-                "total_points_with_pp4": after_pts,
-                "class_with_pp4": after_cls,
-                "upgraded_to_lp_or_p": (before_cls == "VUS" and after_cls in ("Likely Pathogenic", "Pathogenic")),
-            }
+        locus = compute_locus_accounting(
+            pp4_points=int(pp4["pp4_points"]),
+            pp4_tier=pp4["pp4_tier"],
+            pp4_evidence_status=pp4["evidence_status"],
+            other_non_pp1_pp4_points=other_non_pp1_pp4_points,
+            pp1_points=pp1_points,
+            existing_non_pp4_points=existing_non_pp4_points,
+            acmg_codes_raw=acmg_codes_raw,
+            inheritance=inheritance,
+            phase=phase,
+            research_use_only=True,
+        )
+
+        desc_organs = self.dev.map_hpos_to_descartes_organs(list(present))
+        mgi_organs = self.dev.map_hpos_to_mgi_organs(list(present))
 
         return {
             "engine": "FetalPP4_v2_multimodal",
+            "research_use_only": True,
+            "clinical_use_allowed": False,
+            "automatic_vus_upgrade_suppressed": True,
             "gene": gu,
             "mode": self.mode,
             "omim_free": self.omim_free,
-            "clingen_pp4_eligible": est,
-            "clingen_pp4_eligibility_note": est_reason,
+            "sources": list(self.kb.sources),
+            "pp4_feature_scope": scope,
+            "calibration_provenance": self.calibration_provenance,
+            "clingen_pp4_eligible": elig["eligible"],
+            "clingen_pp4_eligibility_note": elig["reason"],
+            "eligibility_details": elig,
             "pp4_safety_blocked": safety_block,
             "pp4_safety_cautions": safety_cautions,
             "v2_pure_phenotype_score": round(pure_score, 4),
-            "layer_scores": card["layer_scores"],
-            "scan_context": res["scan_context"],
+            "layer_scores": layer_parts,
+            "scan_context": {
+                **base_res["scan_context"],
+                "mapped_descartes_fetal_organs": desc_organs,
+                "mapped_mgi_dev_organs": mgi_organs,
+            },
             "pp4": pp4,
-            "acmg_reclassification": reclass,
+            "locus_accounting": locus,
+            # Keep backward-compatible field explicitly withheld/non-clinical so no consumer upgrades a VUS automatically!
+            "acmg_reclassification": {
+                "status": locus["status"],
+                "clinical_upgrade_suppressed": True,
+                "upgraded_to_lp_or_p": False,
+                "note": locus["reason"],
+                "alleles": locus.get("alleles", []),
+            },
             "fetal_cohort_cases": card.get("fetal_cohort_cases", 0),
             "fetal_cohort_studies": card.get("fetal_cohort_studies", []),
             "matched_findings": card.get("matched_findings", []),
@@ -387,9 +628,10 @@ class MultiModalFetalEngine:
             "targeted_scan_cues": card.get("targeted_scan_cues", []),
             "validity": card.get("validity", {}),
             "advisory_note": (
-                "Calibrated Bayesian prenatal phenotype evidence (ACMG v3 PP4 / v4 point framework; "
-                "pure phenotype-specific layers only, capped at Strong/+4 pts, restricted to ClinGen/PanelApp "
-                "established genes). Requires accredited clinical scientist review."
+                "RESEARCH USE ONLY — NOT CLINICALLY VALIDATED. Do not use for patient care or automatic VUS "
+                "reclassification. Exclusive-interval research calibration informed by Tavtigian et al. (2018/2020) "
+                "and Biesecker et al. (AJHG 2024; PP1+PP4 <= +5 cap); requires accredited clinical scientist curation "
+                "and prospective variant-level validation."
             ),
         }
 
@@ -433,7 +675,12 @@ class MultiModalFetalEngine:
 def load_multimodal_engine(
     data_dir: str | Path = DEFAULT_DATA,
     sources: tuple[str, ...] = ("ORPHA",),
+    allow_omim: bool = False,
+    enable_skeletal_atlas: bool = False,
 ) -> MultiModalFetalEngine:
-    kb = build_kb(data_dir, sources=sources)
+    norm_sources = tuple(s.strip().upper() for s in sources if s.strip())
+    if "OMIM" in norm_sources and not allow_omim:
+        raise ValueError("OMIM source requires explicit allow_omim=True authorization; default is OMIM-free ('ORPHA').")
+    kb = build_kb(data_dir, sources=norm_sources)
     fkb = load_fetal_kb(data_dir)
-    return MultiModalFetalEngine(kb, fkb, data_dir=data_dir)
+    return MultiModalFetalEngine(kb, fkb, data_dir=data_dir, enable_skeletal_atlas=enable_skeletal_atlas)

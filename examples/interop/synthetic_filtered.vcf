@@ -1,0 +1,10 @@
+##fileformat=VCFv4.2
+##reference=GRCh38
+##INFO=<ID=GENE,Number=1,Type=String,Description="Unambiguous HGNC gene symbol">
+##INFO=<ID=MOI,Number=1,Type=String,Description="Candidate inheritance mode">
+##INFO=<ID=FAMILY,Number=1,Type=String,Description="Family structure">
+##INFO=<ID=ACMG,Number=1,Type=String,Description="Per-allele ACMG evidence string">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	SYN_PROBAND
+chr4	1806119	.	G	A	100	PASS	GENE=FGFR3;MOI=AD;FAMILY=trio;ACMG=PM2_Supporting,PP3_Moderate	GT	0/1
+chr12	48366748	.	C	T	100	PASS	GENE=COL2A1;MOI=AD;FAMILY=trio;ACMG=PM2_Supporting	GT	0/1

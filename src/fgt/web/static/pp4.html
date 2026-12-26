@@ -43,16 +43,16 @@
 
 <section class="intro" aria-labelledby="intro-title">
   <div class="wrap">
-    <h1 id="intro-title" class="display">From a fetal imaging report to <em>negative-safe</em> VUS ranking &amp; PP4.</h1>
+    <h1 id="intro-title" class="display">From a fetal imaging report to <em>research-only</em> VUS ranking &amp; PP4.</h1>
   </div>
 </section>
 
 <main id="stage2-main" class="wrap layout">
   <section class="panel input" aria-labelledby="v2-in-title">
     <header class="panel__head">
-      <h2 id="v2-in-title" class="h2">VUS &amp; PP4 analysis</h2>
+      <h2 id="v2-in-title" class="h2">VUS ranking &amp; research PP4</h2>
     </header>
-    <p class="muted">Calibrated on 332 real negative fetal exomes. Use synthetic or de-identified reports only.</p>
+    <p class="alert alert--warn"><strong>Research prototype only. Not clinically validated. Automatic VUS upgrades are suppressed. Use synthetic or de-identified reports only.</strong></p>
 
     <form id="v2-form" class="v2-form" novalidate>
       <div class="drop" id="v2-drop">
@@ -112,8 +112,26 @@
               <input id="v2-ga" type="number" min="4" max="44" step="0.5" placeholder="auto">
             </label>
             <label class="field">
-              <span class="label">Non-PP4 ACMG pts</span>
-              <input id="v2-non-pp4-pts" type="number" min="-16" max="20" step="1" value="4" placeholder="4">
+              <span class="label">ACMG codes <span class="opt">per-allele, || for comp-het</span></span>
+              <input id="v2-acmg-codes" type="text" placeholder="e.g. PM2_Supporting, PP3_Moderate">
+            </label>
+            <label class="field">
+              <span class="label">PP1 pts <span class="opt">enforces PP1+PP4 &le; +5</span></span>
+              <input id="v2-pp1-pts" type="number" min="-8" max="8" step="1" placeholder="optional">
+            </label>
+            <label class="field">
+              <span class="label">Other non-PP1/PP4 pts</span>
+              <input id="v2-other-pts" type="number" min="-16" max="20" step="1" placeholder="optional">
+            </label>
+            <label class="field">
+              <span class="label">Inheritance (MOI)</span>
+              <select id="v2-moi">
+                <option value="">Unspecified (gene-level only)</option>
+                <option value="AD">Autosomal dominant (AD)</option>
+                <option value="AR">Autosomal recessive (AR)</option>
+                <option value="XL">X-linked (XL)</option>
+                <option value="MT">Mitochondrial (MT)</option>
+              </select>
             </label>
             <label class="field">
               <span class="label">Genome-wide top K</span>
@@ -152,12 +170,12 @@
     <div class="sheet empty" id="v2-empty">
       <header class="sheet__head">
         <h2 id="v2-out-title" class="h2">VUS &amp; PP4 Result</h2>
-        <span class="sheet__status">Negative-safe calibrated</span>
+        <span class="sheet__status">Research use only</span>
       </header>
       <ol class="steps">
-        <li><span class="steps__n">1</span><div><h3>Multi-modal VUS ranking</h3><p>Combines full-HPO Phrank, curated fetal cohorts, Descartes fetal single-cell organs, and MGI/IMPC embryonic evidence.</p></div></li>
-        <li><span class="steps__n">2</span><div><h3>ClinGen-guarded Bayesian PP4</h3><p>Capped at Strong (+4 pts) and blocked on unestablished genes, isolated soft markers, and non-genetic patterns (4.2%–4.8% false rate on 332 negative fetuses).</p></div></li>
-        <li><span class="steps__n">3</span><div><h3>Clinical Evidence PDF &amp; NextLook v2</h3><p>Exports a 1-page auditable PP4 PDF, GA4GH Phenopacket v2 JSON, and gene-driven follow-up scan cues.</p></div></li>
+        <li><span class="steps__n">1</span><div><h3>Multi-modal exploratory ranking</h3><p>Combines full-HPO Phrank, curated fetal cohorts, Descartes fetal single-cell organs, and MGI/IMPC developmental layers for exploratory ranking.</p></div></li>
+        <li><span class="steps__n">2</span><div><h3>Safeguarded research PP4 calibration</h3><p>Uses human clinical phenotype features with exclusive-interval calibration, gene-disease-MOI eligibility safeguards, nonspecific withholding, and Biesecker 2024 PP1+PP4 &le; +5 locus cap. Automatic VUS upgrades are suppressed.</p></div></li>
+        <li><span class="steps__n">3</span><div><h3>Research Evidence PDF &amp; NextLook v2</h3><p>Exports a research-only PP4 evidence sheet PDF, GA4GH Phenopacket v2 JSON, and gene-driven follow-up scan cues.</p></div></li>
       </ol>
     </div>
     <div id="v2-out" class="sheet" hidden></div>
@@ -167,7 +185,7 @@
 
 <footer class="foot">
   <div class="wrap">
-    <p class="disclaim">FetalPP4 v2 — Negative-sample-calibrated prenatal decision support prototype. Requires accredited clinical scientist review.</p>
+    <p class="disclaim">FetalPP4 v2 — Research prototype only. Not clinically validated. Automatic VUS upgrades are suppressed; do not use for patient care.</p>
   </div>
 </footer>
 </body>

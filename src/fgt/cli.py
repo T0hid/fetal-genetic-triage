@@ -114,7 +114,10 @@ def main(argv=None) -> int:
     t.add_argument("--nongenetic-cause", action="store_true", help="infection, teratogen or poorly controlled diabetes")
     t.add_argument("--malformation-complex", action="store_true",
                    help="known complex with no gene, e.g. limb body wall complex")
-    t.add_argument("--sources", default="ORPHA,OMIM", help="disease annotation sources, e.g. ORPHA or ORPHA,OMIM")
+    t.add_argument("--sources", default="ORPHA", help="disease annotation sources: ORPHA (OMIM-free default) or ORPHA,OMIM (requires --allow-omim)")
+    t.add_argument("--allow-omim", action="store_true", help="explicitly authorize loading OMIM rows (requires appropriate licence)")
+    t.add_argument("--jurisdiction", default="neutral", choices=["neutral", "au_msac1793", "uk_nhs_r21", "us_smfm_acmg"],
+                   help="jurisdiction pathway module (default: neutral)")
     t.add_argument("--llm-url", help="OpenAI-compatible base URL of a local model, e.g. http://localhost:11434/v1")
     t.add_argument("--llm-model", default="medgemma-27b-text",
                    help="model name; give two comma-separated models for the validated hybrid (findings need both)")
@@ -134,7 +137,8 @@ def main(argv=None) -> int:
     fr.add_argument("--absent-hpo", help="comma-separated explicitly absent HPO IDs")
     fr.add_argument("--genes", help="comma-separated candidate genes from VCF filtering")
     fr.add_argument("--ga", type=float, help="gestational age in weeks")
-    fr.add_argument("--sources", default="ORPHA", help="ORPHA (OMIM-free default) or ORPHA,OMIM (platform plug-in)")
+    fr.add_argument("--sources", default="ORPHA", help="ORPHA (OMIM-free default) or ORPHA,OMIM (requires --allow-omim)")
+    fr.add_argument("--allow-omim", action="store_true", help="explicitly authorize loading OMIM rows")
     fr.add_argument("--top-k", type=int, default=20)
     fr.add_argument("--no-fetal-prior", action="store_true", help="ablation: disable PanelApp/GenCC/cohort gene prior")
     fr.add_argument("--v2", action="store_true", help="use FetalPP4 v2 multi-modal engine (Descartes + MGI/IMPC + gnomAD)")
@@ -142,39 +146,68 @@ def main(argv=None) -> int:
     fr.add_argument("--json", action="store_true", help="print full JSON output")
     fr.add_argument("--phenopacket", help="write enriched GA4GH Phenopacket v2 JSON to this path")
 
-    pp = sub.add_parser("pp4", help="ClinGen-guarded quantitative Bayesian prenatal PP4 / ACMG v4 assessment")
+    pp = sub.add_parser("pp4", help="Research-only safeguarded Bayesian prenatal PP4 assessment (NOT for clinical VUS upgrades)")
     pp.add_argument("--gene", required=True, help="candidate HGNC gene symbol (e.g. FGFR3)")
     pp.add_argument("--hpo", required=True, help="comma-separated present HPO IDs")
     pp.add_argument("--absent-hpo", help="comma-separated explicitly absent HPO IDs")
     pp.add_argument("--ga", type=float, help="gestational age in weeks")
-    pp.add_argument("--sources", default="ORPHA", help="ORPHA (OMIM-free default) or ORPHA,OMIM (platform plug-in)")
-    pp.add_argument("--non-pp4-points", type=int, help="existing non-PP4 Bayesian ACMG points to preview reclassification")
+    pp.add_argument("--sources", default="ORPHA", help="ORPHA (OMIM-free default) or ORPHA,OMIM (requires --allow-omim)")
+    pp.add_argument("--allow-omim", action="store_true", help="explicitly authorize loading OMIM rows")
+    pp.add_argument("--non-pp4-points", type=int, help="legacy undifferentiated points (withheld unless PP1 is tracked separately)")
+    pp.add_argument("--pp1-points", type=int, help="explicit PP1 co-segregation points (enforces Biesecker 2024 PP1+PP4 <= +5 cap)")
+    pp.add_argument("--other-points", type=int, help="explicit non-PP1/non-PP4 ACMG points")
+    pp.add_argument("--acmg-codes", help="strict ACMG code string (e.g. 'PM2_Supporting, PP3_Moderate' or multi-allele with '||')")
+    pp.add_argument("--inheritance", help="candidate inheritance mode (AD, AR, XL, MT)")
+    pp.add_argument("--phase", help="variant phase (cis, trans, de_novo, unphased, unknown)")
+    pp.add_argument("--pp4-scope", default="human_clinical_only", choices=["human_clinical_only", "multimodal_pure"],
+                    help="PP4 feature scope (default: human_clinical_only; biological layers kept in ranking only)")
     pp.add_argument("--json", action="store_true", help="print full JSON output")
     a = ap.parse_args(argv)
 
+    def _check_sources(raw_src: str, allow_omim: bool) -> tuple[str, ...]:
+        srcs = tuple(s.strip().upper() for s in raw_src.split(",") if s.strip())
+        if "OMIM" in srcs and not allow_omim:
+            ap.error("OMIM source requires explicit --allow-omim authorization; default is OMIM-free (--sources ORPHA).")
+        return srcs
+
     if a.cmd == "pp4":
-        kb = build_kb(sources=tuple(a.sources.split(",")))
+        srcs = _check_sources(a.sources, a.allow_omim)
+        kb = build_kb(sources=srcs)
         fkb = load_fetal_kb()
         mm = MultiModalFetalEngine(kb, fkb)
         p_ids = [kb.ont.resolve(x.strip()) for x in a.hpo.split(",") if x.strip()]
         p_ids = [x for x in p_ids if x]
         a_ids = [kb.ont.resolve(x.strip()) for x in (a.absent_hpo or "").split(",") if x.strip()]
         a_ids = [x for x in a_ids if x]
-        res = mm.assess_pp4(p_ids, a.gene, absent=a_ids, ga_weeks=a.ga, existing_non_pp4_points=a.non_pp4_points)
+        res = mm.assess_pp4(
+            p_ids, a.gene, absent=a_ids, ga_weeks=a.ga,
+            existing_non_pp4_points=a.non_pp4_points,
+            pp1_points=a.pp1_points,
+            other_non_pp1_pp4_points=a.other_points,
+            acmg_codes_raw=a.acmg_codes,
+            inheritance=a.inheritance,
+            phase=a.phase,
+            pp4_feature_scope=a.pp4_scope,
+        )
         if a.json:
             print(json.dumps(res, indent=2))
         else:
             p = res["pp4"]
-            print(f"FETALPP4 v2 ({res['mode']}): gene={res['gene']} | tier={p['pp4_tier']} (+{p['pp4_points']} pts) "
-                  f"| pure_score={res['v2_pure_phenotype_score']:.3f} | ClinGen_valid={res['clingen_pp4_eligible']}")
-            if res["acmg_reclassification"]:
-                rc = res["acmg_reclassification"]
-                print(f"  ACMG points: {rc['non_pp4_points']} ({rc['class_without_pp4']}) -> "
-                      f"{rc['total_points_with_pp4']} ({rc['class_with_pp4']})")
+            print(f"RESEARCH USE ONLY — FETALPP4 v2 ({res['mode']}, scope={res['pp4_feature_scope']}): "
+                  f"gene={res['gene']} | tier={p['pp4_tier']} (+{p['pp4_points']} pts) | status={p['evidence_status']} "
+                  f"| score={res['v2_pure_phenotype_score']:.3f} | eligible={res['clingen_pp4_eligible']}")
+            print(f"  Reason: {p.get('status_reason', '')}")
+            la = res["locus_accounting"]
+            print(f"  Locus accounting ({la['status']}): {la['reason']}")
+            for al in la.get("alleles", []):
+                print(f"    Allele {al['allele_index']}: other={al['other_non_pp1_pp4_points']}, PP1={al['pp1_points']}, "
+                      f"PP4_applied={al['pp4_points_applied_after_cap']} (cap={al['locus_cap_limit']}, capped={al['locus_cap_applied']}) -> "
+                      f"research_pts={al['research_points_with_capped_pp4']} (clinical upgrade suppressed)")
         return 0
 
     if a.cmd == "fetal-rank":
-        kb = build_kb(sources=tuple(a.sources.split(",")))
+        srcs = _check_sources(a.sources, a.allow_omim)
+        kb = build_kb(sources=srcs)
         fkb = load_fetal_kb()
         cands = [g.strip().upper() for g in a.genes.split(",") if g.strip()] if a.genes else None
         if a.v2:
@@ -233,9 +266,10 @@ def main(argv=None) -> int:
                       f"PanelApp={c['validity']['panelapp_au_fetal']}/{c['validity']['panelapp_uk_r21']}")
         return 0
 
+    srcs = _check_sources(a.sources, a.allow_omim)
     text = sys.stdin.read() if a.report == "-" else Path(a.report).read_text(encoding="utf-8")
     llm = [LLMClient(a.llm_url, m.strip(), api_key_env=a.llm_api_key_env) for m in a.llm_model.split(",")] if a.llm_url else None
-    res = Triage(sources=tuple(a.sources.split(",")), llm=llm, mode=a.extractor).run(
+    res = Triage(sources=srcs, llm=llm, mode=a.extractor, allow_omim=a.allow_omim, jurisdiction=a.jurisdiction).run(
         text, a.case_id, a.cma_done, a.genes.split(",") if a.genes else None, a.cfdna_low_risk,
         {"funded_genome": a.funded_genome, "trio_available": not a.singleton, "nt_mm": a.nt_mm,
          "long_bone_centile": a.long_bone_centile, "growth_centile": a.growth_centile,

@@ -50,9 +50,13 @@ def test_clingen_validity_guardrail_blocks_novel_gene_pp4(mm_orpha: MultiModalFe
         existing_non_pp4_points=4,
     )
     assert res_fgfr3["clingen_pp4_eligible"] is True
+    assert res_fgfr3["research_use_only"] is True
+    assert res_fgfr3["clinical_use_allowed"] is False
     assert res_fgfr3["pp4"]["pp4_points"] in (1, 2, 4)
     assert res_fgfr3["pp4"]["pp4_tier"] != "PP4_VeryStrong"  # Hard capped at Strong (+4)
-    assert res_fgfr3["acmg_reclassification"]["non_pp4_points"] == 4
+    # Legacy undifferentiated existing_non_pp4_points must withhold reclassification (never infer PP1!)
+    assert res_fgfr3["locus_accounting"]["status"] == "withheld_pp1_untracked"
+    assert res_fgfr3["acmg_reclassification"]["upgraded_to_lp_or_p"] is False
 
 
 def test_api_v1_fetal_rank_v2_and_pp4():
@@ -134,17 +138,18 @@ def test_api_v1_fetal_rank_v2_and_pp4():
         assert "next_look_v2" in d_rep
         assert isinstance(d_rep["next_look_v2"].get("items"), list)
 
-        # Isolated VSD MUST remain safety-blocked, while complex CHD + VSD (e.g. PreGen 144 SMAD2) must NOT be blocked
+        # Isolated VSD MUST remain safety-blocked, while complex CHD + VSD must NOT be blocked
         r_iso_vsd = client.post("/api/v1/pp4", json={
-            "gene": "SMAD2",
+            "gene": "GATA4",
             "present": ["HP:0001629"],  # Isolated VSD
             "ga_weeks": 24.0,
         })
         assert r_iso_vsd.status_code == 200
         assert r_iso_vsd.json()["pp4_safety_blocked"] is True
 
+        # Complex CHD + VSD is NOT safety-blocked (GATA4 has Orphanet complex CHD annotations in default ORPHA-only mode)
         r_complex_chd = client.post("/api/v1/pp4", json={
-            "gene": "SMAD2",
+            "gene": "GATA4",
             "present": ["HP:0011662", "HP:0001629", "HP:0001669", "HP:0030853"],  # Tricuspid atresia + VSD + TGA + Heterotaxy
             "ga_weeks": 24.0,
         })

@@ -1,7 +1,7 @@
 [project]
 name = "fetal-genetic-triage"
-version = "0.5.1"
-description = "Prototype: fetal imaging report -> HPO terms, monogenic likelihood, test suggestion. Research use only."
+version = "0.6.0rc1"
+description = "Research prototype: fetal imaging report -> HPO terms, exploratory VUS ranking, safeguarded research PP4. Research use only."
 requires-python = ">=3.11"
 dependencies = ["numpy>=1.24"]
 

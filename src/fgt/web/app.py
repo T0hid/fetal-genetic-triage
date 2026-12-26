@@ -1,4 +1,6 @@
-"""HTTP API and static UI for the fetal genetic triage prototype.
+"""HTTP API and static UI for the fetal genetic triage research prototype.
+
+RESEARCH USE ONLY — NOT CLINICALLY VALIDATED FOR PATIENT CARE OR AUTOMATIC VUS UPGRADES.
 
 Privacy: report text is processed in memory and never written to disk or logs.
 The only outbound call is to the configured LLM endpoint, if any (see config.py). When that
@@ -13,26 +15,34 @@ import re
 import threading
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import Any
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from .config import Settings
+from .textin import ExtractError, extract_text
 from ..export import to_hpo_tsv, to_phenopacket
 from ..extract import Extraction, Finding
 from ..extract.llm import LLMClient
 from ..fetal_intel import FetalIntelEngine
 from ..fetal_kb import load_fetal_kb
+from ..interop import (
+    export_generic_tsv,
+    parse_candidate_batch_rows,
+    parse_candidate_tsv,
+    parse_filtered_vcf,
+)
+from ..jurisdictions import SUPPORTED_JURISDICTIONS
 from ..multimodal import MultiModalFetalEngine
-from ..review import EXAMPLES as REVIEW_PAIRS, compare_documents
 from ..pipeline import DISCLAIMER, Triage, attribution
-from .config import Settings
-from .textin import ExtractError, extract_text
+from ..review import EXAMPLES as REVIEW_PAIRS, compare_documents
 
 STATIC = Path(__file__).resolve().parent / "static"
 EXAMPLES = Path(os.environ.get("FGT_EXAMPLES", Path(__file__).resolve().parents[3] / "examples"))
-VERSION = "0.5.1"
+VERSION = "0.6.0-rc1"
 STATUSES = ("present", "uncertain", "absent")
 
 
@@ -46,7 +56,7 @@ def parse_genes(text: str) -> list[str] | None:
 
 
 class ContextIn(BaseModel):
-    """Optional inputs for the draft MSAC 1793 check and the funded genome pathway."""
+    """Optional inputs for jurisdiction pathway modules (e.g. AU MSAC 1793, UK NHS R21, US SMFM/ACMG)."""
     funded_genome: bool = False
     trio_available: bool = True
     nt_mm: float | None = Field(default=None, ge=0, le=30)
@@ -62,6 +72,7 @@ class TriageIn(BaseModel):
     cma_done: bool = False
     cfdna_low_risk: bool = False
     context: ContextIn = ContextIn()
+    jurisdiction: str | None = Field(default=None, max_length=32)
     candidate_genes: str = GENES_FIELD
     case_id: str = Field(default="case-1", max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
     allow_remote: bool = Field(default=False, description="when the language model is on another company's server: "
@@ -82,6 +93,7 @@ class RescoreIn(BaseModel):
     cma_done: bool = False
     cfdna_low_risk: bool = False
     context: ContextIn = ContextIn()
+    jurisdiction: str | None = Field(default=None, max_length=32)
     candidate_genes: str = GENES_FIELD
     case_id: str = Field(default="case-1", max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
     extractor: str = Field(default="edited", max_length=64)
@@ -102,7 +114,7 @@ class PdfIn(RescoreIn):
 
 
 class FetalRankIn(BaseModel):
-    """Option 1 / FetalPP4 v2 API input: free-text imaging report OR structured HPO terms + candidate genes."""
+    """Research API input: free-text imaging report OR structured HPO terms + candidate genes."""
     report: str = Field(default="", max_length=20000)
     referral_text: str = Field(default="", max_length=20000)
     allow_remote: bool = False
@@ -118,7 +130,7 @@ class FetalRankIn(BaseModel):
 
 
 class PP4In(BaseModel):
-    """ClinGen-guarded Bayesian prenatal PP4 / ACMG v4 phenotype evidence assessment input."""
+    """Research-only safeguarded Bayesian prenatal PP4 assessment input."""
     gene: str = Field(min_length=1, max_length=40)
     present: list[str] = Field(min_length=1, max_length=200)
     absent: list[str] = Field(default_factory=list, max_length=200)
@@ -126,6 +138,13 @@ class PP4In(BaseModel):
     ga_weeks: float | None = Field(default=None, ge=4, le=44)
     cardiac_protocol: str | None = Field(default=None, max_length=40, pattern=r"^[a-z_]+$")
     existing_non_pp4_points: int | None = Field(default=None, ge=-16, le=20)
+    pp1_points: int | None = Field(default=None, ge=-8, le=8)
+    other_non_pp1_pp4_points: int | None = Field(default=None, ge=-16, le=20)
+    acmg_codes: str | None = Field(default=None, max_length=500)
+    inheritance: str | None = Field(default=None, max_length=40)
+    phase: str | None = Field(default=None, max_length=32)
+    disease_id: str | None = Field(default=None, max_length=40)
+    pp4_feature_scope: str = Field(default="human_clinical_only", pattern=r"^(human_clinical_only|multimodal_pure)$")
     enforce_clingen_validity: bool = True
 
 
@@ -134,12 +153,25 @@ class PP4PdfIn(PP4In):
     patient: PatientIn = PatientIn()
 
 
+class InteropImportIn(BaseModel):
+    """Validated research batch candidate/VCF import input (Req 21)."""
+    format: str = Field(default="json", pattern=r"^(json|tsv|vcf)$")
+    rows: list[dict[str, Any]] = Field(default_factory=list, max_length=5000)
+    text: str = Field(default="", max_length=200000)
+    genome_build: str | None = Field(default=None, max_length=16)
+    case_id: str = Field(default="batch-case-1", max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    include_tsv_export: bool = False
+
+
 class State:
     settings: Settings
     triage: Triage
     fetal_intel: FetalIntelEngine | None = None
     multimodal: MultiModalFetalEngine | None = None
-    lock = threading.Lock()
+    ready: bool = False
+    startup_error: str | None = None
+    init_lock = threading.Lock()
+    remote_lock = threading.Lock()
     remote_day: dt.date | None = None
     remote_used = 0
 
@@ -149,32 +181,56 @@ S = State()
 
 def _get_fetal_intel() -> FetalIntelEngine:
     if S.fetal_intel is None:
-        fkb = load_fetal_kb()
-        S.fetal_intel = FetalIntelEngine(S.triage.kb, fkb, S.triage.scorer)
+        with S.init_lock:
+            if S.fetal_intel is None:
+                fkb = load_fetal_kb()
+                S.fetal_intel = FetalIntelEngine(S.triage.kb, fkb, S.triage.scorer)
     return S.fetal_intel
 
 
 def _get_multimodal() -> MultiModalFetalEngine:
     if S.multimodal is None:
-        fkb = load_fetal_kb()
-        S.multimodal = MultiModalFetalEngine(S.triage.kb, fkb, scorer=S.triage.scorer)
+        with S.init_lock:
+            if S.multimodal is None:
+                fkb = load_fetal_kb()
+                S.multimodal = MultiModalFetalEngine(S.triage.kb, fkb, scorer=S.triage.scorer)
     return S.multimodal
 
 
 def _build(settings: Settings) -> Triage:
     settings.check()
     llm = [LLMClient(settings.llm_url, m) for m in settings.llm_models] if settings.llm_enabled else None
-    return Triage(sources=settings.sources, llm=llm, phenotype_shift=settings.phenotype_shift)
+    return Triage(
+        sources=settings.sources,
+        llm=llm,
+        phenotype_shift=settings.phenotype_shift,
+        allow_omim=settings.allow_omim,
+        jurisdiction=settings.jurisdiction,
+    )
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    S.settings = Settings.from_env()
-    S.triage = _build(S.settings)
+    S.ready = False
+    S.startup_error = None
+    S.fetal_intel = None
+    S.multimodal = None
+    try:
+        S.settings = Settings.from_env()
+        S.triage = _build(S.settings)
+        if S.settings.prewarm_multimodal:
+            fkb = load_fetal_kb()
+            S.fetal_intel = FetalIntelEngine(S.triage.kb, fkb, S.triage.scorer)
+            S.multimodal = MultiModalFetalEngine(S.triage.kb, fkb, scorer=S.triage.scorer)
+        S.ready = True
+    except Exception as exc:
+        S.startup_error = str(exc)
+        raise
     yield
+    S.ready = False
 
 
-app = FastAPI(title="Fetal genetic triage", version=VERSION, lifespan=lifespan,
+app = FastAPI(title="Fetal genetic triage (Research Prototype)", version=VERSION, lifespan=lifespan,
               docs_url="/api/docs", redoc_url=None, openapi_url="/api/openapi.json")
 
 
@@ -192,16 +248,15 @@ async def security_headers(request: Request, call_next):
     if path.startswith("/api/"):
         resp.headers["Cache-Control"] = "no-store"
     elif path.startswith("/static/") and path.endswith((".js", ".css")):
-        # URLs carry ?v=<content hash>; revalidate anyway in case an old page asks without it
         resp.headers["Cache-Control"] = "no-cache"
     return resp
 
 
 # ---------------------------------------------------------------- helpers
 def _take_remote_slot() -> bool:
-    """Count one report against today's limit for remote reading; False when the limit is reached."""
+    """Count one report against today's per-process limit for remote reading; False when limit reached."""
     today = dt.date.today()
-    with S.lock:
+    with S.remote_lock:
         if S.remote_day != today:
             S.remote_day, S.remote_used = today, 0
         if S.remote_used >= S.settings.remote_daily_limit:
@@ -211,7 +266,6 @@ def _take_remote_slot() -> bool:
 
 
 def _decorate(res: dict) -> dict:
-    """Add an organ-system group to each finding, for display."""
     kb = S.triage.kb
     for f in res["findings"]:
         f["group"] = kb.group_of(f["hpo_id"])
@@ -232,23 +286,54 @@ def _extraction_from(body: RescoreIn) -> Extraction:
     return Extraction(findings=findings, ga_weeks=body.ga_weeks, extractor=body.extractor)
 
 
+def _resolve_hpo_list(ont, ids: list[str]) -> list[str]:
+    out = []
+    for raw_id in ids:
+        r = ont.resolve(raw_id.strip().upper())
+        if not r or not ont.is_phenotype(r):
+            raise HTTPException(422, f"{raw_id} is not a current HPO phenotype term")
+        out.append(r)
+    return out
+
+
 # ---------------------------------------------------------------- API
 @app.get("/healthz")
 def healthz():
     return {"ok": True}
 
 
+@app.get("/readyz")
+def readyz():
+    if not S.ready:
+        raise HTTPException(503, detail={"ready": False, "error": S.startup_error or "Initializing"})
+    return {
+        "ready": True,
+        "research_use_only": True,
+        "clinical_use_allowed": False,
+        "sources": list(S.settings.sources),
+        "multimodal_prewarmed": S.multimodal is not None,
+    }
+
+
 @app.get("/api/config")
 def config():
     st, kb = S.settings, S.triage.kb
+    mm = S.multimodal
     return {
         "version": VERSION,
+        "research_use_only": True,
+        "clinical_use_allowed": False,
         "disclaimer": DISCLAIMER,
         "extractor": st.extractor_label,
         "llm": {"enabled": st.llm_enabled, "models": list(st.llm_models), "host": st.llm_host,
-                "remote": st.llm_remote},
+                "remote": st.llm_remote, "remote_limit_scope": "per_worker_process",
+                "remote_daily_limit": st.remote_daily_limit},
         "sources": list(st.sources),
+        "allow_omim": st.allow_omim,
+        "jurisdiction": st.jurisdiction,
+        "supported_jurisdictions": list(SUPPORTED_JURISDICTIONS),
         "knowledge_base": kb.meta,
+        "calibration_provenance": mm.calibration_provenance if mm else None,
         "attribution": attribution(kb.meta.get("hpo_version", "")),
         "max_report_chars": st.max_report_chars,
         "phenotype_shift": st.phenotype_shift,
@@ -277,69 +362,61 @@ def review(body: ReviewPair):
         raise HTTPException(422, "Both documents are required.")
     if max(len(body.scan), len(body.referral)) > S.settings.max_report_chars:
         raise HTTPException(413, "Document exceeds the configured length limit.")
-    with S.lock:
-        return compare_documents(S.triage.rules, body.scan, body.referral)
+    return compare_documents(S.triage.rules, body.scan, body.referral)
 
 
 @app.get("/api/v1/fetal-kb/status")
 def fetal_kb_status():
-    """Metadata and OMIM-free provenance of the Option 1 Prenatal Phenotype Intelligence KB."""
-    with S.lock:
-        eng = _get_fetal_intel()
-        return {
-            "version": VERSION,
-            "mode": "omim_free_standalone" if "OMIM" not in eng.kb.sources else "platform_plugin_with_omim",
-            "omim_free": "OMIM" not in eng.kb.sources,
-            "catalog_sources": list(eng.kb.sources),
-            "hpo_version": eng.kb.meta.get("hpo_version"),
-            "fetal_kb": eng.fkb.meta,
-        }
+    """Metadata and OMIM-free provenance of the Prenatal Phenotype Intelligence KB."""
+    eng = _get_fetal_intel()
+    mm = _get_multimodal()
+    return {
+        "version": VERSION,
+        "research_use_only": True,
+        "clinical_use_allowed": False,
+        "mode": "omim_free_standalone" if "OMIM" not in eng.kb.sources else "platform_plugin_with_omim",
+        "omim_free": "OMIM" not in eng.kb.sources,
+        "catalog_sources": list(eng.kb.sources),
+        "hpo_version": eng.kb.meta.get("hpo_version"),
+        "fetal_kb": eng.fkb.meta,
+        "calibration_provenance": mm.calibration_provenance,
+    }
 
 
 @app.post("/api/v1/fetal-rank")
 def fetal_rank(body: FetalRankIn):
-    """Option 1 API: prenatal phenotype -> gestational-age-aware candidate gene/VUS ranking & Phenopacket."""
+    """Research API: prenatal phenotype -> gestational-age-aware candidate gene ranking & Phenopacket."""
     cands = parse_genes(body.candidate_genes) if isinstance(body.candidate_genes, str) else [
         g.strip().upper() for g in body.candidate_genes if g.strip()
     ] or None
-    with S.lock:
-        eng = _get_fetal_intel()
-        prev_prior = eng.use_fetal_prior
-        eng.use_fetal_prior = body.use_fetal_prior
-        try:
-            if body.report.strip():
-                if len(body.report) > S.settings.max_report_chars:
-                    raise HTTPException(413, f"Report is longer than {S.settings.max_report_chars} characters")
-                return eng.analyze_report(
-                    body.report, candidate_genes=cands, ga_weeks=body.ga_weeks,
-                    case_id=body.case_id, top_k=body.top_k,
-                )
-            ont = eng.kb.ont
-            def _resolve_list(ids: list[str]) -> list[str]:
-                out = []
-                for raw_id in ids:
-                    r = ont.resolve(raw_id.strip().upper())
-                    if not r or not ont.is_phenotype(r):
-                        raise HTTPException(422, f"{raw_id} is not a current HPO phenotype term")
-                    out.append(r)
-                return out
-            p_ids, a_ids, u_ids = _resolve_list(body.present), _resolve_list(body.absent), _resolve_list(body.uncertain)
-            if not p_ids and not u_ids:
-                raise HTTPException(422, "Provide either report text or at least one present/uncertain HPO term.")
-            ranked = eng.rank_candidates(
-                p_ids, a_ids, u_ids, candidate_genes=cands, ga_weeks=body.ga_weeks,
-                cardiac_protocol=body.cardiac_protocol, top_k=body.top_k,
-            )
-            enriched = eng.enrich_phenopacket(p_ids, a_ids, u_ids, ga_weeks=body.ga_weeks, case_id=body.case_id)
-            return {"case_id": body.case_id, **ranked, **enriched,
-                    "knowledge_base": {"catalog_sources": list(eng.kb.sources), "fetal_kb": eng.fkb.meta}}
-        finally:
-            eng.use_fetal_prior = prev_prior
+    eng = _get_fetal_intel()
+    if body.report.strip():
+        if len(body.report) > S.settings.max_report_chars:
+            raise HTTPException(413, f"Report is longer than {S.settings.max_report_chars} characters")
+        return eng.analyze_report(
+            body.report, candidate_genes=cands, ga_weeks=body.ga_weeks,
+            case_id=body.case_id, top_k=body.top_k,
+            use_fetal_prior=body.use_fetal_prior,
+        )
+    ont = eng.kb.ont
+    p_ids = _resolve_hpo_list(ont, body.present)
+    a_ids = _resolve_hpo_list(ont, body.absent)
+    u_ids = _resolve_hpo_list(ont, body.uncertain)
+    if not p_ids and not u_ids:
+        raise HTTPException(422, "Provide either report text or at least one present/uncertain HPO term.")
+    ranked = eng.rank_candidates(
+        p_ids, a_ids, u_ids, candidate_genes=cands, ga_weeks=body.ga_weeks,
+        cardiac_protocol=body.cardiac_protocol, top_k=body.top_k,
+        use_fetal_prior=body.use_fetal_prior,
+    )
+    enriched = eng.enrich_phenopacket(p_ids, a_ids, u_ids, ga_weeks=body.ga_weeks, case_id=body.case_id)
+    return {"case_id": body.case_id, "research_use_only": True, **ranked, **enriched,
+            "knowledge_base": {"catalog_sources": list(eng.kb.sources), "fetal_kb": eng.fkb.meta}}
 
 
 @app.post("/api/v1/fetal-rank-v2")
 def fetal_rank_v2(body: FetalRankIn):
-    """FetalPP4 v2 API: hybrid report NLP + optional scan-vs-referral check + multi-modal VUS ranking + NextLook."""
+    """Research API: hybrid report NLP + optional scan-vs-referral check + multi-modal VUS ranking + NextLook."""
     cands = parse_genes(body.candidate_genes) if isinstance(body.candidate_genes, str) else [
         g.strip().upper() for g in body.candidate_genes if g.strip()
     ] or None
@@ -347,7 +424,6 @@ def fetal_rank_v2(body: FetalRankIn):
     if body.report.strip():
         if len(body.report) > S.settings.max_report_chars:
             raise HTTPException(413, f"Report is longer than {S.settings.max_report_chars} characters")
-        # Use validated hybrid Rules + local/configured LLM extractor outside the lock (same as /api/triage)
         reader, limited = S.triage.extractor, False
         if S.settings.llm_remote:
             limited = body.allow_remote and not _take_remote_slot()
@@ -356,75 +432,92 @@ def fetal_rank_v2(body: FetalRankIn):
         ex = reader.extract(body.report)
         if limited:
             ex.warnings.append("Today's limit for AI reading is reached. Extracted with rules on this server only.")
-    with S.lock:
-        mm = _get_multimodal()
-        if ex is not None:
-            out = mm.analyze_report(
-                body.report, candidate_genes=cands, ga_weeks=body.ga_weeks,
-                case_id=body.case_id, use_dev_priors=body.use_fetal_prior, top_k=body.top_k,
-                extraction=ex,
-            )
-            if body.referral_text.strip():
-                if len(body.referral_text) > S.settings.max_report_chars:
-                    raise HTTPException(413, "Referral text exceeds configured length limit.")
-                out["referral_review"] = compare_documents(S.triage.rules, body.report, body.referral_text)
-            return out
-        ont = mm.kb.ont
-        def _resolve_list(ids: list[str]) -> list[str]:
-            out = []
-            for raw_id in ids:
-                r = ont.resolve(raw_id.strip().upper())
-                if not r or not ont.is_phenotype(r):
-                    raise HTTPException(422, f"{raw_id} is not a current HPO phenotype term")
-                out.append(r)
-            return out
-        p_ids, a_ids, u_ids = _resolve_list(body.present), _resolve_list(body.absent), _resolve_list(body.uncertain)
-        if not p_ids and not u_ids:
-            raise HTTPException(422, "Provide either report text or at least one present/uncertain HPO term.")
-        ranked = mm.rank_candidates(
-            p_ids, a_ids, u_ids, candidate_genes=cands, ga_weeks=body.ga_weeks,
-            cardiac_protocol=body.cardiac_protocol, use_dev_priors=body.use_fetal_prior, top_k=body.top_k,
+    mm = _get_multimodal()
+    if ex is not None:
+        out = mm.analyze_report(
+            body.report, candidate_genes=cands, ga_weeks=body.ga_weeks,
+            case_id=body.case_id, use_dev_priors=body.use_fetal_prior, top_k=body.top_k,
+            extraction=ex,
         )
-        enriched = mm.base.enrich_phenopacket(p_ids, a_ids, u_ids, ga_weeks=body.ga_weeks, case_id=body.case_id)
-        return {"case_id": body.case_id, **ranked, **enriched}
+        if body.referral_text.strip():
+            if len(body.referral_text) > S.settings.max_report_chars:
+                raise HTTPException(413, "Referral text exceeds configured length limit.")
+            out["referral_review"] = compare_documents(S.triage.rules, body.report, body.referral_text)
+        return out
+    ont = mm.kb.ont
+    p_ids = _resolve_hpo_list(ont, body.present)
+    a_ids = _resolve_hpo_list(ont, body.absent)
+    u_ids = _resolve_hpo_list(ont, body.uncertain)
+    if not p_ids and not u_ids:
+        raise HTTPException(422, "Provide either report text or at least one present/uncertain HPO term.")
+    ranked = mm.rank_candidates(
+        p_ids, a_ids, u_ids, candidate_genes=cands, ga_weeks=body.ga_weeks,
+        cardiac_protocol=body.cardiac_protocol, use_dev_priors=body.use_fetal_prior, top_k=body.top_k,
+    )
+    enriched = mm.base.enrich_phenopacket(p_ids, a_ids, u_ids, ga_weeks=body.ga_weeks, case_id=body.case_id)
+    return {"case_id": body.case_id, **ranked, **enriched}
 
 
 @app.post("/api/v1/pp4")
 def assess_pp4_endpoint(body: PP4In):
-    """ClinGen-guarded quantitative Bayesian prenatal PP4 / ACMG v4 phenotype evidence assessment."""
-    with S.lock:
-        mm = _get_multimodal()
-        ont = mm.kb.ont
-        def _resolve_list(ids: list[str]) -> list[str]:
-            out = []
-            for raw_id in ids:
-                r = ont.resolve(raw_id.strip().upper())
-                if not r or not ont.is_phenotype(r):
-                    raise HTTPException(422, f"{raw_id} is not a current HPO phenotype term")
-                out.append(r)
-            return out
-        p_ids = _resolve_list(body.present)
-        a_ids = _resolve_list(body.absent)
-        u_ids = _resolve_list(body.uncertain)
+    """Research-only safeguarded Bayesian prenatal PP4 evidence assessment (no clinical bypass permitted)."""
+    if not body.enforce_clingen_validity:
+        raise HTTPException(
+            422,
+            "Disabling gene-disease validity eligibility (enforce_clingen_validity=False) is prohibited. "
+            "Use /api/v1/fetal-rank-v2 for exploratory evaluation of novel genes.",
+        )
+    mm = _get_multimodal()
+    ont = mm.kb.ont
+    p_ids = _resolve_hpo_list(ont, body.present)
+    a_ids = _resolve_hpo_list(ont, body.absent)
+    u_ids = _resolve_hpo_list(ont, body.uncertain)
+    try:
         return mm.assess_pp4(
             p_ids, body.gene, absent=a_ids, uncertain=u_ids,
             ga_weeks=body.ga_weeks, cardiac_protocol=body.cardiac_protocol,
             existing_non_pp4_points=body.existing_non_pp4_points,
-            enforce_clingen_validity=body.enforce_clingen_validity,
+            pp1_points=body.pp1_points,
+            other_non_pp1_pp4_points=body.other_non_pp1_pp4_points,
+            acmg_codes_raw=body.acmg_codes,
+            inheritance=body.inheritance,
+            phase=body.phase,
+            disease_id=body.disease_id,
+            pp4_feature_scope=body.pp4_feature_scope,
+            enforce_clingen_validity=True,
         )
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.post("/api/v1/pp4/pdf")
 def assess_pp4_pdf(body: PP4PdfIn):
-    """Return an auditable FetalPP4 v2 Clinical Evidence PDF sheet for one candidate gene/VUS."""
+    """Return a research-only FetalPP4 v2 Evidence PDF sheet for one candidate gene (never clinical)."""
     from .report_pdf import build_pp4_pdf
 
     res = assess_pp4_endpoint(body)
     pdf = build_pp4_pdf(res, body.patient.model_dump(), case_id=body.case_id)
     gene_clean = re.sub(r"[^A-Za-z0-9._-]", "", res.get("gene", "gene"))
-    fname = f"fetalpp4-v2-{gene_clean}-{body.case_id}.pdf"
+    fname = f"fetalpp4-v2-research-{gene_clean}-{body.case_id}.pdf"
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{fname}"'})
+
+
+@app.post("/api/v1/interop/import")
+def interop_import(body: InteropImportIn):
+    """Validated research batch candidate/VCF import with row-level errors & provenance (Req 21)."""
+    mm = _get_multimodal()
+    known = set(mm.all_genes)
+    if body.format == "json":
+        res = parse_candidate_batch_rows(body.rows, known_genes=known, default_case_id=body.case_id, fmt="json")
+    elif body.format == "tsv":
+        res = parse_candidate_tsv(body.text, known_genes=known, default_case_id=body.case_id)
+    else:
+        res = parse_filtered_vcf(body.text, genome_build=body.genome_build, known_genes=known, case_id=body.case_id)
+    out = res.to_dict()
+    if body.include_tsv_export:
+        out["generic_tsv_export"] = export_generic_tsv(res.records)
+    return out
 
 
 @app.get("/api/examples")
@@ -439,7 +532,8 @@ def examples():
 def triage(body: TriageIn):
     if len(body.report) > S.settings.max_report_chars:
         raise HTTPException(413, f"Report is longer than {S.settings.max_report_chars} characters")
-    # reading may call a slow model, so it runs outside the lock
+    if body.jurisdiction and body.jurisdiction.strip().lower() not in SUPPORTED_JURISDICTIONS:
+        raise HTTPException(422, f"Unsupported jurisdiction '{body.jurisdiction}'. Supported: {', '.join(SUPPORTED_JURISDICTIONS)}")
     reader, limited = S.triage.extractor, False
     if S.settings.llm_remote:
         limited = body.allow_remote and not _take_remote_slot()
@@ -448,19 +542,21 @@ def triage(body: TriageIn):
     ex = reader.extract(body.report)
     if limited:
         ex.warnings.append("Today's limit for AI reading is reached. This report was read with rules on this server only.")
-    with S.lock:
-        res = S.triage.run(body.report, body.case_id, body.cma_done, parse_genes(body.candidate_genes),
-                           body.cfdna_low_risk, body.context.model_dump(), extraction=ex)
+    res = S.triage.run(body.report, body.case_id, body.cma_done, parse_genes(body.candidate_genes),
+                       body.cfdna_low_risk, body.context.model_dump(), extraction=ex,
+                       jurisdiction=body.jurisdiction)
     return _decorate(res)
 
 
 def _rescore(body: RescoreIn) -> dict:
+    if body.jurisdiction and body.jurisdiction.strip().lower() not in SUPPORTED_JURISDICTIONS:
+        raise HTTPException(422, f"Unsupported jurisdiction '{body.jurisdiction}'. Supported: {', '.join(SUPPORTED_JURISDICTIONS)}")
     ex = _extraction_from(body)
-    with S.lock:
-        out = S.triage.run_terms(ex.present(), ex.absent(), ex.uncertain(), body.cma_done,
-                                 parse_genes(body.candidate_genes), body.cfdna_low_risk,
-                                 body.context.model_dump(), ga_weeks=ex.ga_weeks,
-                                 cardiac_protocol=body.cardiac_protocol)
+    out = S.triage.run_terms(ex.present(), ex.absent(), ex.uncertain(), body.cma_done,
+                             parse_genes(body.candidate_genes), body.cfdna_low_risk,
+                             body.context.model_dump(), ga_weeks=ex.ga_weeks,
+                             cardiac_protocol=body.cardiac_protocol,
+                             jurisdiction=body.jurisdiction)
     kb = S.triage.kb
     res = {
         "case_id": body.case_id, "disclaimer": DISCLAIMER, "gestational_age_weeks": ex.ga_weeks,
@@ -531,7 +627,6 @@ def hpo_search(q: str = Query(min_length=2, max_length=100), k: int = Query(10, 
 
 # ---------------------------------------------------------------- UI
 def _asset_version() -> str:
-    """Content hash of the UI files, so each deploy gets new asset URLs (no stale browser or CDN copy)."""
     h = hashlib.sha256()
     for name in ("app.js", "workbench.js", "pp4.js", "styles.css", "theme.js", "index.html"):
         p = STATIC / name
@@ -554,7 +649,6 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 def _open_review(port: int) -> None:
-    """Open only the local review page, once this build has loaded its data."""
     import json
     import time
     import urllib.request
@@ -580,7 +674,7 @@ def main() -> None:
 
     import uvicorn
 
-    ap = argparse.ArgumentParser(prog="fgt-web", description="Run the fetal genetic triage web app.")
+    ap = argparse.ArgumentParser(prog="fgt-web", description="Run the fetal genetic triage web app (research use only).")
     ap.add_argument("--host", default=os.environ.get("FGT_HOST", "127.0.0.1"),
                     help="default 127.0.0.1 (this machine only). Use 0.0.0.0 inside a container.")
     ap.add_argument("--port", type=int, default=int(os.environ.get("FGT_PORT", "8000")))
@@ -589,7 +683,6 @@ def main() -> None:
     if a.open_review and a.host == "127.0.0.1":
         from threading import Thread
         Thread(target=_open_review, args=(a.port,), daemon=True).start()
-    # access_log off: request paths carry no report text, but keep logs minimal by default
     uvicorn.run("fgt.web.app:app", host=a.host, port=a.port, access_log=False, proxy_headers=False)
 
 

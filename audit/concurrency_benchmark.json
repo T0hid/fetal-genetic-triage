@@ -1,0 +1,23 @@
+{
+  "cold_start_prewarm_seconds": 34.102,
+  "rss_before_mb": 60.1,
+  "rss_after_prewarm_mb": 493.8,
+  "warm_pp4_latency_ms": {
+    "p50": 23.02,
+    "p95": 38.53,
+    "max": 57.9
+  },
+  "warm_rank_v2_latency_ms": {
+    "p50": 44.27,
+    "p95": 52.06,
+    "max": 53.14
+  },
+  "concurrent_mixed_24req_4threads": {
+    "parity_verified": true,
+    "wall_seconds": 0.622,
+    "throughput_req_per_sec": 38.56,
+    "p50_ms": 103.0,
+    "p95_ms": 108.98
+  },
+  "remote_quota_scope": "per_worker_process (in-memory daily counter; multi-worker deployments multiply limit by worker count unless fronted by a shared store)"
+}

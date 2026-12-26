@@ -108,6 +108,10 @@ class GeneValidity:
     panelapp_au: str = "None"         # Green | Amber | Red | None
     panelapp_uk: str = "None"         # Green | Amber | Red | None
     inheritance: list[str] = field(default_factory=list)
+    # Gene-disease-MOI records for Req 08 clinical eligibility verification
+    disease_moi_records: list[dict] = field(default_factory=list)
+    panelapp_moi: list[str] = field(default_factory=list)
+    has_disputed_or_refuted: bool = False
 
     @property
     def fetal_panel_green(self) -> bool:
@@ -116,6 +120,17 @@ class GeneValidity:
     @property
     def fetal_panel_amber(self) -> bool:
         return (not self.fetal_panel_green) and (self.panelapp_au == "Amber" or self.panelapp_uk == "Amber")
+
+    @property
+    def established_mois(self) -> list[str]:
+        """Inheritance modes backed by GenCC Definitive/Strong or PanelApp Fetal Green."""
+        out: set[str] = set()
+        for r in self.disease_moi_records:
+            if r.get("rank", 0) >= 3 and r.get("moi"):
+                out.add(r["moi"])
+        if self.fetal_panel_green:
+            out.update(self.panelapp_moi)
+        return sorted(out)
 
 
 @dataclass
@@ -185,6 +200,7 @@ def load_open_validity(data_dir: str | Path = DEFAULT_DATA) -> tuple[dict[str, G
     if gencc_path.exists():
         dis_map: dict[str, set[str]] = defaultdict(set)
         moi_map: dict[str, set[str]] = defaultdict(set)
+        rec_map: dict[str, dict[tuple[str, str], dict]] = defaultdict(dict)
         n_rows = 0
         with open(gencc_path, encoding="utf-8") as fh:
             for r in csv.DictReader(fh, delimiter="\t"):
@@ -195,18 +211,35 @@ def load_open_validity(data_dir: str | Path = DEFAULT_DATA) -> tuple[dict[str, G
                 tier = (r.get("classification_title") or "").strip()
                 rk = _GENCC_RANK.get(tier, 0)
                 gv = get(sym)
+                if tier in ("Disputed Evidence", "Refuted Evidence", "No Known Disease Relationship"):
+                    gv.has_disputed_or_refuted = True
                 if rk > gv.gencc_rank:
                     gv.gencc_rank = rk
                     gv.gencc_tier = tier
-                if rk >= 2 and r.get("disease_title"):
-                    dis_map[sym].add(r["disease_title"].strip())
+                d_title = (r.get("disease_title") or "").strip()
+                d_curie = (r.get("disease_curie") or "").strip()
                 m = _norm_moi(r.get("moi_title") or "")
+                if rk >= 2 and d_title:
+                    dis_map[sym].add(d_title)
                 if m and rk >= 2:
                     moi_map[sym].add(m)
+                if d_title or d_curie:
+                    rk_key = (d_curie or d_title, m or "Unspecified")
+                    prev = rec_map[sym].get(rk_key)
+                    if prev is None or rk > prev["rank"]:
+                        rec_map[sym][rk_key] = {
+                            "disease_id": d_curie,
+                            "disease_title": d_title,
+                            "moi": m,
+                            "tier": tier,
+                            "rank": rk,
+                        }
         for sym, ds in dis_map.items():
             out[sym].gencc_diseases = sorted(ds)[:6]
         for sym, ms in moi_map.items():
             out[sym].inheritance = sorted(set(out[sym].inheritance) | ms)
+        for sym, rdict in rec_map.items():
+            out[sym].disease_moi_records = sorted(rdict.values(), key=lambda x: (-x["rank"], x["disease_title"]))[:20]
         meta["sources"].append({"name": "GenCC", "file": gencc_path.name, "rows": n_rows})
 
     # 2. PanelApp Australia (Fetal anomalies, panel 3763) & PanelApp UK R21 (panel 478)
@@ -232,6 +265,8 @@ def load_open_validity(data_dir: str | Path = DEFAULT_DATA) -> tuple[dict[str, G
             if rank[lvl] > rank[getattr(gv, attr)]:
                 setattr(gv, attr, lvl)
             m = _norm_moi(g.get("mode_of_inheritance") or "")
+            if m and lvl == "Green" and m not in gv.panelapp_moi:
+                gv.panelapp_moi = sorted(set(gv.panelapp_moi) | {m})
             if m and m not in gv.inheritance and lvl in ("Green", "Amber"):
                 gv.inheritance = sorted(set(gv.inheritance) | {m})
         meta["sources"].append({

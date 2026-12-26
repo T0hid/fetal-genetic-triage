@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/T0hid/fetal-genetic-triage/schemas/candidate_batch.schema.json",
+  "title": "Fetal Genetic Triage Research Candidate Batch Input",
+  "description": "Generic documented research exchange schema for candidate gene/variant batch imports. Not certified for proprietary tertiary platform formats.",
+  "type": "object",
+  "required": ["format"],
+  "properties": {
+    "format": { "type": "string", "enum": ["json", "tsv", "vcf"] },
+    "case_id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+    "genome_build": { "type": ["string", "null"], "enum": ["GRCh38", "GRCh37", "hg38", "hg19", null] },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["gene"],
+        "properties": {
+          "case_id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
+          "gene": { "type": "string", "pattern": "^[A-Z][A-Z0-9-]{0,24}$" },
+          "genome_build": { "type": ["string", "null"], "enum": ["GRCh38", "GRCh37", "hg38", "hg19", null] },
+          "chrom": { "type": ["string", "null"] },
+          "pos": { "type": ["integer", "null"], "minimum": 1 },
+          "ref": { "type": ["string", "null"], "pattern": "^[ACGTNacgtn]+$" },
+          "alt": { "type": ["string", "null"], "pattern": "^[ACGTNacgtn]+$" },
+          "hgvs_c": { "type": ["string", "null"] },
+          "hgvs_p": { "type": ["string", "null"] },
+          "zygosity": { "type": "string", "enum": ["het", "hom", "hemi", "comp_het", "mosaic", "unknown"] },
+          "phase": { "type": "string", "enum": ["cis", "trans", "unphased", "de_novo", "maternal", "paternal", "unknown"] },
+          "inheritance": { "type": "string", "enum": ["AD", "AR", "XL", "XLD", "XLR", "MT", "unknown"] },
+          "family_structure": { "type": "string", "enum": ["trio", "duo", "singleton", "proband_only", "extended", "unknown"] },
+          "acmg_evidence": { "type": "string" }
+        }
+      }
+    }
+  }
+}

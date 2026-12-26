@@ -1,0 +1,4 @@
+case_id	gene	genome_build	chrom	pos	ref	alt	hgvs_c	hgvs_p	zygosity	phase	inheritance	family_structure	acmg_evidence
+SYN-CASE-01	FGFR3	GRCh38	chr4	1806119	G	A	NM_000142.5:c.1138G>A	p.Gly380Arg	het	de_novo	AD	trio	PM2_Supporting, PP3_Moderate
+SYN-CASE-01	COL2A1	GRCh38	chr12	48366748	C	T	NM_001844.5:c.2710C>T	p.Arg904Cys	het	unphased	AD	trio	PM2_Supporting
+SYN-CASE-01	PKHD1	GRCh38	chr6	51947998	G	A	NM_138694.4:c.5895G>A	p.Trp1965Ter	het	maternal	AR	trio	PVS1, PM2_Supporting

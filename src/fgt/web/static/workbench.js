@@ -20,7 +20,7 @@
     main2.hidden = !isTwo;
     if (introTitle) {
       introTitle.innerHTML = isTwo
-        ? "From a fetal imaging report to <em>negative-safe</em> VUS ranking &amp; PP4."
+        ? "From a fetal imaging report to <em>research-only</em> VUS ranking &amp; PP4."
         : "From a fetal imaging report to a <em>draft</em> genetic referral.";
     }
     try {
@@ -185,7 +185,8 @@
       $("v2-hpo-absent").value = "";
       $("v2-genes").value = "FGFR3, COL2A1, L1CAM, PKHD1, KMT2D, TSC2";
       $("v2-ga").value = "20";
-      $("v2-non-pp4-pts").value = "4";
+      if ($("v2-acmg-codes")) $("v2-acmg-codes").value = "PM2_Supporting, PP3_Moderate";
+      if ($("v2-moi")) $("v2-moi").value = "AD";
       $("v2-caseid").value = "demo-fgfr3-20w";
       showErr("");
     });
@@ -206,7 +207,8 @@
       $("v2-hpo-absent").value = "";
       $("v2-genes").value = "FGFR3, PTPN11, COL1A1, KMT2D";
       $("v2-ga").value = "21";
-      $("v2-non-pp4-pts").value = "4";
+      if ($("v2-acmg-codes")) $("v2-acmg-codes").value = "";
+      if ($("v2-moi")) $("v2-moi").value = "";
       $("v2-caseid").value = "demo-softmarker-21w";
       showErr("");
     });
@@ -228,14 +230,21 @@
   async function assessGene(gene) {
     showErr("");
     pp4El.hidden = false;
-    pp4El.innerHTML = `<div class="v2-body"><p class="muted">Assessing calibrated Bayesian PP4 for <strong>${esc(gene)}</strong>...</p></div>`;
-    const nonPtsRaw = $("v2-non-pp4-pts").value.trim();
+    pp4El.innerHTML = `<div class="v2-body"><p class="muted">Assessing research PP4 evidence for <strong>${esc(gene)}</strong>...</p></div>`;
+    const acmgRaw = $("v2-acmg-codes")?.value?.trim() || "";
+    const pp1Raw = $("v2-pp1-pts")?.value?.trim() || "";
+    const otherRaw = $("v2-other-pts")?.value?.trim() || "";
+    const moiRaw = $("v2-moi")?.value?.trim() || "";
     const payload = {
       gene,
       present: lastPresent,
       absent: lastAbsent,
       ga_weeks: lastGa,
-      existing_non_pp4_points: nonPtsRaw === "" ? null : parseInt(nonPtsRaw, 10),
+      acmg_codes: acmgRaw || null,
+      pp1_points: pp1Raw === "" ? null : parseInt(pp1Raw, 10),
+      other_non_pp1_pp4_points: otherRaw === "" ? null : parseInt(otherRaw, 10),
+      inheritance: moiRaw || null,
+      pp4_feature_scope: "human_clinical_only",
       enforce_clingen_validity: true,
     };
     try {
@@ -297,17 +306,24 @@
       body += `<p class="alert alert--warn"><strong>Negative-Sample Clinical Caution:</strong> ${esc(cautions.join(" "))}</p>`;
     }
 
-    if (rc) {
-      const upBadge = rc.upgraded_to_lp_or_p
-        ? ` <span class="badge badge--ok">VUS upgraded</span>`
-        : "";
+    const la = d.locus_accounting || {};
+    if (la && la.status && la.status !== "not_requested") {
+      const alleleHtml = (la.alleles || [])
+        .map(
+          (al) =>
+            `<li><strong>Allele ${esc(al.allele_index)}</strong> (${esc(al.inheritance)}, phase=${esc(al.phase)}): ` +
+            `other=${esc(al.other_non_pp1_pp4_points)}, PP1=${esc(al.pp1_points)}, ` +
+            `PP4 applied=+${esc(al.pp4_points_applied_after_cap)} ` +
+            `(PP1+PP4 cap=${esc(al.locus_cap_limit)}, capped=${al.locus_cap_applied ? "yes" : "no"}) → ` +
+            `research total=<strong>${esc(al.research_points_with_capped_pp4)}</strong> ` +
+            `<span class="badge badge--warn">Clinical upgrade suppressed</span></li>`
+        )
+        .join("");
       body += `
         <div class="v2-card">
-          <h3>ACMG v3 / v4 Bayesian Point Reclassification Preview</h3>
-          <p class="v2-meta">
-            Existing non-PP4 points: <strong>${esc(rc.non_pp4_points)} (${esc(rc.class_without_pp4)})</strong>
-            → With calibrated PP4 (+${esc(pts)}): <strong>${esc(rc.total_points_with_pp4)} (${esc(rc.class_with_pp4)})</strong>${upBadge}
-          </p>
+          <h3>Locus-Level PP1/PP4 Accounting (Research Preview — Clinical Upgrades Suppressed)</h3>
+          <p class="v2-meta"><strong>Status:</strong> ${esc(la.status)} — ${esc(la.reason || "")}</p>
+          ${alleleHtml ? `<ul class="v2-list">${alleleHtml}</ul>` : ""}
         </div>
       `;
     }
@@ -367,7 +383,7 @@
 
     body += `
       <div class="v2-actions">
-        <button type="button" class="btn btn--primary" id="v2-dl-pdf">Download Auditable Clinical PP4 Evidence PDF</button>
+        <button type="button" class="btn btn--primary" id="v2-dl-pdf">Download Research PP4 Evidence PDF</button>
       </div>
       <p class="muted">${esc(d.advisory_note)}</p>
     `;

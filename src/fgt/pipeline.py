@@ -11,6 +11,7 @@ from .extract.rules import RuleExtractor
 from .kb import DEFAULT_DATA, build_kb
 from .nextlook import NextLook
 from . import decision
+from .jurisdictions import evaluate_jurisdiction
 from .packet import build_packet
 from .pathway import CONSIDER, SEQUENCE, PathwayModel
 from .recommend import Thresholds
@@ -29,10 +30,17 @@ def attribution(hpo_version: str) -> str:
 
 
 class Triage:
-    def __init__(self, data_dir=DEFAULT_DATA, sources=("ORPHA", "OMIM"), llm: LLMClient | list[LLMClient] | None = None,
+    def __init__(self, data_dir=DEFAULT_DATA, sources=("ORPHA",), llm: LLMClient | list[LLMClient] | None = None,
                  thresholds: Thresholds = Thresholds(), mode: str = "hybrid",
-                 phenotype_shift: bool = True):
-        self.kb = build_kb(data_dir, tuple(sources))
+                 phenotype_shift: bool = True, allow_omim: bool = False, jurisdiction: str = "neutral"):
+        norm_sources = tuple(s.strip().upper() for s in sources if s.strip())
+        if "OMIM" in norm_sources and not allow_omim:
+            raise ValueError(
+                "OMIM source requires explicit allow_omim=True authorization; default is OMIM-free ('ORPHA')."
+            )
+        self.sources = norm_sources
+        self.jurisdiction = jurisdiction
+        self.kb = build_kb(data_dir, norm_sources)
         self.scorer = Scorer(self.kb)  # gene ranking: disease share split over its genes
         self.calibrator = Calibrator(self.scorer, phenotype_shift=phenotype_shift)
         self.nextlook = NextLook(self.scorer)
@@ -50,7 +58,8 @@ class Triage:
 
     def run_terms(self, present, absent=(), uncertain=(), cma_done=False, candidate_genes=None,
                   cfdna_low_risk=False, context: dict | None = None, ga_weeks: float | None = None,
-                  cardiac_protocol: str | None = None, first_trimester_scan: bool = False) -> dict:
+                  cardiac_protocol: str | None = None, first_trimester_scan: bool = False,
+                  jurisdiction: str | None = None) -> dict:
         present, absent, uncertain = list(present), list(absent), list(uncertain)
         if not present:
             path = self.pathway.run({}, {}, [], definite=[])
@@ -92,7 +101,15 @@ class Triage:
         changes = decision.what_changes(answer_for, word, P, A, U, look["items"], self.kb.ont.label) if P or U else []
         path["decision"] = decision.assess(path["monogenic"], word, changes, len(P) + len(U), s.nongenetic_pattern,
                                            CONSIDER, SEQUENCE) if P or U else None
+        jur_code = jurisdiction or self.jurisdiction
+        jur_out = evaluate_jurisdiction(
+            jur_code, self.kb, list(present), cma_done=cma_done, context=context, ga_weeks=ga_weeks,
+            mono_prob=(path.get("monogenic") or {}).get("probability"),
+            cnv_prob=(path.get("shares") or {}).get("cnv"),
+            shares=path.get("shares") or {},
+        )
         return {"score": sd, "likelihood": cd, "recommendation": r, "test_pathway": path,
+                "jurisdiction_assessment": jur_out,
                 "candidate_genes": cand, "next_look": look,
                 "scan_context": {"ga_weeks": ga_weeks, "cardiac_protocol": cardiac_protocol,
                                  "strategy": strategy}}
@@ -104,12 +121,14 @@ class Triage:
                             res.get("test_pathway"))
 
     def run(self, report: str, case_id: str = "case-1", cma_done: bool = False, candidate_genes=None,
-            cfdna_low_risk: bool = False, context: dict | None = None, extraction=None) -> dict:
+            cfdna_low_risk: bool = False, context: dict | None = None, extraction=None,
+            jurisdiction: str | None = None) -> dict:
         """extraction: findings already read from the report, so a slow model call can run outside a lock."""
         ex = extraction if extraction is not None else self.extractor.extract(report)
         out = self.run_terms(ex.present(), ex.absent(), ex.uncertain(), cma_done, candidate_genes,
                              cfdna_low_risk, context, ga_weeks=ex.ga_weeks,
-                             cardiac_protocol=detect_cardiac_protocol(report))
+                             cardiac_protocol=detect_cardiac_protocol(report),
+                             jurisdiction=jurisdiction)
         res = {
             "case_id": case_id,
             "disclaimer": DISCLAIMER,

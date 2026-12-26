@@ -1,0 +1,652 @@
+{
+  "schema_version": "pp4_calibration_v3_exclusive_interval",
+  "generated_date": "2026-12-26",
+  "calibration_studies": [
+    "Fu 2022",
+    "Jiang 2026",
+    "Sparks 2020",
+    "Qin 2023",
+    "Lord 2019 (PAGE)",
+    "Vora 2017"
+  ],
+  "research_use_only": true,
+  "clinical_validation_status": "UNVALIDATED_RESEARCH_ONLY_DO_NOT_USE_FOR_AUTOMATIC_VUS_UPGRADES",
+  "default_pp4_feature_scope": "human_clinical_only",
+  "note": "Calibrated strictly on post-guardrail out-of-fold nested-LOSO predictions using exclusive interval LRs and fetus-clustered bootstrap one-sided 95% lower bounds. PP4_VeryStrong is permanently disabled per Biesecker et al. (AJHG 2024). Unsupported tiers are withheld.",
+  "models": {
+    "omim_free_human_clinical_only": {
+      "features": [
+        "phrank_orpha_norm",
+        "phrank_orpha_log",
+        "cat_lr_orpha",
+        "fetal_eb_lr"
+      ],
+      "weights": {
+        "phrank_orpha_norm": 2.1252,
+        "phrank_orpha_log": 0.4227,
+        "cat_lr_orpha": 0.4855,
+        "fetal_eb_lr": 0.7902
+      },
+      "method": "exclusive_interval_cluster_bootstrap",
+      "strict_cluster_lo95": true,
+      "min_pos_hits": 15,
+      "min_neg_hits": 3,
+      "n_boot": 2000,
+      "seed": 2026,
+      "n_fetuses": 373,
+      "n_neg_pairs": 5583,
+      "tiers": {
+        "PP4_VeryStrong": null,
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 3.599,
+          "upper_threshold": null,
+          "interval_lr": 25.362,
+          "interval_ci95": [
+            19.363,
+            34.861
+          ],
+          "interval_lo95_onesided": 20.238,
+          "gene_cluster_lo95_onesided": 16.949,
+          "gene_cluster_ci95": [
+            15.566,
+            37.03
+          ],
+          "pos_hits": 122,
+          "n_pos": 373,
+          "neg_hits": 72,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 25.362,
+          "cumulative_lo95_onesided": 20.238,
+          "cumulative_pos_hits": 122,
+          "cumulative_neg_hits": 72
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 2.932,
+          "upper_threshold": 3.599,
+          "interval_lr": 5.472,
+          "interval_ci95": [
+            4.232,
+            7.001
+          ],
+          "interval_lo95_onesided": 4.409,
+          "gene_cluster_lo95_onesided": 4.207,
+          "gene_cluster_ci95": [
+            3.991,
+            7.345
+          ],
+          "pos_hits": 68,
+          "n_pos": 373,
+          "neg_hits": 186,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 11.023,
+          "cumulative_lo95_onesided": 9.669,
+          "cumulative_pos_hits": 190,
+          "cumulative_neg_hits": 258
+        },
+        "PP4_Supporting": {
+          "tier": "PP4_Supporting",
+          "points": 1,
+          "target_plr": 2.08,
+          "threshold": 2.133,
+          "upper_threshold": 2.932,
+          "interval_lr": 2.788,
+          "interval_ci95": [
+            2.09,
+            3.527
+          ],
+          "interval_lo95_onesided": 2.185,
+          "gene_cluster_lo95_onesided": 2.239,
+          "gene_cluster_ci95": [
+            2.114,
+            3.539
+          ],
+          "pos_hits": 57,
+          "n_pos": 373,
+          "neg_hits": 306,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 6.555,
+          "cumulative_lo95_onesided": 5.943,
+          "cumulative_pos_hits": 247,
+          "cumulative_neg_hits": 564
+        }
+      },
+      "withheld_reasons": {
+        "PP4_VeryStrong": "Permanently disabled per Biesecker et al. (AJHG 2024) +5 PP1+PP4 locus cap."
+      },
+      "below_lowest_awarded_tier": {
+        "lo_thr": -1000000000.0,
+        "hi_thr": 2.133,
+        "cluster_key": "case_id",
+        "n_clusters": 373,
+        "n_pos": 373,
+        "pos_hits": 126,
+        "pos_frac": 0.3378,
+        "n_neg": 5583,
+        "neg_hits": 5019,
+        "neg_frac": 0.89898,
+        "interval_lr": 0.376,
+        "ci95": [
+          0.325,
+          0.431
+        ],
+        "lo95_onesided": 0.333
+      },
+      "monotone_local_lr_cutoffs": {
+        "PP4_VeryStrong": null,
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 4.84,
+          "local_lr_at_threshold": 115.466,
+          "local_lr_lo95_onesided": 49.113,
+          "local_lr_ci95": [
+            44.879,
+            258.338
+          ],
+          "pos_ge_threshold": 50
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 3.407,
+          "local_lr_at_threshold": 8.403,
+          "local_lr_lo95_onesided": 5.738,
+          "local_lr_ci95": [
+            5.332,
+            12.664
+          ],
+          "pos_ge_threshold": 142
+        },
+        "PP4_Supporting": {
+          "tier": "PP4_Supporting",
+          "points": 1,
+          "target_plr": 2.08,
+          "threshold": 2.596,
+          "local_lr_at_threshold": 3.326,
+          "local_lr_lo95_onesided": 2.102,
+          "local_lr_ci95": [
+            1.94,
+            4.366
+          ],
+          "pos_ge_threshold": 216
+        }
+      }
+    },
+    "omim_free_multimodal_pure": {
+      "features": [
+        "phrank_orpha_norm",
+        "phrank_orpha_log",
+        "cat_lr_orpha",
+        "fetal_eb_lr",
+        "descartes",
+        "mgi_organ"
+      ],
+      "weights": {
+        "phrank_orpha_norm": 2.1399,
+        "phrank_orpha_log": 0.2501,
+        "cat_lr_orpha": 0.4776,
+        "fetal_eb_lr": 0.7514,
+        "descartes": 0.2404,
+        "mgi_organ": 0.2235
+      },
+      "method": "exclusive_interval_cluster_bootstrap",
+      "strict_cluster_lo95": true,
+      "min_pos_hits": 15,
+      "min_neg_hits": 3,
+      "n_boot": 2000,
+      "seed": 2026,
+      "n_fetuses": 373,
+      "n_neg_pairs": 5583,
+      "tiers": {
+        "PP4_VeryStrong": null,
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 4.005,
+          "upper_threshold": null,
+          "interval_lr": 23.244,
+          "interval_ci95": [
+            18.105,
+            30.829
+          ],
+          "interval_lo95_onesided": 18.943,
+          "gene_cluster_lo95_onesided": 15.153,
+          "gene_cluster_ci95": [
+            13.923,
+            34.629
+          ],
+          "pos_hits": 132,
+          "n_pos": 373,
+          "neg_hits": 85,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 23.244,
+          "cumulative_lo95_onesided": 18.943,
+          "cumulative_pos_hits": 132,
+          "cumulative_neg_hits": 85
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 2.927,
+          "upper_threshold": 4.005,
+          "interval_lr": 5.244,
+          "interval_ci95": [
+            4.277,
+            6.311
+          ],
+          "interval_lo95_onesided": 4.407,
+          "gene_cluster_lo95_onesided": 4.26,
+          "gene_cluster_ci95": [
+            4.134,
+            6.787
+          ],
+          "pos_hits": 96,
+          "n_pos": 373,
+          "neg_hits": 274,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 9.506,
+          "cumulative_lo95_onesided": 8.563,
+          "cumulative_pos_hits": 228,
+          "cumulative_neg_hits": 359
+        },
+        "PP4_Supporting": null
+      },
+      "withheld_reasons": {
+        "PP4_VeryStrong": "Permanently disabled per Biesecker et al. (AJHG 2024) +5 PP1+PP4 locus cap.",
+        "PP4_Supporting": "No exclusive interval achieved fetus-clustered lo95 >= 2.08 with >= 15 positive fetuses."
+      },
+      "below_lowest_awarded_tier": {
+        "lo_thr": -1000000000.0,
+        "hi_thr": 2.927,
+        "cluster_key": "case_id",
+        "n_clusters": 373,
+        "n_pos": 373,
+        "pos_hits": 145,
+        "pos_frac": 0.3887,
+        "n_neg": 5583,
+        "neg_hits": 5224,
+        "neg_frac": 0.9357,
+        "interval_lr": 0.415,
+        "ci95": [
+          0.364,
+          0.469
+        ],
+        "lo95_onesided": 0.373
+      },
+      "monotone_local_lr_cutoffs": {
+        "PP4_VeryStrong": null,
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 5.0,
+          "local_lr_at_threshold": 71.097,
+          "local_lr_lo95_onesided": 32.941,
+          "local_lr_ci95": [
+            29.93,
+            179.648
+          ],
+          "pos_ge_threshold": 63
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 3.579,
+          "local_lr_at_threshold": 6.333,
+          "local_lr_lo95_onesided": 4.376,
+          "local_lr_ci95": [
+            3.993,
+            8.368
+          ],
+          "pos_ge_threshold": 170
+        },
+        "PP4_Supporting": {
+          "tier": "PP4_Supporting",
+          "points": 1,
+          "target_plr": 2.08,
+          "threshold": 3.022,
+          "local_lr_at_threshold": 4.23,
+          "local_lr_lo95_onesided": 2.56,
+          "local_lr_ci95": [
+            2.377,
+            5.545
+          ],
+          "pos_ge_threshold": 222
+        }
+      }
+    },
+    "plugin_human_clinical_only": {
+      "features": [
+        "phrank_omim_norm",
+        "phrank_omim_log",
+        "cat_lr_omim",
+        "fetal_eb_lr"
+      ],
+      "weights": {
+        "phrank_omim_norm": 2.3902,
+        "phrank_omim_log": 0.5795,
+        "cat_lr_omim": 0.4678,
+        "fetal_eb_lr": 0.815
+      },
+      "method": "exclusive_interval_cluster_bootstrap",
+      "strict_cluster_lo95": true,
+      "min_pos_hits": 15,
+      "min_neg_hits": 3,
+      "n_boot": 2000,
+      "seed": 2026,
+      "n_fetuses": 373,
+      "n_neg_pairs": 5583,
+      "tiers": {
+        "PP4_VeryStrong": null,
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 4.2,
+          "upper_threshold": null,
+          "interval_lr": 22.892,
+          "interval_ci95": [
+            18.129,
+            29.317
+          ],
+          "interval_lo95_onesided": 18.868,
+          "gene_cluster_lo95_onesided": 16.835,
+          "gene_cluster_ci95": [
+            15.914,
+            31.648
+          ],
+          "pos_hits": 130,
+          "n_pos": 373,
+          "neg_hits": 85,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 22.892,
+          "cumulative_lo95_onesided": 18.868,
+          "cumulative_pos_hits": 130,
+          "cumulative_neg_hits": 85
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 3.436,
+          "upper_threshold": 4.2,
+          "interval_lr": 5.183,
+          "interval_ci95": [
+            4.292,
+            6.228
+          ],
+          "interval_lo95_onesided": 4.396,
+          "gene_cluster_lo95_onesided": 4.305,
+          "gene_cluster_ci95": [
+            4.124,
+            6.412
+          ],
+          "pos_hits": 98,
+          "n_pos": 373,
+          "neg_hits": 283,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 9.274,
+          "cumulative_lo95_onesided": 8.364,
+          "cumulative_pos_hits": 228,
+          "cumulative_neg_hits": 368
+        },
+        "PP4_Supporting": {
+          "tier": "PP4_Supporting",
+          "points": 1,
+          "target_plr": 2.08,
+          "threshold": 3.112,
+          "upper_threshold": 3.436,
+          "interval_lr": 2.943,
+          "interval_ci95": [
+            1.967,
+            4.073
+          ],
+          "interval_lo95_onesided": 2.139,
+          "gene_cluster_lo95_onesided": 2.07,
+          "gene_cluster_ci95": [
+            1.934,
+            4.264
+          ],
+          "pos_hits": 35,
+          "n_pos": 373,
+          "neg_hits": 178,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 7.21,
+          "cumulative_lo95_onesided": 6.587,
+          "cumulative_pos_hits": 263,
+          "cumulative_neg_hits": 546
+        }
+      },
+      "withheld_reasons": {
+        "PP4_VeryStrong": "Permanently disabled per Biesecker et al. (AJHG 2024) +5 PP1+PP4 locus cap."
+      },
+      "below_lowest_awarded_tier": {
+        "lo_thr": -1000000000.0,
+        "hi_thr": 3.112,
+        "cluster_key": "case_id",
+        "n_clusters": 373,
+        "n_pos": 373,
+        "pos_hits": 110,
+        "pos_frac": 0.2949,
+        "n_neg": 5583,
+        "neg_hits": 5037,
+        "neg_frac": 0.9022,
+        "interval_lr": 0.327,
+        "ci95": [
+          0.278,
+          0.377
+        ],
+        "lo95_onesided": 0.285
+      },
+      "monotone_local_lr_cutoffs": {
+        "PP4_VeryStrong": null,
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 5.097,
+          "local_lr_at_threshold": 39.291,
+          "local_lr_lo95_onesided": 21.498,
+          "local_lr_ci95": [
+            19.445,
+            65.927
+          ],
+          "pos_ge_threshold": 67
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 3.868,
+          "local_lr_at_threshold": 5.921,
+          "local_lr_lo95_onesided": 4.607,
+          "local_lr_ci95": [
+            4.431,
+            8.073
+          ],
+          "pos_ge_threshold": 170
+        },
+        "PP4_Supporting": {
+          "tier": "PP4_Supporting",
+          "points": 1,
+          "target_plr": 2.08,
+          "threshold": 3.327,
+          "local_lr_at_threshold": 3.151,
+          "local_lr_lo95_onesided": 2.211,
+          "local_lr_ci95": [
+            1.98,
+            4.053
+          ],
+          "pos_ge_threshold": 239
+        }
+      }
+    },
+    "plugin_multimodal_pure": {
+      "features": [
+        "phrank_omim_norm",
+        "phrank_omim_log",
+        "cat_lr_omim",
+        "fetal_eb_lr",
+        "descartes",
+        "mgi_organ"
+      ],
+      "weights": {
+        "phrank_omim_norm": 2.3854,
+        "phrank_omim_log": 0.3977,
+        "cat_lr_omim": 0.4658,
+        "fetal_eb_lr": 0.7501,
+        "descartes": 0.2621,
+        "mgi_organ": 0.213
+      },
+      "method": "exclusive_interval_cluster_bootstrap",
+      "strict_cluster_lo95": true,
+      "min_pos_hits": 15,
+      "min_neg_hits": 3,
+      "n_boot": 2000,
+      "seed": 2026,
+      "n_fetuses": 373,
+      "n_neg_pairs": 5583,
+      "tiers": {
+        "PP4_VeryStrong": null,
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 4.656,
+          "upper_threshold": null,
+          "interval_lr": 23.42,
+          "interval_ci95": [
+            18.41,
+            30.622
+          ],
+          "interval_lo95_onesided": 19.112,
+          "gene_cluster_lo95_onesided": 16.583,
+          "gene_cluster_ci95": [
+            15.566,
+            33.616
+          ],
+          "pos_hits": 133,
+          "n_pos": 373,
+          "neg_hits": 85,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 23.42,
+          "cumulative_lo95_onesided": 19.112,
+          "cumulative_pos_hits": 133,
+          "cumulative_neg_hits": 85
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 3.575,
+          "upper_threshold": 4.656,
+          "interval_lr": 5.094,
+          "interval_ci95": [
+            4.255,
+            5.985
+          ],
+          "interval_lo95_onesided": 4.358,
+          "gene_cluster_lo95_onesided": 4.226,
+          "gene_cluster_ci95": [
+            4.075,
+            6.347
+          ],
+          "pos_hits": 114,
+          "n_pos": 373,
+          "neg_hits": 335,
+          "n_neg": 5583,
+          "low_neg_support_warning": false,
+          "cumulative_plr": 8.803,
+          "cumulative_lo95_onesided": 7.995,
+          "cumulative_pos_hits": 247,
+          "cumulative_neg_hits": 420
+        },
+        "PP4_Supporting": null
+      },
+      "withheld_reasons": {
+        "PP4_VeryStrong": "Permanently disabled per Biesecker et al. (AJHG 2024) +5 PP1+PP4 locus cap.",
+        "PP4_Supporting": "No exclusive interval achieved fetus-clustered lo95 >= 2.08 with >= 15 positive fetuses."
+      },
+      "below_lowest_awarded_tier": {
+        "lo_thr": -1000000000.0,
+        "hi_thr": 3.575,
+        "cluster_key": "case_id",
+        "n_clusters": 373,
+        "n_pos": 373,
+        "pos_hits": 126,
+        "pos_frac": 0.3378,
+        "n_neg": 5583,
+        "neg_hits": 5163,
+        "neg_frac": 0.92477,
+        "interval_lr": 0.365,
+        "ci95": [
+          0.313,
+          0.419
+        ],
+        "lo95_onesided": 0.322
+      },
+      "monotone_local_lr_cutoffs": {
+        "PP4_VeryStrong": null,
+        "PP4_Strong": {
+          "tier": "PP4_Strong",
+          "points": 4,
+          "target_plr": 18.7,
+          "threshold": 5.637,
+          "local_lr_at_threshold": 81.254,
+          "local_lr_lo95_onesided": 40.286,
+          "local_lr_ci95": [
+            34.383,
+            151.838
+          ],
+          "pos_ge_threshold": 67
+        },
+        "PP4_Moderate": {
+          "tier": "PP4_Moderate",
+          "points": 2,
+          "target_plr": 4.33,
+          "threshold": 4.38,
+          "local_lr_at_threshold": 6.85,
+          "local_lr_lo95_onesided": 4.602,
+          "local_lr_ci95": [
+            4.228,
+            9.547
+          ],
+          "pos_ge_threshold": 170
+        },
+        "PP4_Supporting": {
+          "tier": "PP4_Supporting",
+          "points": 1,
+          "target_plr": 2.08,
+          "threshold": 3.591,
+          "local_lr_at_threshold": 2.609,
+          "local_lr_lo95_onesided": 2.104,
+          "local_lr_ci95": [
+            2.011,
+            4.211
+          ],
+          "pos_ge_threshold": 245
+        }
+      }
+    }
+  }
+}

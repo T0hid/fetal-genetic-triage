@@ -1,0 +1,749 @@
+{
+  "audit_date": "2026-12-26",
+  "sources": {
+    "all_prenatal_cases_path": "C:\\Users\\z5537966\\OneDrive - UNSW\\Desktop\\fetal genetic triage\\2_paper_materials_and_benchmarks\\data_and_manifests\\option1_all_prenatal_cases.json",
+    "all_prenatal_cases_sha256": "0d98cda71b06baaa0f87562bf0403a506710dd7dbdcfcad6d1130281eed479f4",
+    "holdout_cases_path": "C:\\Users\\z5537966\\OneDrive - UNSW\\Desktop\\fetal genetic triage\\2_paper_materials_and_benchmarks\\data_and_manifests\\option1_holdout_cases.json",
+    "holdout_cases_sha256": "0e9e892b137820264c171ba5b4c6886b18e7cf28d9d23d272a6c3fb837b0fe0b",
+    "xlsx_path": "C:\\Users\\z5537966\\OneDrive - UNSW\\Desktop\\fetal genetic triage\\prenatal_case_level_extraction_v2.xlsx",
+    "xlsx_sha256": "304eb0ca62ba1119df96f875dd718957be67b4bb1452649e3247f819456982f8"
+  },
+  "xlsx_nonempty_rows_per_sheet": {
+    "Summary": 25,
+    "Drexler 2023": 76,
+    "Quinlan-Jones 2019": 27,
+    "Vora 2017": 15,
+    "Byrne 2023": 200,
+    "de Koning 2026": 233,
+    "Fu 2022": 373,
+    "Tran Mau-Them 2023": 150,
+    "Lord 2019 (PAGE)": 610,
+    "Sparks 2020": 49,
+    "Jiang 2026": 118,
+    "Normand 2018": 48,
+    "Qin 2023": 39,
+    "Albert 2026": 4,
+    "Log": 14
+  },
+  "study_ledger": {
+    "curation_6": [
+      {
+        "study": "Fu 2022",
+        "doi": "10.1186/s13073-022-01130-x",
+        "xlsx_rows": 373,
+        "parsed_counts": {
+          "Diagnostic": 227,
+          "VUS": 127
+        }
+      },
+      {
+        "study": "Jiang 2026",
+        "doi": "10.1002/pd.70006",
+        "xlsx_rows": 118,
+        "parsed_counts": {
+          "Diagnostic": 79
+        }
+      },
+      {
+        "study": "Sparks 2020",
+        "doi": "10.1056/NEJMoa2023643",
+        "xlsx_rows": 49,
+        "parsed_counts": {
+          "Diagnostic": 36
+        }
+      },
+      {
+        "study": "Qin 2023",
+        "doi": "10.1186/s12920-023-01697-3",
+        "xlsx_rows": 39,
+        "parsed_counts": {
+          "Diagnostic": 32
+        }
+      },
+      {
+        "study": "Lord 2019 (PAGE)",
+        "doi": "10.1016/S0140-6736(18)31940-8",
+        "xlsx_rows": 610,
+        "parsed_counts": {
+          "Diagnostic": 10,
+          "VUS": 2
+        }
+      },
+      {
+        "study": "Vora 2017",
+        "doi": "10.1038/gim.2017.33",
+        "xlsx_rows": 15,
+        "parsed_counts": {
+          "Diagnostic": 2,
+          "VUS": 7,
+          "Negative": 4
+        }
+      }
+    ],
+    "holdout_4": [
+      {
+        "study": "de Koning 2026",
+        "doi": "10.21203/rs.3.rs-9634215/v1",
+        "xlsx_rows": 233,
+        "parsed_counts": {
+          "Negative": 183,
+          "Diagnostic": 34,
+          "VUS": 10
+        }
+      },
+      {
+        "study": "Tran Mau-Them 2023",
+        "doi": "10.3389/fgene.2023.1099995",
+        "xlsx_rows": 150,
+        "parsed_counts": {
+          "Diagnostic": 43,
+          "Negative": 84,
+          "VUS": 4
+        }
+      },
+      {
+        "study": "Drexler 2023",
+        "doi": "10.1016/j.gim.2023.100915",
+        "xlsx_rows": 76,
+        "parsed_counts": {
+          "VUS": 5,
+          "Diagnostic": 20,
+          "Negative": 51
+        }
+      },
+      {
+        "study": "Quinlan-Jones 2019",
+        "doi": "10.1038/s41436-018-0298-8",
+        "xlsx_rows": 27,
+        "parsed_counts": {
+          "Diagnostic": 8,
+          "Negative": 14
+        }
+      }
+    ],
+    "excluded_3": [
+      {
+        "study": "Byrne 2023",
+        "doi": "10.1038/s41591-022-02142-1",
+        "xlsx_rows": 200,
+        "reason": "Combines prenatal and postmortem findings in one column without separating them."
+      },
+      {
+        "study": "Albert 2026",
+        "doi": "10.1002/pd.70244",
+        "xlsx_rows": 4,
+        "reason": "Postnatal diagnoses of nondiagnostic prenatal exome (n=3)."
+      },
+      {
+        "study": "Normand 2018",
+        "doi": "10.1186/s13073-018-0582-x",
+        "xlsx_rows": 48,
+        "reason": "Per-case phenotypes published for only 2 diagnostic cases."
+      }
+    ]
+  },
+  "reconciliation": {
+    "curation_diagnostic_total": 386,
+    "curation_diagnostic_with_present_hpo": 383,
+    "curation_diagnostic_empty_present_hpo": 3,
+    "three_excluded_cases": [
+      {
+        "case_id": "Sparks 2020:H025",
+        "study": "Sparks 2020",
+        "genes": [
+          "PTPN11"
+        ],
+        "present": [],
+        "uncertain": [
+          "HP:0025676",
+          "HP:0025672",
+          "HP:0001680"
+        ],
+        "verbatim": "CH, pleural effusions, skin edema, suspected aortic coarctation",
+        "root_cause": "All extracted HPO terms were classified as `uncertain` due to the pre-699a889 comma-bleed uncertainty parser bug ('suspected ...' bleeding backward across commas), leaving `present == []`; downstream `build_v2_pp4_calibration.py` and `refine_loso_weights.py` filtered `if c.get('present')`, dropping these 3 cases."
+      },
+      {
+        "case_id": "Sparks 2020:H119",
+        "study": "Sparks 2020",
+        "genes": [
+          "HRAS"
+        ],
+        "present": [],
+        "uncertain": [
+          "HP:0002240",
+          "HP:0001561"
+        ],
+        "verbatim": "CH, levorotated heart, small stomach, abnormal posturing of extremities, large abdomen with hepatomegaly, possible demineralization in some bones, polyhydramnios",
+        "root_cause": "All extracted HPO terms were classified as `uncertain` due to the pre-699a889 comma-bleed uncertainty parser bug ('suspected ...' bleeding backward across commas), leaving `present == []`; downstream `build_v2_pp4_calibration.py` and `refine_loso_weights.py` filtered `if c.get('present')`, dropping these 3 cases."
+      },
+      {
+        "case_id": "Sparks 2020:H109",
+        "study": "Sparks 2020",
+        "genes": [
+          "SUZ12"
+        ],
+        "present": [],
+        "uncertain": [
+          "HP:0025676",
+          "HP:0025672",
+          "HP:0006521"
+        ],
+        "verbatim": "Thick NF, pleural effusion, skin edema, suspected pulmonary lymphangiectasia",
+        "root_cause": "All extracted HPO terms were classified as `uncertain` due to the pre-699a889 comma-bleed uncertainty parser bug ('suspected ...' bleeding backward across commas), leaving `present == []`; downstream `build_v2_pp4_calibration.py` and `refine_loso_weights.py` filtered `if c.get('present')`, dropping these 3 cases."
+      }
+    ],
+    "calibration_negatives_5731_mechanism": {
+      "reported_n_neg": 5731,
+      "fetus_count": 383,
+      "target_per_fetus": "10 random PanelApp Green + 5 random curation-solved genes, deduplicated via dict.fromkeys",
+      "max_without_overlap": 5745,
+      "overlap_deduplicated_count": 14,
+      "independence_warning": "NOT independent observations: 5,731 gene-fetus pairs are clustered within 383 fetuses (14-15 pairs/fetus) and share candidate genes across fetuses. Moreover, `build_v2_pp4_calibration.py` seeded per-case sampling with Python built-in `hash(c['case_id'])`, which varies across processes when PYTHONHASHSEED is unset."
+    },
+    "holdout_diagnostic_total": 105,
+    "holdout_diagnostic_empty_present": [
+      {
+        "case_id": "Tran Mau-Them 2023:Fetus 89",
+        "study": "Tran Mau-Them 2023",
+        "genes": [
+          "COL4A1"
+        ],
+        "uncertain": [
+          "HP:0001274",
+          "HP:0002119"
+        ]
+      }
+    ],
+    "holdout_wrong_gene_pairs_1050": {
+      "fetus_count": 105,
+      "wrong_genes_per_fetus": 10,
+      "total_pairs": 1050,
+      "source_pool": "Other solved genes drawn from the 88 unique holdout diagnostic genes (excluding true gene(s))",
+      "simulated_not_vcf": true
+    },
+    "holdout_unsolved_fetuses_332": {
+      "fetus_count": 332,
+      "empty_present_count": 3,
+      "by_study": {
+        "Drexler 2023": 51,
+        "Quinlan-Jones 2019": 14,
+        "de Koning 2026": 183,
+        "Tran Mau-Them 2023": 84
+      },
+      "incidental_genes_per_fetus": 5,
+      "total_pairs": 1660,
+      "source_pool": "Uniform random draw from PanelApp AU/UK Fetal Green genes (NOT real VCF-filtered VUSs)",
+      "ground_truth_caveat": "Unsolved prenatal exomes are NOT confirmed non-genetic ground truth; an estimated ~10-25% may carry missed monogenic, structural, non-coding, or novel-gene etiologies. Flag rates represent unsolved-case alert burden under simulated candidate lists, not confirmed variant-level FPR."
+    },
+    "holdout_vus_cases": {
+      "total": 19,
+      "by_study": {
+        "Drexler 2023": 5,
+        "de Koning 2026": 10,
+        "Tran Mau-Them 2023": 4
+      }
+    }
+  },
+  "integrity_checks": {
+    "total_parsed_cases": 982,
+    "unique_case_ids": 982,
+    "duplicate_case_ids": [],
+    "study_split_disjoint": true,
+    "excluded_studies_in_parsed": [],
+    "exact_profile_gene_duplicates_within_curation_386": {
+      "n_patterns": 14,
+      "n_extra_rows": 22,
+      "note": "Distinct case_ids with identical short HPO sets + same common gene (e.g. 6 Fu 2022 TSC2 cases with isolated cardiac rhabdomyoma); family-level kinship IDs are not present in published tables.",
+      "examples": [
+        {
+          "study": "Fu 2022",
+          "genes": [
+            "IRF6"
+          ],
+          "n_present_hpo": 3,
+          "count": 2
+        },
+        {
+          "study": "Fu 2022",
+          "genes": [
+            "KMT2D"
+          ],
+          "n_present_hpo": 1,
+          "count": 2
+        },
+        {
+          "study": "Fu 2022",
+          "genes": [
+            "TSC2"
+          ],
+          "n_present_hpo": 1,
+          "count": 6
+        },
+        {
+          "study": "Fu 2022",
+          "genes": [
+            "PKD2"
+          ],
+          "n_present_hpo": 2,
+          "count": 2
+        },
+        {
+          "study": "Fu 2022",
+          "genes": [
+            "FGFR3"
+          ],
+          "n_present_hpo": 1,
+          "count": 3
+        },
+        {
+          "study": "Fu 2022",
+          "genes": [
+            "COL2A1"
+          ],
+          "n_present_hpo": 1,
+          "count": 3
+        },
+        {
+          "study": "Fu 2022",
+          "genes": [
+            "COL1A1"
+          ],
+          "n_present_hpo": 2,
+          "count": 3
+        },
+        {
+          "study": "Fu 2022",
+          "genes": [
+            "COL1A1"
+          ],
+          "n_present_hpo": 1,
+          "count": 2
+        },
+        {
+          "study": "Fu 2022",
+          "genes": [
+            "BBS7"
+          ],
+          "n_present_hpo": 2,
+          "count": 2
+        },
+        {
+          "study": "Jiang 2026",
+          "genes": [
+            "TSC2"
+          ],
+          "n_present_hpo": 1,
+          "count": 3
+        },
+        {
+          "study": "Jiang 2026",
+          "genes": [
+            "GATA6"
+          ],
+          "n_present_hpo": 1,
+          "count": 2
+        },
+        {
+          "study": "Jiang 2026",
+          "genes": [
+            "L1CAM"
+          ],
+          "n_present_hpo": 1,
+          "count": 2
+        },
+        {
+          "study": "Qin 2023",
+          "genes": [
+            "FGFR3"
+          ],
+          "n_present_hpo": 1,
+          "count": 2
+        },
+        {
+          "study": "Qin 2023",
+          "genes": [
+            "FGFR3"
+          ],
+          "n_present_hpo": 3,
+          "count": 2
+        }
+      ]
+    },
+    "cross_split_exact_profile_gene_duplicates": [],
+    "gene_overlap": {
+      "curation_386_unique_genes": 194,
+      "curation_383_unique_genes": 193,
+      "holdout_105_unique_genes": 88,
+      "shared_genes_count": 37,
+      "holdout_cases_in_seen_genes": 54,
+      "holdout_cases_in_unseen_genes": 51,
+      "top_curation_genes": [
+        [
+          "FGFR3",
+          31
+        ],
+        [
+          "COL1A1",
+          24
+        ],
+        [
+          "KMT2D",
+          15
+        ],
+        [
+          "TSC2",
+          10
+        ],
+        [
+          "PTPN11",
+          9
+        ],
+        [
+          "FGFR2",
+          7
+        ],
+        [
+          "COL2A1",
+          7
+        ],
+        [
+          "HRAS",
+          6
+        ],
+        [
+          "HNF1B",
+          6
+        ],
+        [
+          "COL1A2",
+          6
+        ]
+      ],
+      "top_holdout_genes": [
+        [
+          "KMT2D",
+          5
+        ],
+        [
+          "PTPN11",
+          4
+        ],
+        [
+          "COL4A1",
+          3
+        ],
+        [
+          "CHD7",
+          2
+        ],
+        [
+          "EFTUD2",
+          2
+        ],
+        [
+          "TUBB",
+          2
+        ],
+        [
+          "BRAF",
+          2
+        ],
+        [
+          "GUSB",
+          2
+        ],
+        [
+          "HRAS",
+          2
+        ],
+        [
+          "CREBBP",
+          2
+        ]
+      ]
+    },
+    "multi_gene_cases": {
+      "curation_386": [
+        "Jiang 2026:fetal084",
+        "Jiang 2026:fetal143",
+        "Jiang 2026:fetal159",
+        "Jiang 2026:fetal118",
+        "Qin 2023:4714"
+      ],
+      "holdout_105": [
+        "Tran Mau-Them 2023:Fetus 46"
+      ]
+    },
+    "family_id_availability": "NOT AVAILABLE in published summary tables; fetus/case_id is the finest available clustering unit."
+  },
+  "missingness": {
+    "curation_diag_386": {
+      "study": {
+        "non_empty": 386,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "doi": {
+        "non_empty": 386,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "case_id": {
+        "non_empty": 386,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "category": {
+        "non_empty": 386,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "genes": {
+        "non_empty": 386,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "ga_weeks": {
+        "non_empty": 0,
+        "missing": 386,
+        "pct_complete": 0.0
+      },
+      "present": {
+        "non_empty": 383,
+        "missing": 3,
+        "pct_complete": 99.2
+      },
+      "absent": {
+        "non_empty": 1,
+        "missing": 385,
+        "pct_complete": 0.3
+      },
+      "uncertain": {
+        "non_empty": 6,
+        "missing": 380,
+        "pct_complete": 1.6
+      },
+      "pheno_source": {
+        "non_empty": 386,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "inheritance": {
+        "non_empty": 63,
+        "missing": 323,
+        "pct_complete": 16.3
+      },
+      "acmg": {
+        "non_empty": 386,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "verbatim": {
+        "non_empty": 386,
+        "missing": 0,
+        "pct_complete": 100.0
+      }
+    },
+    "curation_diag_383": {
+      "study": {
+        "non_empty": 383,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "doi": {
+        "non_empty": 383,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "case_id": {
+        "non_empty": 383,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "category": {
+        "non_empty": 383,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "genes": {
+        "non_empty": 383,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "ga_weeks": {
+        "non_empty": 0,
+        "missing": 383,
+        "pct_complete": 0.0
+      },
+      "present": {
+        "non_empty": 383,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "absent": {
+        "non_empty": 1,
+        "missing": 382,
+        "pct_complete": 0.3
+      },
+      "uncertain": {
+        "non_empty": 3,
+        "missing": 380,
+        "pct_complete": 0.8
+      },
+      "pheno_source": {
+        "non_empty": 383,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "inheritance": {
+        "non_empty": 60,
+        "missing": 323,
+        "pct_complete": 15.7
+      },
+      "acmg": {
+        "non_empty": 383,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "verbatim": {
+        "non_empty": 383,
+        "missing": 0,
+        "pct_complete": 100.0
+      }
+    },
+    "holdout_diag_105": {
+      "study": {
+        "non_empty": 105,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "doi": {
+        "non_empty": 105,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "case_id": {
+        "non_empty": 105,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "category": {
+        "non_empty": 105,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "genes": {
+        "non_empty": 105,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "ga_weeks": {
+        "non_empty": 47,
+        "missing": 58,
+        "pct_complete": 44.8
+      },
+      "present": {
+        "non_empty": 104,
+        "missing": 1,
+        "pct_complete": 99.0
+      },
+      "absent": {
+        "non_empty": 0,
+        "missing": 105,
+        "pct_complete": 0.0
+      },
+      "uncertain": {
+        "non_empty": 5,
+        "missing": 100,
+        "pct_complete": 4.8
+      },
+      "pheno_source": {
+        "non_empty": 105,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "inheritance": {
+        "non_empty": 35,
+        "missing": 70,
+        "pct_complete": 33.3
+      },
+      "acmg": {
+        "non_empty": 97,
+        "missing": 8,
+        "pct_complete": 92.4
+      },
+      "verbatim": {
+        "non_empty": 71,
+        "missing": 34,
+        "pct_complete": 67.6
+      }
+    },
+    "holdout_neg_332": {
+      "study": {
+        "non_empty": 332,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "doi": {
+        "non_empty": 332,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "case_id": {
+        "non_empty": 332,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "category": {
+        "non_empty": 332,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "genes": {
+        "non_empty": 0,
+        "missing": 332,
+        "pct_complete": 0.0
+      },
+      "ga_weeks": {
+        "non_empty": 86,
+        "missing": 246,
+        "pct_complete": 25.9
+      },
+      "present": {
+        "non_empty": 329,
+        "missing": 3,
+        "pct_complete": 99.1
+      },
+      "absent": {
+        "non_empty": 2,
+        "missing": 330,
+        "pct_complete": 0.6
+      },
+      "uncertain": {
+        "non_empty": 10,
+        "missing": 322,
+        "pct_complete": 3.0
+      },
+      "pheno_source": {
+        "non_empty": 332,
+        "missing": 0,
+        "pct_complete": 100.0
+      },
+      "inheritance": {
+        "non_empty": 1,
+        "missing": 331,
+        "pct_complete": 0.3
+      },
+      "acmg": {
+        "non_empty": 66,
+        "missing": 266,
+        "pct_complete": 19.9
+      },
+      "verbatim": {
+        "non_empty": 149,
+        "missing": 183,
+        "pct_complete": 44.9
+      }
+    }
+  }
+}

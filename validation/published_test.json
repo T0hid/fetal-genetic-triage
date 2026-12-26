@@ -1,0 +1,949 @@
+{
+ "comment": "Prenatal imaging descriptions from open-access case reports found by a PubMed search on 2026-11-20 ('prenatal ultrasound'[tiab] AND exome sequencing AND case reports[pt] AND free full text[sb], 2018 on). Excerpts are lightly trimmed (non-imaging sentences removed, wording kept). Gold HPO labels were assigned by the project's AI assistant (one annotator, not a clinician) before any extractor was run on the text, using the rule: most specific HPO term the text fully supports; normal statements as 'absent'; suspected or possible as 'uncertain'; findings without a fitting term listed under 'unmapped' and not scored. Split into tune/test with random seed 20261120. The test file must not be used to change rules, prompts or weights. Needs clinical review. Labels were corrected once after a case-insensitive HPO re-check (validation/README note), before any extractor was run on the test split. Test also contains the 5 earlier cases (P01 to P05).",
+ "split": "test",
+ "reports": [
+  {
+   "id": "Q02",
+   "doi": "10.1002/mgg3.614",
+   "pmcid": "PMC6503012",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 13.0,
+   "text": "A 33-year-old Estonian patient was referred for clinical geneticist consultation at 13 + 0 weeks after abnormal ultrasound investigation results on the first-trimester scan. Ultrasound examination revealed numerous anomalies: enlarged nuchal translucency (4.1 mm), bilateral polycystic kidneys, occipital encephalocele, and postaxial polydactyly on the hands and feet.",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "present"
+    ],
+    [
+     "Polycystic kidney dysplasia",
+     "present"
+    ],
+    [
+     "Occipital encephalocele",
+     "present"
+    ],
+    [
+     "Postaxial hand polydactyly",
+     "present"
+    ],
+    [
+     "Postaxial foot polydactyly",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q03",
+   "doi": "10.1002/mgg3.70160",
+   "pmcid": "PMC12664088",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 13.7,
+   "text": "A 26-year-old healthy woman (gravida 1 para 0) was referred at 13 + 5 weeks' gestation for ultrasound findings of fetal brain malformation. Prenatal ultrasound showed an occipital brain bulge and grossly enlarged echogenic kidneys; however, the amniotic fluid was in a normal state and no skeletal abnormalities were observed. NT performed at 12 weeks of gestation was normal (2 mm).",
+   "gold": [
+    [
+     "Occipital encephalocele",
+     "present"
+    ],
+    [
+     "Enlarged kidney",
+     "present"
+    ],
+    [
+     "Hyperechogenic kidneys",
+     "present"
+    ],
+    [
+     "Abnormality of the amniotic fluid",
+     "absent"
+    ],
+    [
+     "Abnormality of the skeletal system",
+     "absent"
+    ],
+    [
+     "Increased nuchal translucency",
+     "absent"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q04",
+   "doi": "10.3389/fped.2025.1681439",
+   "pmcid": "PMC12549253",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 22.0,
+   "text": "Nuchal translucency (NT) measured 1.2 mm. At 21 weeks, an external hospital B-ultrasound detected punctate hyperechogenicity in the fetal left ventricle with a recommendation for temporary observation. At 22 weeks, color Doppler ultrasound revealed a hyperechoic mass in the fetal left ventricle (suspicious for rhabdomyoma) with bilateral ventricular punctate hyperechogenicities. Subsequent fetal echocardiography identified a 4.6 mm x 5.1 mm x 3.3 mm hyperechoic nodule near the fetal left ventricular apex (suspicious for rhabdomyoma).",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "absent"
+    ],
+    [
+     "Cardiac rhabdomyoma",
+     "uncertain"
+    ],
+    [
+     "Echogenic intracardiac focus",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q05",
+   "doi": "10.1097/MD.0000000000031172",
+   "pmcid": "PMC9622624",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 33.6,
+   "text": "At the 33 + 4 weeks of pregnancy, ultrasound examination showed that the size of the left kidney was 21*12 mm (-5.09 SD), the anteroposterior diameter of the left renal pelvis was 6.7 mm, and the size of the right kidney was 31*23 mm (-2.94 SD). The echo of both kidneys was slightly stronger, and the amniotic fluid volume was normal.",
+   "gold": [
+    [
+     "Renal hypoplasia",
+     "present"
+    ],
+    [
+     "Hyperechogenic kidneys",
+     "present"
+    ],
+    [
+     "Abnormality of the amniotic fluid",
+     "absent"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q06",
+   "doi": "10.1186/s12920-022-01185-0",
+   "pmcid": "PMC8895577",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 24.0,
+   "text": "A 28-year-old pregnant woman was referred to our center for prenatal echocardiography at 24 weeks of gestation with fetal cardiac abnormalities identified during routine second-trimester screening. Detailed fetal echocardiographic examination revealed a subaortic ventricular septal defect (3.4 mm) with an enlarged aortic valve and a right ventricular outflow tract and pulmonary stenosis. The echocardiographic findings supported the diagnosis of tetralogy of Fallot.",
+   "gold": [
+    [
+     "Perimembranous ventricular septal defect",
+     "present"
+    ],
+    [
+     "Pulmonic stenosis",
+     "present"
+    ],
+    [
+     "Tetralogy of Fallot",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q07",
+   "doi": "10.1002/mgg3.70117",
+   "pmcid": "PMC12168162",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 22.0,
+   "text": "A 26-year-old woman presented at 22 weeks of gestation for her second pregnancy. Fetal echocardiography revealed a ventricular septal defect associated with overriding aorta and pulmonary stenosis, suggestive of TOF.",
+   "gold": [
+    [
+     "Ventricular septal defect",
+     "present"
+    ],
+    [
+     "Overriding aorta",
+     "present"
+    ],
+    [
+     "Pulmonic stenosis",
+     "present"
+    ],
+    [
+     "Tetralogy of Fallot",
+     "uncertain"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q09",
+   "doi": "10.2147/TACG.S157235",
+   "pmcid": "PMC5973320",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 20.1,
+   "text": "During an apparently normal pregnancy, ultrasound examination results at a gestational age (GA) of 14 weeks revealed fetal nuchal translucency of 4.3 mm, a normal thorax, and short extremities. Ultrasound at GA 20+1 showed a male fetus with a bell-shaped trunk, narrow thorax, absent stomach pouch, and severe limb shortening. A diagnosis of lethal skeletal dysplasia was suggested.",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "present"
+    ],
+    [
+     "Bell-shaped thorax",
+     "present"
+    ],
+    [
+     "Narrow chest",
+     "present"
+    ],
+    [
+     "Absence of stomach bubble on fetal sonography",
+     "present"
+    ],
+    [
+     "Micromelia",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q10",
+   "doi": "10.1177/10935266251381440",
+   "pmcid": "PMC12779761",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 21.1,
+   "text": "A 29-year-old healthy G2P0 was referred to the Fetal Medicine unit due to dextroposition of the fetal heart detected in the morphological ultrasound screening at 20 + 3 weeks of gestation. The first-trimester ultrasound screening and non-invasive prenatal testing (NIPT) had been normal at 12 + 1 weeks. At 21 + 1 weeks of gestation, the heart was situated to the right in the thorax, with the heart axis pointed to the left. Four-chamber and three-vessel views were detected normally. VSD was suspected in the outflow area. The aortic and ductal arches appeared normal. There was a hyperechogenic, non-cystic, space-occupying process in the thorax's left side, compressing the heart to the right. Diaphragmatic hernia was suspected. MRI was conducted at 21 weeks of gestation and revealed a left posterior diaphragmatic defect, with bowel herniating into the left thoracic cavity. Total fetal lung volume was estimated to be 10.9 ml (-1.3SD for gestational age). The heart and mediastinum were displaced rightwards. No additional abnormalities were detected.",
+   "gold": [
+    [
+     "Ventricular septal defect",
+     "uncertain"
+    ],
+    [
+     "Posterolateral diaphragmatic hernia",
+     "present"
+    ]
+   ],
+   "unmapped": [
+    "dextroposition of the heart / mediastinal shift"
+   ]
+  },
+  {
+   "id": "Q11",
+   "doi": "10.1186/s12884-025-07963-9",
+   "pmcid": "PMC12333194",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": null,
+   "text": "During this pregnancy, an ultrasonogram at 12 + 2 weeks of gestation showed a nuchal translucency (NT) measurement of 2.0 mm. A systematic ultrasonographic examination revealed thin upper and lower alveolar ridges with no evident tooth germ tissue in the inner alveolar region. We additionally observed an abnormally pointed arc of the lower alveolar bone and eversion of both the upper and lower lips.",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "absent"
+    ],
+    [
+     "Tooth agenesis",
+     "present"
+    ],
+    [
+     "Everted upper lip vermilion",
+     "present"
+    ],
+    [
+     "Everted lower lip vermilion",
+     "present"
+    ]
+   ],
+   "unmapped": [
+    "thin alveolar ridges",
+    "pointed lower alveolar arc"
+   ]
+  },
+  {
+   "id": "Q12",
+   "doi": "10.1055/s-0043-1776149",
+   "pmcid": "PMC10805567",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 20.0,
+   "text": "She was referred at 13 weeks of gestation to genetic counseling due to a positive first trimester screen with increased NT thickness. Fetal NT measured 6.44 mm. The patient underwent amniocentesis at 17 weeks resulting in normal chromosome analysis and normal microarray results. Her anatomy ultrasound at 20 weeks showed early onset growth restriction with the fetus measuring 18 weeks and multiple anomalies including shortened long bones, clenched fists, bilateral clubfeet with high suspicion of polydactyly, cerebellar hypoplasia, abnormal calvarium, micrognathia, low-set ears, single umbilical artery, and possible ventral septal defect (VSD).",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "present"
+    ],
+    [
+     "Intrauterine growth retardation",
+     "present"
+    ],
+    [
+     "Short long bone",
+     "present"
+    ],
+    [
+     "Hand clenching",
+     "present"
+    ],
+    [
+     "Talipes equinovarus",
+     "present"
+    ],
+    [
+     "Polydactyly",
+     "uncertain"
+    ],
+    [
+     "Cerebellar hypoplasia",
+     "present"
+    ],
+    [
+     "Abnormal calvaria morphology",
+     "present"
+    ],
+    [
+     "Micrognathia",
+     "present"
+    ],
+    [
+     "Low-set ears",
+     "present"
+    ],
+    [
+     "Single umbilical artery",
+     "present"
+    ],
+    [
+     "Ventricular septal defect",
+     "uncertain"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q14",
+   "doi": "10.1186/s12887-023-03917-2",
+   "pmcid": "PMC9979515",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 24.0,
+   "text": "At 24 weeks of gestation, the color Doppler ultrasound examination of the fetus showed that one femur was shorter than that expected for healthy fetuses in the same gestational week, the ratio of femur length to plantar length was 0.81, and the proximal femur shaft-epiphysis angle was greater than 116 degrees, which were highly suggestive of abnormal skeletal system development.",
+   "gold": [
+    [
+     "Short fetal femur length",
+     "present"
+    ],
+    [
+     "Reduced fetal femur/foot length ratio",
+     "present"
+    ]
+   ],
+   "unmapped": [
+    "proximal femur angle >116 degrees"
+   ]
+  },
+  {
+   "id": "Q15",
+   "doi": "10.3389/fgene.2019.01201",
+   "pmcid": "PMC6886535",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 28.7,
+   "text": "A fetal ultrasound of a 21-year-old G1P0 female at 26 weeks gestation revealed agenesis of the corpus collosum and a right lateral ventricle about 1.0 cm in width. A subsequent brain MRI performed at 28 weeks and 5 days gestation confirmed complete callosal agenesis and showed mild ventriculomegaly. Both lateral ventricles had a width of approximately 11 mm, were parallel, and teardrop-shaped. The third ventricle was slightly widened and uplifted. The cisterna magna was about 9 mm in width, and the vermis cerebelli was present.",
+   "gold": [
+    [
+     "Agenesis of corpus callosum",
+     "present"
+    ],
+    [
+     "Mild fetal ventriculomegaly",
+     "present"
+    ],
+    [
+     "Dilated third ventricle",
+     "present"
+    ],
+    [
+     "Agenesis of cerebellar vermis",
+     "absent"
+    ],
+    [
+     "Colpocephaly",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q18",
+   "doi": "10.1002/epi4.12681",
+   "pmcid": "PMC9977753",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 30.4,
+   "text": "The patient came to medical attention at the gestational age of 27 weeks when dilation of lateral ventricles was detected during a routine prenatal ultrasound scan. The finding was confirmed by prenatal MRI at 30 + 3 weeks of gestation that showed grade III intraventricular hemorrhage (enlargement of lateral ventricles, resulting from subependymal hemorrhage into germinal matrix and choroid plexus bleeding); no other major anomalies were detected.",
+   "gold": [
+    [
+     "Lateral ventricle dilatation",
+     "present"
+    ],
+    [
+     "Fetal intraventricular hemorrhage with ventriculomegaly",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q19",
+   "doi": "10.1002/mgg3.70149",
+   "pmcid": "PMC12516782",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 36.0,
+   "text": "Beginning at 33 weeks of gestational age, prenatal ultrasound revealed progressive fetal intestinal dilation, polyhydramnios, and fetal growth restriction (FGR). At 36 weeks GA, ultrasound showed that the whole abdominal bowel of the fetus appeared to have diffuse dilation with a maximum inner diameter of about 2.3 cm and an amniotic fluid index of 25 cm.",
+   "gold": [
+    [
+     "Fetal bowel dilatation",
+     "present"
+    ],
+    [
+     "Polyhydramnios",
+     "present"
+    ],
+    [
+     "Intrauterine growth retardation",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q20",
+   "doi": "10.1016/j.radcr.2022.02.028",
+   "pmcid": "PMC8904407",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 29.0,
+   "text": "The first sonography at 12 weeks revealed normal crown-rump length (CRL), nuchal translucency (NT), and biparietal diameter (BPD) for the gestational age. It showed regular anatomy of the skull, spine, heart, abdomen, and extremities as well. Targeted anomaly scan performed at the gestational age of 17 weeks showed femur length (FL) was in 10th percentile for GA, humerus length was in 22nd percentile, and tibial length was in 36th percentile. At 19 and 23 weeks of gestation, ultrasound showed lower biometric data in percentile for GA. Ultrasonography at 29 weeks revealed FL/abdominal circumference (AC) of 19% and FL/head circumference of 17%, both in pathologic range, it also showed FL, HUM, and TIB, all below fifth percentile for GA. Neurogram and color doppler examination happened to be normal. Further sonographic findings included shortening of long bones as well as frontal bossing and widening of the nasal bridge representing constitutional growth delay, skeletal dysplasia, and atypical IUGR.",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "absent"
+    ],
+    [
+     "Short long bone",
+     "present"
+    ],
+    [
+     "Frontal bossing",
+     "present"
+    ],
+    [
+     "Wide nasal bridge",
+     "present"
+    ],
+    [
+     "Intrauterine growth retardation",
+     "uncertain"
+    ],
+    [
+     "Short fetal femur length",
+     "present"
+    ],
+    [
+     "Short fetal humerus length",
+     "present"
+    ]
+   ],
+   "unmapped": [
+    "abnormal FL/AC and FL/HC ratios"
+   ]
+  },
+  {
+   "id": "Q25",
+   "doi": "10.1101/mcs.a002766",
+   "pmcid": "PMC5983176",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 20.0,
+   "text": "Ultrasound obtained at 20 wk of gestation showed bowed femurs and right tibia, increased nuchal thickness (6.2 mm), and female external genitalia. No intracranial abnormalities were identified.",
+   "gold": [
+    [
+     "Femoral bowing",
+     "present"
+    ],
+    [
+     "Tibial bowing",
+     "present"
+    ],
+    [
+     "Thickened nuchal skin fold",
+     "present"
+    ],
+    [
+     "Abnormal brain morphology",
+     "absent"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q27",
+   "doi": "10.1093/ckj/sfw057",
+   "pmcid": "PMC5162405",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 26.0,
+   "text": "During the fourth and most recent pregnancy, the initial 13 weeks antenatal USS showed normal nuchal translucency in the foetus. Further USS imaging was performed at 16 and 19 weeks gestation. Here, it was noticed that there was a degree of oligohydramnios, but the foetal kidneys appeared normal. However, at 23 weeks gestation, antenatal USS confirmed that both foetal kidneys appeared hyperechogenic and bulky. Further USS imaging of the kidneys at 26 weeks gestation revealed a left kidney 50.2 mm in length and a right kidney 42.5 mm in length. These values are above the 95th percentile for gestational age. The USS also revealed anhydramnios and a narrow thorax.",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "absent"
+    ],
+    [
+     "Hyperechogenic kidneys",
+     "present"
+    ],
+    [
+     "Enlarged kidney",
+     "present"
+    ],
+    [
+     "Anhydramnios",
+     "present"
+    ],
+    [
+     "Narrow chest",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q28",
+   "doi": "10.1186/s12887-019-1629-x",
+   "pmcid": "PMC6647267",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 23.0,
+   "text": "A 25-year-old woman, gravida 1 para 0, was referred to our hospital at 23 weeks of gestation because of ultrasound abnormality of the fetus that abnormal curvature of spine. Prenatal ultrasound phenotype are as followed: Fetal external genitals is male, face is flat, nose bridge is depressed, nasal tip is collapse, and the upper alveolar is square. The spine loses normal physiological curvature, some vertebral bodies are small, and the spinal canal is narrow. The T9-L1 vertebra is most obvious. The inner diameter of the narrowest part is only 2 mm. Secondary ossification centers appear in the epiphyses of both femurs.",
+   "gold": [
+    [
+     "Abnormal curvature of the vertebral column",
+     "present"
+    ],
+    [
+     "Flat face",
+     "present"
+    ],
+    [
+     "Depressed nasal bridge",
+     "present"
+    ],
+    [
+     "Abnormal vertebral body morphology",
+     "present"
+    ],
+    [
+     "Spinal canal stenosis",
+     "present"
+    ]
+   ],
+   "unmapped": [
+    "square upper alveolus",
+    "premature femoral epiphyseal ossification centres"
+   ]
+  },
+  {
+   "id": "Q29",
+   "doi": "10.1097/MD.0000000000041300",
+   "pmcid": "PMC11749679",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 25.0,
+   "text": "Multiple prenatal ultrasound follow-up visits during pregnancy consistently indicated that the fetal head was underdeveloped, as evidenced by measurements such as head circumference falling below normal ranges for gestational age. The head circumference exhibited slow growth on the growth curve, with the biparietal diameter (BPD) measuring 4.41 standard deviations below average by 25 weeks of gestation, the head circumference was 5.02 standard deviations below average, and the abdominal circumference measured 17.5 cm, which was 2.33 standard deviations below average. In contrast, the fetal femur length was 4.3 cm, falling within the normal range.",
+   "gold": [
+    [
+     "Decreased fetal head circumference",
+     "present"
+    ],
+    [
+     "Decreased fetal abdominal circumference",
+     "present"
+    ],
+    [
+     "Short fetal femur length",
+     "absent"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q30",
+   "doi": "10.3389/fped.2022.1004485",
+   "pmcid": "PMC9682154",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 24.0,
+   "text": "Routine ultrasound examination at 24 weeks of this pregnancy showed that the biparietal diameter of the fetus was 57 mm, the head circumference was 218 mm, and the femoral length was 45 mm. In the fetal heart, the apex of the heart pointed to the left side of the chest, and the cardiothoracic proportion was high, at approximately 0.45. The left atrium and ventricle were obviously enlarged. Myocardial thickening was observed. The left ventricular wall was approximately 4.2 mm thick, while the right was approximately 2.2 mm thick. Free fluid was visible in the pericardial cavity. We noted pulmonary artery stenosis, pulmonary valve echo enhancement and thickening, and no obvious opening and closing movement. Color Doppler flow imaging showed moderate regurgitation at the mitral valve orifice. Full systolic regurgitation was visible at the tricuspid valve orifice. A wave reversal was visible in the venous catheter, and pulsation was visible in the umbilical vein. In addition, 16 mm free fluid and thickening of abdominal subcutaneous tissue were seen in the abdominal cavity of the fetus.",
+   "gold": [
+    [
+     "Cardiomegaly",
+     "present"
+    ],
+    [
+     "Left atrial enlargement",
+     "present"
+    ],
+    [
+     "Left ventricular dilatation",
+     "present"
+    ],
+    [
+     "Left ventricular hypertrophy",
+     "present"
+    ],
+    [
+     "Fetal pericardial effusion",
+     "present"
+    ],
+    [
+     "Pulmonic stenosis",
+     "present"
+    ],
+    [
+     "Dysplastic pulmonary valve",
+     "present"
+    ],
+    [
+     "Mitral regurgitation",
+     "present"
+    ],
+    [
+     "Tricuspid regurgitation",
+     "present"
+    ],
+    [
+     "Abnormality of ductus venosus blood flow",
+     "present"
+    ],
+    [
+     "Abnormality of umbilical vein blood flow",
+     "present"
+    ],
+    [
+     "Fetal ascites",
+     "present"
+    ],
+    [
+     "Fetal skin edema",
+     "uncertain"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q31",
+   "doi": "10.3389/fped.2025.1706982",
+   "pmcid": "PMC12864113",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": null,
+   "text": "Prenatal ultrasound detected polyhydramnios (amniotic fluid volume: 2,500 ml), but no other structural anomalies were identified.",
+   "gold": [
+    [
+     "Polyhydramnios",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q32",
+   "doi": "10.3389/fped.2025.1535435",
+   "pmcid": "PMC12343558",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 17.9,
+   "text": "At 17 weeks and 6 days of pregnancy, the prenatal ultrasound revealed the right kidney measuring approximately 2.4 x 1.2 cm, showing echoes of two renal pelvises with good echogenicity, and no apparent dilation of the renal pelvis or calyces, with no apparent abnormalities in the internal kidney structure. The left kidney region did not show distinct kidney structures, and the adrenal gland exhibited a supine sign. The maximum depth of the amniotic fluid dark area was 4.9 cm, with regular heartbeat and no other anomalies observed. The diagnosis suggested duplicated right kidney of the fetus and absence of the left kidney.",
+   "gold": [
+    [
+     "Renal duplication",
+     "present"
+    ],
+    [
+     "Hydronephrosis",
+     "absent"
+    ],
+    [
+     "Unilateral renal agenesis",
+     "present"
+    ],
+    [
+     "Abnormality of the amniotic fluid",
+     "absent"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q33",
+   "doi": "10.1186/s13256-026-06295-2",
+   "pmcid": "PMC13602781",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 28.0,
+   "text": "During first-trimester screening, fetal nuchal translucency (NT) thickness was measured at 11.5 mm, exceeding the 95th percentile. At 19 weeks and 5 days' gestation, prenatal ultrasound revealed cystic hygroma and bilateral echogenic kidneys. Follow-up ultrasonography at 28 weeks showed multiple fetal anomalies: shortened long bones, oligohydramnios, persistent cystic hygroma, and fetal ascites. Measurements of long bones revealed a femur length (FL) of 20 mm and a humerus length (HL) of 22 mm. The limbs were shortened without bowing or angulation.",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "present"
+    ],
+    [
+     "Fetal cystic hygroma",
+     "present"
+    ],
+    [
+     "Hyperechogenic kidneys",
+     "present"
+    ],
+    [
+     "Short long bone",
+     "present"
+    ],
+    [
+     "Oligohydramnios",
+     "present"
+    ],
+    [
+     "Fetal ascites",
+     "present"
+    ],
+    [
+     "Bowing of the long bones",
+     "absent"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q34",
+   "doi": "10.3390/jcm14113973",
+   "pmcid": "PMC12156147",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": null,
+   "text": "The first trimester extended ultrasound scan (NT, nasal bone, DV, tricuspid valve regurgitation, early cardiac and intracranial scan) revealed no anomalies. The thickness of the nuchal translucency was 2.4 mm, representing 85 percentile. In the second trimester, a mild polyhydramnios was found (deepest vertical pocket: 9.3 cm, amniotic fluid index: 21 cm). BPD (52.2 mm) and HC (191.1 mm) were above the 90th percentile, all other biometric data were in the normal range. The diameter of the posterior horn at the atrium of the lateral ventricle was 9 mm. The ambient and quadrigeminal cisterns appeared slightly dilated, and the Sylvian fissure measured 10.5 mm, which was above the 95th percentile. In addition, a mild hypertelorism, an echogenic intracardiac focus (EIF) in the left ventricle and mild bilateral pyelectasis were detected. An echocardiogram was performed by a pediatric cardiologist, which revealed no cardiac anomalies.",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "absent"
+    ],
+    [
+     "Polyhydramnios",
+     "present"
+    ],
+    [
+     "Widened subarachnoid space",
+     "present"
+    ],
+    [
+     "Hypertelorism",
+     "present"
+    ],
+    [
+     "Echogenic intracardiac focus",
+     "present"
+    ],
+    [
+     "Bilateral fetal pyelectasis",
+     "present"
+    ],
+    [
+     "Abnormal heart morphology",
+     "absent"
+    ]
+   ],
+   "unmapped": [
+    "BPD and HC above 90th percentile (not above 97th)"
+   ]
+  },
+  {
+   "id": "Q37",
+   "doi": "10.1002/mgg3.70215",
+   "pmcid": "PMC13062644",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 14.6,
+   "text": "She had a history of pregnancy termination due to generalized fetal hydrops and skeletal abnormalities. The current pregnancy was initially unremarkable. At 14 weeks and 4 days of gestation, ultrasound demonstrated generalized hydrops.",
+   "gold": [
+    [
+     "Hydrops fetalis",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "Q38",
+   "doi": "10.1186/s12884-026-09592-2",
+   "pmcid": "PMC13617677",
+   "licence": "Open access via PMC; licence per journal policy, not confirmed in each article",
+   "ga": 23.0,
+   "text": "At 13 weeks of gestation, ultrasound screening revealed a singleton viable intrauterine pregnancy with increased NT measuring 4.0 mm. At 23 weeks of the second trimester, an ultrasound examination revealed a thickened NF (6.9 mm) in the fetus, right pleural effusion (maximum depth of approximately 2.3 mm), and suspected right renal pelvis duplication.",
+   "gold": [
+    [
+     "Increased nuchal translucency",
+     "present"
+    ],
+    [
+     "Thickened nuchal skin fold",
+     "present"
+    ],
+    [
+     "Fetal pleural effusion",
+     "present"
+    ],
+    [
+     "Renal duplication",
+     "uncertain"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "P01",
+   "doi": "10.3389/fgene.2022.924573",
+   "pmcid": "PMC9294376",
+   "licence": "Frontiers open access (CC BY per journal policy)",
+   "ga": 23.0,
+   "text": "No obvious abnormality was found by ultrasound examination during her first-trimester pregnancy, with a normal nuchal translucency (0.7 mm). In the second trimester, a low-risk screening result was detected by Down's screening. However, at the gestational age of 23weeks, three-level color Doppler ultrasound examination results revealed abnormal heart defects in the fetus, including tetralogy of fallot (ventricular septal defect, overriding aorta, and pulmonary artery stenosis), coronary sinus enlargement, and persistent left superior vena cava.",
+   "gold": [
+    [
+     "Tetralogy of Fallot",
+     "present"
+    ],
+    [
+     "Ventricular septal defect",
+     "present"
+    ],
+    [
+     "Overriding aorta",
+     "present"
+    ],
+    [
+     "Pulmonary artery stenosis",
+     "present"
+    ],
+    [
+     "Coronary sinus enlargement",
+     "present"
+    ],
+    [
+     "Persistent left superior vena cava",
+     "present"
+    ],
+    [
+     "Increased nuchal translucency",
+     "absent"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "P02",
+   "doi": "10.1002/ccr3.8691",
+   "pmcid": "PMC10997814",
+   "licence": "Wiley open access (Clinical Case Reports, CC BY per journal policy)",
+   "ga": 17.0,
+   "text": "A 35-year-old woman at her 17th weeks in pregnancy presented to the obstetrics department of our hospital. Fetal ultrasound screening revealed a defect in the skull with encephalocele, bilateral lateral ventricles dilatation (suspected hydrocephalus), and NT thickening. NT thickening (6.9 mm) and the enlarged third ventricle were noted.",
+   "gold": [
+    [
+     "Encephalocele",
+     "present"
+    ],
+    [
+     "Calvarial skull defect",
+     "present"
+    ],
+    [
+     "Ventriculomegaly",
+     "present"
+    ],
+    [
+     "Hydrocephalus",
+     "uncertain"
+    ],
+    [
+     "Increased nuchal translucency",
+     "present"
+    ],
+    [
+     "Dilated third ventricle",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  },
+  {
+   "id": "P03",
+   "doi": "10.1002/mgg3.1054",
+   "pmcid": "PMC6978243",
+   "licence": "Wiley open access (Mol Genet Genomic Med, CC BY per journal policy)",
+   "ga": 17.14,
+   "text": "A 34-year-old Italian woman was referred to the Prenatal Diagnosis Centre for a US finding of posterior fossa anomaly in a male fetus at 17 + 2 weeks of gestational age (wga). US examination performed at 17 + 1 wga showed cerebellar hypoplasia, not visible vermis and cerebellar lobes diastasis associated with ventriculomegaly and cavum septum pellucidum agenesis.",
+   "gold": [
+    [
+     "Cerebellar hypoplasia",
+     "present"
+    ],
+    [
+     "Aplasia/Hypoplasia of the cerebellar vermis",
+     "present"
+    ],
+    [
+     "Ventriculomegaly",
+     "present"
+    ],
+    [
+     "Absent cavum septum pellucidum",
+     "present"
+    ]
+   ],
+   "unmapped": [
+    "cerebellar lobes diastasis"
+   ]
+  },
+  {
+   "id": "P04",
+   "doi": "10.3389/fgene.2020.608196",
+   "pmcid": "PMC7835937",
+   "licence": "Frontiers open access (CC BY per journal policy)",
+   "ga": null,
+   "text": "Ultrasonography at the 12th week of this pregnancy indicated that the fetus had multiple malformations, such as a short face, abnormal nasal bone, ear and mandible, and a cleft palate. At the 16th week of pregnancy, the fetus showed profound thickening of the palm and plantar soft tissues according to ultrasonography.",
+   "gold": [
+    [
+     "Short face",
+     "present"
+    ],
+    [
+     "Abnormal nasal bone morphology",
+     "present"
+    ],
+    [
+     "Abnormal ear morphology",
+     "present"
+    ],
+    [
+     "Abnormal mandible morphology",
+     "present"
+    ],
+    [
+     "Cleft palate",
+     "present"
+    ]
+   ],
+   "unmapped": [
+    "thickening of the palm and plantar soft tissues (no exact HPO term; hyperkeratosis would be interpretation)"
+   ]
+  },
+  {
+   "id": "P05",
+   "doi": "10.3389/fgene.2022.821226",
+   "pmcid": null,
+   "licence": "Frontiers open access (CC BY per journal policy)",
+   "ga": 25.0,
+   "text": "A 26-year-old primigravida was referred at 25 weeks' gestation for prenatal echocardiography due to fetal bradycardia detected during the routine ultrasound examination. The fetal echocardiography identified noncompacted layers in both ventricles. An extensive trabeculated layer, with multiple deep intratrabecular recesses filled with blood directly from the ventricular cavity, was seen. Moreover, a thickened, stenotic pulmonary valve was noted with a peak velocity of 158 cm/s shown by spectral Doppler. There was fetal bradycardia; second-degree 2:1 atrioventricular block was seen by spectral Doppler and M-mode Echocardiography.",
+   "gold": [
+    [
+     "Biventricular noncompaction cardiomyopathy",
+     "present"
+    ],
+    [
+     "Pulmonic stenosis",
+     "present"
+    ],
+    [
+     "Bradycardia",
+     "present"
+    ],
+    [
+     "Second degree atrioventricular block",
+     "present"
+    ]
+   ],
+   "unmapped": []
+  }
+ ]
+}

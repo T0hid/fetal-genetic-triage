@@ -121,7 +121,7 @@
     }
 
     if (rc) {
-      html += `<p><strong>ACMG Bayesian point preview:</strong> ${esc(rc.non_pp4_points)} (${esc(rc.class_without_pp4)}) → <strong>${esc(rc.total_points_with_pp4)} (${esc(rc.class_with_pp4)})</strong>${rc.upgraded_to_lp_or_p ? " — <em>VUS upgraded</em>" : ""}</p>`;
+      html += `<p><strong>Locus accounting (${esc(rc.status)}):</strong> ${esc(rc.note || "")} <em>(Clinical VUS upgrades suppressed — research use only.)</em></p>`;
     }
 
     const layerRows = Object.entries(layers)
@@ -136,7 +136,7 @@
 
     html += `
       <div class="actions">
-        <button type="button" class="btn btn--primary" id="dl-pp4-pdf">Download Clinical PP4 PDF</button>
+        <button type="button" class="btn btn--primary" id="dl-pp4-pdf">Download Research PP4 PDF</button>
       </div>
       <p class="muted">${esc(d.advisory_note)}</p>
     `;

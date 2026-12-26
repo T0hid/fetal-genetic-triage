@@ -15,6 +15,7 @@ Supports two clean commercial deployment modes:
 from __future__ import annotations
 
 import math
+import threading
 from dataclasses import asdict, dataclass, field
 
 import numpy as np
@@ -111,6 +112,7 @@ class FetalIntelEngine:
             self._gene_didx[g] = tuple(self._did_idx[d] for d in dids)
         self._lr_vec_cache: dict[str, np.ndarray] = {}
         self._abs_vec_cache: dict[tuple, np.ndarray] = {}
+        self._cache_lock = threading.Lock()
 
         # Complete OMIM-free + catalog gene universe
         self.all_genes: list[str] = sorted(
@@ -157,8 +159,10 @@ class FetalIntelEngine:
         if not ev or ev.n_cases == 0:
             return 0.0, "none", 0
         ck = (gene, q)
-        if ck in self._fetal_lr_cache:
-            return self._fetal_lr_cache[ck]
+        with self._cache_lock:
+            cached = self._fetal_lr_cache.get(ck)
+        if cached is not None:
+            return cached
         ont = self.kb.ont
         best_lr = -99.0
         best_kind = "none"
@@ -207,7 +211,8 @@ class FetalIntelEngine:
                         best_kind = "fetal_cohort_ancestor"
 
         res = (best_lr, best_kind, best_cnt)
-        self._fetal_lr_cache[ck] = res
+        with self._cache_lock:
+            self._fetal_lr_cache[ck] = res
         return res
 
     def _fetal_term_lr_absent(self, gene: str, q: str, sens: float) -> float:
@@ -227,8 +232,9 @@ class FetalIntelEngine:
         p_abs_0 = max(1e-3, 1.0 - sens * best_p0)
         return max(-FETAL_LR_CLIP, min(FETAL_LR_CLIP, math.log10(p_abs_g / p_abs_0)))
 
-    def _fetal_prior(self, gene: str) -> float:
-        if not self.use_fetal_prior:
+    def _fetal_prior(self, gene: str, use_fetal_prior: bool | None = None) -> float:
+        use_prior = self.use_fetal_prior if use_fetal_prior is None else bool(use_fetal_prior)
+        if not use_prior:
             return 0.0
         prior = 0.0
         gv = self.fkb.validity.get(gene)
@@ -358,29 +364,38 @@ class FetalIntelEngine:
                         cardiac_protocol: str | None = None,
                         first_trimester_scan: bool = False,
                         top_k: int | None = 25,
-                        include_details: bool = True) -> dict:
-        """Rank candidate genes (or full gene universe) with prenatal-calibrated evidence cards."""
+                        include_details: bool = True,
+                        use_fetal_prior: bool | None = None) -> dict:
+        """Rank candidate genes (or full gene universe) with prenatal-calibrated evidence cards.
+
+        `use_fetal_prior` is request-scoped so concurrent callers never mutate shared singleton state.
+        """
+        eff_use_prior = self.use_fetal_prior if use_fetal_prior is None else bool(use_fetal_prior)
         present = list(dict.fromkeys(present))
         absent = list(dict.fromkeys(absent))
         uncertain = list(dict.fromkeys(uncertain))
         strategy = self.sc.strategy_for(ga_weeks, first_trimester_scan)
 
-        # Precompute catalog per-disease log10 LRs once using vectorized NumPy arrays
+        # Precompute catalog per-disease log10 LRs once using vectorized NumPy arrays (thread-safe cache)
         n_dis = len(self.sc.ids)
         dis_lr_arr = np.zeros(n_dis, dtype=np.float64)
         for q in present:
-            vec = self._lr_vec_cache.get(q)
+            with self._cache_lock:
+                vec = self._lr_vec_cache.get(q)
             if vec is None:
                 m = self.sc._log_lr_present(q)
                 vec = np.array([m[d] for d in self.sc.ids], dtype=np.float64)
-                self._lr_vec_cache[q] = vec
+                with self._cache_lock:
+                    self._lr_vec_cache[q] = vec
             dis_lr_arr += vec
         for q in uncertain:
-            vec = self._lr_vec_cache.get(q)
+            with self._cache_lock:
+                vec = self._lr_vec_cache.get(q)
             if vec is None:
                 m = self.sc._log_lr_present(q)
                 vec = np.array([m[d] for d in self.sc.ids], dtype=np.float64)
-                self._lr_vec_cache[q] = vec
+                with self._cache_lock:
+                    self._lr_vec_cache[q] = vec
             dis_lr_arr += UNCERTAIN_WEIGHT * vec
         abs_sens_map: dict[str, float] = {}
         for q in absent:
@@ -388,11 +403,13 @@ class FetalIntelEngine:
             eff_proto = cardiac_protocol if self.use_ga_sensitivity else None
             abs_sens_map[q] = self.sc.sensitivity_for(q, eff_strat, eff_proto) if self.use_ga_sensitivity else 0.7
             ak = (q, eff_strat, eff_proto)
-            vec = self._abs_vec_cache.get(ak)
+            with self._cache_lock:
+                vec = self._abs_vec_cache.get(ak)
             if vec is None:
                 m = self.sc._log_lr_absent(q, eff_strat, eff_proto)
                 vec = np.array([m[d] for d in self.sc.ids], dtype=np.float64)
-                self._abs_vec_cache[ak] = vec
+                with self._cache_lock:
+                    self._abs_vec_cache[ak] = vec
             dis_lr_arr += vec
 
         # Target gene set
@@ -447,7 +464,7 @@ class FetalIntelEngine:
                 for q in absent:
                     lr_fet += self._fetal_term_lr_absent(g, q, abs_sens_map[q])
 
-            prior_f = self._fetal_prior(g)
+            prior_f = self._fetal_prior(g, use_fetal_prior=eff_use_prior)
             combined = CATALOG_WEIGHT * lr_cat + FETAL_WEIGHT * lr_fet + prior_f
             scored.append((combined, g, lr_cat, lr_fet, prior_f, best_did))
 
@@ -588,7 +605,7 @@ class FetalIntelEngine:
 
     def analyze_report(self, report: str, candidate_genes: list[str] | None = None,
                        ga_weeks: float | None = None, case_id: str = "case-1",
-                       top_k: int = 25) -> dict:
+                       top_k: int = 25, use_fetal_prior: bool | None = None) -> dict:
         """End-to-end text -> HPO extraction -> ranked VUS/gene cards -> enriched Phenopacket."""
         ex = self.rules.extract(expand_prenatal_text(report))
         ga = ga_weeks if ga_weeks is not None else ex.ga_weeks
@@ -598,6 +615,7 @@ class FetalIntelEngine:
             ex.present(), ex.absent(), ex.uncertain(),
             candidate_genes=candidate_genes, ga_weeks=ga,
             cardiac_protocol=proto, top_k=top_k,
+            use_fetal_prior=use_fetal_prior,
         )
         enriched = self.enrich_phenopacket(
             ex.present(), ex.absent(), ex.uncertain(), ga_weeks=ga, case_id=case_id, evidence_map=ev_map

@@ -36,7 +36,10 @@ def monkeypatch_module():
 def test_config_defaults_to_rules_only(client):
     r = client.get("/api/config").json()
     assert r["llm"]["enabled"] is False
-    assert r["sources"] == ["ORPHA", "OMIM"]
+    assert r["sources"] == ["ORPHA"]
+    assert r["allow_omim"] is False
+    assert r["research_use_only"] is True
+    assert r["clinical_use_allowed"] is False
     assert "not clinically validated" in r["disclaimer"].lower()
     assert "Human Phenotype Ontology" in r["attribution"]
 
@@ -172,11 +175,12 @@ def test_report_pdf(client):
 
 def test_candidate_genes_restrict_gene_ranking(client):
     rep = "Fetal echo at 21 weeks: tricuspid atresia, hypoplastic right ventricle, VSD, transposition of the great arteries, heterotaxy."
-    r = client.post("/api/triage", json={"report": rep, "candidate_genes": "SMAD2, TTN\nFAKEGENE1", "case_id": "c1"})
+    # Default mode is ORPHA-only (Req 18); GATA4 has Orphanet complex CHD annotations (SMAD2 heterotaxy OMIM:619656 is OMIM-only).
+    r = client.post("/api/triage", json={"report": rep, "candidate_genes": "GATA4, TTN\nFAKEGENE1", "case_id": "c1"})
     assert r.status_code == 200
     j = r.json()
     genes = [g["gene"] for g in j["score"]["gene_ranking"]]
-    assert set(genes) <= {"SMAD2", "TTN"} and genes[0] == "SMAD2"
+    assert set(genes) <= {"GATA4", "TTN"} and genes[0] == "GATA4"
     assert j["candidate_genes"]["not_in_knowledge_base"] == ["FAKEGENE1"]
     r2 = client.post("/api/triage", json={"report": rep, "case_id": "c2"}).json()
     assert r2["candidate_genes"] is None and len(r2["score"]["gene_ranking"]) == 20

@@ -6,11 +6,12 @@
 services:
   app:
     build: .
-    image: fetal-triage:0.2.0
+    image: fetal-triage:0.6.0-rc1
     ports:
       - "127.0.0.1:8000:8000"
     environment:
       FGT_SOURCES: ORPHA
+      FGT_JURISDICTION: neutral
       # FGT_LLM_URL: http://ollama:11434/v1
       # FGT_LLM_MODELS: gemma3:27b,qwen3:32b
     read_only: true

@@ -47,7 +47,10 @@ sudo systemctl restart fetal_triage
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `FGT_SOURCES` | `ORPHA,OMIM` | Disease annotation sources. `ORPHA` alone is also possible. With a read-only container the cache for that set is rebuilt at each start (about 5 s). |
+| `FGT_SOURCES` | `ORPHA` | Disease annotation sources. `ORPHA` (OMIM-free) is the default everywhere. Enabling `OMIM` requires both `FGT_SOURCES=ORPHA,OMIM` and `FGT_ALLOW_OMIM=1`. |
+| `FGT_ALLOW_OMIM` | unset | Must be `1` to authorize loading OMIM-keyed rows (requires appropriate OMIM licence). |
+| `FGT_JURISDICTION` | `neutral` | Pathway module: `neutral`, `au_msac1793`, `uk_nhs_r21`, or `us_smfm_acmg`. |
+| `FGT_PREWARM_MULTIMODAL` | `1` | Pre-warms Stage 2 multimodal engine during FastAPI lifespan (`GET /readyz`). |
 | `FGT_LLM_URL` | unset | OpenAI-compatible endpoint, e.g. `http://ollama:11434/v1`. Unset means rules only. |
 | `FGT_LLM_MODELS` | unset | Comma-separated. Two models give the validated hybrid (an LLM finding is kept only when both agree; rule findings are added). |
 | `FGT_LLM_API_KEY` | unset | Only if the endpoint needs a key. Read from the environment, never logged, never returned by the API. |
@@ -67,7 +70,7 @@ Rules alone found 36% of findings in published case reports; rules plus two LLMs
 2. `docker compose up -d`, then pull the models you have checked the licence for (see the Models table in `SOURCES.md`).
 3. Set `FGT_LLM_MODELS` to the names Ollama reports.
 
-The validated pair was Gemma 4 31B + Gemma 3 27B through OpenRouter. Local quantised builds have not been tested and may score differently; rerun `validation/extraction_compare.py` on the tune split before relying on them.
+The validated pair was Gemma 4 31B + Gemma 3 27B through OpenRouter. Local quantised builds have not been tested and may score differently; rerun extraction evaluation on the tune split before relying on them.
 
 ## 5. Optional AI reading through a hosted API (OpenRouter)
 

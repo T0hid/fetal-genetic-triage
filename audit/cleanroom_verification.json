@@ -1,0 +1,94 @@
+{
+  "generated_date": "2026-12-26",
+  "python": "3.11.9 (tags/v3.11.9:de54cf5, Apr  2 2024, 10:12:12) [MSC v.1938 64 bit (AMD64)]",
+  "all_executable_steps_passed": true,
+  "steps": [
+    {
+      "label": "data_bundle_verify",
+      "command": "C:\\Users\\z5537966\\.venvs\\fetal-triage\\Scripts\\python.exe scripts/verify_data_bundle.py",
+      "returncode": 0,
+      "passed": true,
+      "duration_s": 0.8,
+      "stdout_tail": "Data bundle check: PASS (15/15 files, 165.69 MB)",
+      "stderr_tail": ""
+    },
+    {
+      "label": "repo_hygiene",
+      "command": "C:\\Users\\z5537966\\.venvs\\fetal-triage\\Scripts\\python.exe scripts/check_repo_hygiene.py",
+      "returncode": 0,
+      "passed": true,
+      "duration_s": 0.34,
+      "stdout_tail": "HYGIENE CHECK PASSED (versions aligned, referenced local paths exist, no secret files).",
+      "stderr_tail": ""
+    },
+    {
+      "label": "bundle_dry_run",
+      "command": "C:\\Users\\z5537966\\.venvs\\fetal-triage\\Scripts\\python.exe scripts/package_data_bundle.py --dry-run",
+      "returncode": 0,
+      "passed": true,
+      "duration_s": 0.86,
+      "stdout_tail": "{\n  \"dry_run\": true,\n  \"n_files\": 20,\n  \"total_mb\": 173.75\n}",
+      "stderr_tail": ""
+    },
+    {
+      "label": "generate_figures",
+      "command": "C:\\Users\\z5537966\\.venvs\\fetal-triage\\Scripts\\python.exe scripts/generate_figures.py",
+      "returncode": 0,
+      "passed": true,
+      "duration_s": 0.37,
+      "stdout_tail": "Generated docs\\figures\\fig1_pp4_calibration_exclusive_vs_cumulative.svg\nGenerated docs\\figures\\fig2_ablation_ladder.svg\nGenerated docs\\figures\\fig3_comparator_matched_tradeoff.svg",
+      "stderr_tail": ""
+    },
+    {
+      "label": "cli_triage_neutral",
+      "command": "C:\\Users\\z5537966\\.venvs\\fetal-triage\\Scripts\\python.exe -m fgt.cli triage examples/skeletal_dysplasia.txt --jurisdiction neutral",
+      "returncode": 0,
+      "passed": true,
+      "duration_s": 5.56,
+      "stdout_tail": "  Gene ranking reliability: USABLE (5 present findings)\n  Three or more present findings. The causal gene reached the top 5 in 7 of 8 such cases and the median rank was 3 of 4,559. The interval on 8 cases is wide (about 47% to 99%), so the figure is indicative.\n\n3. Virtual gene panel: 373 genes (25 in tier 1)\n  Genes of catalogued diseases that feature at least 3 of the 5 present findings (373 genes), ordered by phenotype fit; tier 1 is the top 25.\n  Tier 1: FGFR3, INPPL1, SLC35D1, SLC26A2, PTH1R, TBX15, COL2A1, COL11A1, SOX9, FLNB, LIFR, FBN1, LTBP3, ADAMTSL2, CYP27B1, CYP2R1, RSPRY1, HSPG2, COL10A1, XYLT1, GLE1, B3GALT6, PCYT1A, SHOX, GPC3\n  Note: Phenotype only. The panel helps prioritise variants; it does not replace genome-wide analysis. On 16 published fetal cases, half had no catalogued phenotype-gene match (docs/gene_ranking_pd70256.md). How well the ranking does depends on how many findings the report carries; the packet states which band this case falls in under gene_rank_reliability.\n\n4. Should this case be sequenced? Yes. A single-gene cause is likely enough (about 70% if earlier tests are normal) to start exome together with microarray.\n   Clear yes. The whole range (54% to 82%) gives the same answer, and no single finding changes it.\n   Test order: Microarray first, trio exome at the same time.\n   [-] Rapid chromosome count test (QF-PCR or FISH): optional (finds cause if earlier steps normal: -)\n   [1] Chromosomal microarray: first (finds cause if earlier steps normal: 6%)\n   [-] Targeted gene panel: not_needed (finds cause if earlier steps normal: -)\n   [2] Trio exome (or genome) sequencing: parallel (finds cause if earlier steps normal: 70%)\n\n5. Research comparison (MSAC 1793 deferred, no funding decision): Meets the draft MSAC item: skeletal dysplasia, including unexplained long bones under the 1st centile (item c.iii). Expected yield about 72%.\n   Trio genome sequencing alone, or trio exome plus microarray at the same time.\n\nThis service/product is using the Human Phenotype Ontology (hp/releases/2026-09-01). http://www.human-phenotype-ontology.org. Disease annotations include Orphanet data: Orphadata Science, free access data from Orphanet, (c) INSERM 1999, https://sciences.orphadata.com/ (CC BY 4.0), filtered and reweighted by this tool. Orphanet is not responsible for this tool's outputs.",
+      "stderr_tail": ""
+    },
+    {
+      "label": "cli_fetal_rank_v2",
+      "command": "C:\\Users\\z5537966\\.venvs\\fetal-triage\\Scripts\\python.exe -m fgt.cli fetal-rank --v2 --hpo HP:0000256,HP:0002983,HP:0000926 --genes FGFR3,COL2A1,L1CAM,PKHD1 --ga 20",
+      "returncode": 0,
+      "passed": true,
+      "duration_s": 13.23,
+      "stdout_tail": "FETALPP4 v2 MULTI-MODAL (omim_free_standalone, GA=20.0w, organs=['Muscle'])\n   1. FGFR3        rank_score=+7.094 pure_pheno=+5.282 PP4_eligible=True cohorts=31\n   2. COL2A1       rank_score=+7.072 pure_pheno=+4.975 PP4_eligible=True cohorts=7\n   3. PKHD1        rank_score=+1.321 pure_pheno=-0.448 PP4_eligible=True cohorts=3\n   4. L1CAM        rank_score=+1.130 pure_pheno=-0.265 PP4_eligible=True cohorts=6",
+      "stderr_tail": ""
+    },
+    {
+      "label": "cli_pp4_capped",
+      "command": "C:\\Users\\z5537966\\.venvs\\fetal-triage\\Scripts\\python.exe -m fgt.cli pp4 --gene FGFR3 --hpo HP:0000256,HP:0002983,HP:0000926 --ga 20 --acmg-codes PP1_Strong --inheritance AD",
+      "returncode": 0,
+      "passed": true,
+      "duration_s": 14.97,
+      "stdout_tail": "RESEARCH USE ONLY \u2014 FETALPP4 v2 (omim_free_standalone, scope=human_clinical_only): gene=FGFR3 | tier=PP4_Strong (+4 pts) | status=research_calibrated_tier | score=5.207 | eligible=True\n  Reason: Score 5.207 falls in exclusive calibrated interval [3.599, inf) (development interval LR=25.362, cluster lo95=20.238 >= 18.7). Research use only; requires prospective variant-level clinical validation.\n  Locus accounting (research_preview_only): Per-allele research locus accounting with Biesecker 2024 PP1+PP4 <= +5 cap. Automatic clinical VUS upgrades are suppressed under research-use-only hold.\n    Allele 1: other=0, PP1=4, PP4_applied=1 (cap=5, capped=True) -> research_pts=5 (clinical upgrade suppressed)",
+      "stderr_tail": ""
+    },
+    {
+      "label": "pytest_full_suite",
+      "command": "C:\\Users\\z5537966\\.venvs\\fetal-triage\\Scripts\\python.exe -m pytest -v --tb=short",
+      "returncode": 0,
+      "passed": true,
+      "duration_s": 280.06,
+      "stdout_tail": "tests/test_web.py::test_candidate_genes_restrict_gene_ranking PASSED     [ 90%]\ntests/test_web.py::test_ui_assets_are_cache_busted PASSED                [ 91%]\ntests/test_web.py::test_pdf_keeps_long_answer_words_whole PASSED         [ 92%]\ntests/test_web.py::test_poc_abstains_without_a_present_finding[Ultrasound at 20 weeks. Normal anatomy.] PASSED [ 93%]\ntests/test_web.py::test_poc_abstains_without_a_present_finding[Heart normal. Kidneys normal.] PASSED [ 94%]\ntests/test_web.py::test_poc_abstains_without_a_present_finding[Possible atrioventricular septal defect.] PASSED [ 95%]\ntests/test_web.py::test_uncertain_heart_defect_cannot_trigger_an_override PASSED [ 95%]\ntests/test_web.py::test_review_api_is_separate_from_scoring PASSED       [ 96%]\ntests/test_workflow_and_privacy.py::test_req20_privacy_no_temp_files_and_no_phi_in_logs PASSED [ 97%]\ntests/test_workflow_and_privacy.py::test_req20_upload_validation_oversized_unsupported_malformed PASSED [ 98%]\ntests/test_workflow_and_privacy.py::test_req20_ga_visibility_and_missing_or_unknown_hpo_handling PASSED [ 99%]\ntests/test_workflow_and_privacy.py::test_req20_ui_routes_interop_and_jurisdictions PASSED [100%]\n\n============================== warnings summary ===============================\n..\\..\\..\\..\\.venvs\\fetal-triage\\Lib\\site-packages\\fastapi\\testclient.py:1\n  C:\\Users\\z5537966\\.venvs\\fetal-triage\\Lib\\site-packages\\fastapi\\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.\n    from starlette.testclient import TestClient as TestClient  # noqa\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n================= 122 passed, 1 warning in 263.70s (0:04:23) ==================",
+      "stderr_tail": ""
+    },
+    {
+      "label": "cleanroom_isolated_install",
+      "command": "setuptools.build_meta.build_sdist -> extract -> isolated PYTHONPATH import check",
+      "returncode": 0,
+      "passed": true,
+      "duration_s": 5.38,
+      "stdout_tail": "\\src\\fgt\\web\\static\\fonts\ncopying src\\fgt\\web\\static\\fonts\\newsreader-latin-opsz-normal.woff2 -> fetal-genetic-triage-0.6.0rc1\\src\\fgt\\web\\static\\fonts\ncopying src\\fgt\\web\\static\\fonts\\schibsted-grotesk-latin-wght-normal.woff2 -> fetal-genetic-triage-0.6.0rc1\\src\\fgt\\web\\static\\fonts\nWriting fetal-genetic-triage-0.6.0rc1\\setup.cfg\nCreating tar archive\nremoving 'fetal-genetic-triage-0.6.0rc1' (and everything under it)\nSDIST_OK fetal-genetic-triage-0.6.0rc1.tar.gz | INSTALLED_OK C:\\Users\\z5537966\\AppData\\Local\\Temp\\fgt_cleanroom_3g6in489\\unpacked\\fetal-genetic-triage-0.6.0rc1\\src\\fgt\\__init__.py",
+      "stderr_tail": ""
+    }
+  ],
+  "docker_smoke_test": {
+    "label": "docker_smoke_test",
+    "available": false,
+    "status": "BLOCKED_NO_DOCKER_ON_HOST",
+    "note": "Docker CLI is not installed on this Windows workstation; Dockerfile syntax & compose.yaml reviewed statically."
+  }
+}

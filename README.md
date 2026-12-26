@@ -1,44 +1,53 @@
-# Fetal Genetic Triage + FetalPP4 v2 — Unified Website & API Deployment Package
+# Fetal Genetic Triage & FetalPP4 v2 — Research Prototype
 
-This folder contains the **complete, clean, production-ready unified pipeline** combining:
-- **Stage 1 (Pre-Sequencing Referral Triage — `/`):** Hospital ultrasound/MRI report upload (PDF/DOCX/TXT, processed strictly in memory), Rules + optional local LLM HPO extraction, Mellis 2022 expected diagnostic yield, Australian MSAC 1793 pathway check, scan-vs-referral discrepancy review (`/static/review.html`), virtual gene panel, GA4GH Phenopacket v2 export, and clinical draft referral PDF.
-- **Stage 2 (Post-Sequencing VUS Ranking & Negative-Safe Bayesian PP4 Workbench — `/static/pp4.html`):** Multi-modal prenatal engine (`FetalPP4 v2`) combining Full-HPO Fetal-Bridged Phrank, Empirical-Bayes curated prenatal cohorts (6 studies, `n = 386`), Descartes human fetal single-cell organs (Cao et al., *Science* 2020; 15 organs, 172 organ-specific annotations / 77 main cell types, 72–129 pcd), MGI/IMPC embryonic lethality & structural organ morphology (excluding adult behavior/metabolic noise), and gnomAD v4.1 developmental constraint.
+> **RESEARCH USE ONLY — NOT CLINICALLY VALIDATED.** Do not use for patient care, clinical decision-making, or automatic VUS reclassification. Automatic VUS upgrades are suppressed by default across Python, CLI, API, UI, and PDF exports pending prospective variant-level validation and clinical governance review.
 
-## Negative-Sample Clinical Safety Focus
-Unlike postnatal tools calibrated only on positive diagnoses, **FetalPP4 v2 is specifically designed and audited around real genotype-negative prenatal exomes (`n = 332`) and competing wrong-gene controls (`1,050` pairs)**:
-1. **Pure phenotype-specific layers only enter `PP4`:** Global developmental priors (`IMPC` lethality, `gnomAD` constraint, `PanelApp`/`GenCC`) are used ONLY for gene ranking and NEVER inside `PP4`.
-2. **ClinGen Gene–Disease Validity Guardrail (Biesecker et al., *AJHG* 2024):** `PP4` is strictly blocked (`PP4_NotEligible_NovelGene`, `0 pts`) unless the gene has established validity (`GenCC Definitive/Strong` or `PanelApp AU/UK Fetal Green`).
-3. **Nonspecific / Soft-Marker / Non-Genetic Safety Guardrail:** Automatically withholds `PP4` (`PP4_Caution_NonspecificOrNongenetic`, `0 pts`) when findings match known non-genetic patterns or consist solely of ultrasound soft markers / isolated nonspecific findings (e.g., isolated FGR).
-4. **Hard Evidence Cap:** `PP4` is capped at `PP4_Strong` (`+4` points; `PP4_VeryStrong` disabled per Biesecker *AJHG* 2024 `+5` locus cap).
-5. **Verified False-Alarm Reduction on Real Negative Fetuses (`n = 332`):** Cuts negative fetuses receiving ≥1 false `PP4` flag (per 5 incidental fetal-panel genes) from **70.8%** (`Exomiser 15.1.0 hiPHIVE >= 0.51`), **25.3%** (`Exomiser >= 0.70`), **30.4%** (`LIRICAL v2.4.2 Moderate`), and **19.9%** (`LIRICAL Strong`) down to **4.2%–4.8%** (`FetalPP4 v2`).
+This repository contains a unified **two-stage prenatal genomics research prototype**:
+- **Stage 1 (Pre-Sequencing Referral Triage — `/`):** In-memory PDF/DOCX/TXT ultrasound/MRI report parsing, Rules + optional local/explicit-opt-in LLM HPO extraction, Mellis 2022 expected diagnostic yield calibration, single-finding sensitivity/fragility analysis, pluggable jurisdiction pathway modules (`neutral` default, `au_msac1793` [deferred July 2026 PSD], `uk_nhs_r21`, `us_smfm_acmg`), scan-vs-referral discrepancy audit (`/static/review.html`), virtual gene panel, GA4GH Phenopacket v2 export, and draft research referral PDF.
+- **Stage 2 (Post-Sequencing Exploratory VUS Ranking & Safeguarded Research PP4 — `/static/pp4.html`):** Multi-modal prenatal gene ranking (`Full-HPO Fetal-Bridged Phrank`, Empirical-Bayes curated prenatal cohorts across 6 curation studies, Descartes human fetal single-cell organ alignment [Cao et al., *Science* 2020], MGI/IMPC embryonic lethality & structural organ morphology, and gnomAD v4.1 constraint) paired with a safeguarded research `PP4` calibrator.
 
-## Quick Start (Local Website / API)
+## Key Methodological Safeguards (v0.6.0-rc1)
+1. **OMIM-free default everywhere:** Defaults to `FGT_SOURCES=ORPHA` across `config.py`, CLI, direct Uvicorn, Docker, and Compose. Enabling `OMIM` requires explicit `FGT_ALLOW_OMIM=1` / `--allow-omim` authorization.
+2. **Exclusive-interval PP4 calibration (replacing legacy cumulative PLRs):** Mutually exclusive evidence tiers are calibrated via exclusive interval LRs and fetus-clustered bootstrap 95% lower bounds on post-guardrail nested-LOSO predictions (`audit/PP4_CALIBRATION_AUDIT.md`), with `PP4_VeryStrong` permanently disabled.
+3. **Human-clinical-only default for PP4:** Unvalidated biological layers (`Descartes`, `MGI`) default to **exploratory gene ranking only**; global priors (`embryo_lethal`, `gnomad_constraint`, `panel_green`, `gencc_strong`) never enter `PP4`.
+4. **Gene–Disease–Inheritance eligibility & Biesecker 2024 locus cap:** Informed by Biesecker et al. (*AJHG* 2024, `10.1016/j.ajhg.2023.11.009`), `PP4` enforces gene-disease-MOI eligibility (no API/PDF bypass permitted), project nonspecific/soft-marker withholding safeguards, strict per-allele ACMG parsing (`parse_acmg_codes`), and the combined `PP1 + PP4 <= +5` locus cap.
+5. **Governed Interoperability & Shadow-Mode Harness:** Validated JSON/TSV/VCF research batch import (`POST /api/v1/interop/import`) and a default-off local governed prospective shadow-evaluation harness (`src/fgt/shadow.py`) with small-cell suppression.
+
+## Quick Start (Local Research Server)
 ```bash
-pip install -e .
+pip install -e ".[web]"
+python scripts/verify_data_bundle.py
 uvicorn fgt.web.app:app --host 127.0.0.1 --port 8000
 ```
 Open in browser:
 - Stage 1 (Pre-Sequencing Referral Triage): `http://127.0.0.1:8000/`
-- Stage 2 (Post-Sequencing VUS & Negative-Safe PP4 Workbench): `http://127.0.0.1:8000/static/pp4.html`
+- Stage 2 (Exploratory VUS Ranking & Research PP4): `http://127.0.0.1:8000/static/pp4.html`
 - Scan vs Referral Discrepancy Review: `http://127.0.0.1:8000/static/review.html`
 - Interactive OpenAPI Docs: `http://127.0.0.1:8000/api/docs`
 
 ## Key API Endpoints
-- `POST /api/triage` — Stage 1 pre-sequencing referral packet
-- `POST /api/extract-text` — In-memory PDF / DOCX / TXT report text extraction
-- `POST /api/review` — Scan-vs-referral discrepancy comparison
-- `POST /api/report.pdf` — Stage 1 draft referral PDF
-- `POST /api/v1/fetal-rank-v2` — Stage 2 multi-modal VUS gene ranking + Phenopacket v2
-- `POST /api/v1/pp4` — Stage 2 ClinGen-guarded, negative-safe Bayesian `PP4` / ACMG v4 assessment
-- `POST /api/v1/pp4/pdf` — Stage 2 auditable Clinical `PP4` Evidence Sheet PDF
+- `GET /healthz`, `GET /readyz`, `GET /api/config`
+- `POST /api/triage`, `POST /api/rescore`, `POST /api/extract-text`, `POST /api/review`, `POST /api/report.pdf`
+- `POST /api/v1/fetal-rank-v2` — Exploratory multi-modal gene ranking + GA4GH Phenopacket v2
+- `POST /api/v1/pp4` — Research-only safeguarded Bayesian `PP4` + locus-level `PP1+PP4` accounting
+- `POST /api/v1/pp4/pdf` — Research-only `PP4` Evidence Sheet PDF
+- `POST /api/v1/interop/import` — Validated research batch JSON/TSV/VCF candidate importer
 
 ## CLI Commands
 ```bash
+fgt triage examples/skeletal_dysplasia.txt --jurisdiction neutral
 fgt fetal-rank --v2 --hpo "HP:0000256,HP:0002983,HP:0000926" --genes "FGFR3,COL2A1,L1CAM,PKHD1" --ga 20
-fgt pp4 --gene FGFR3 --hpo "HP:0000256,HP:0002983,HP:0000926" --ga 20 --non-pp4-points 4
+fgt pp4 --gene FGFR3 --hpo "HP:0000256,HP:0002983,HP:0000926" --ga 20 --acmg-codes "PM2_Supporting, PP3_Moderate" --inheritance AD
 ```
 
-## Verification
+## Verification & Reproducibility
 ```bash
-pytest -q tests/test_multimodal_v2.py tests/test_fetal_intel.py tests/test_py_compat.py tests/test_scoring.py tests/test_web.py
+pytest -q
+python scripts/verify_data_bundle.py
+python validation/audit_cohort_provenance.py
+python validation/audit_pp4_calibration.py
+python validation/recalibrate_pp4_v2.py
+python validation/run_paired_ablations.py
+python validation/run_comparator_benchmark.py
 ```
+See `audit/REQUIREMENTS_MATRIX.md`, `audit/PP4_CALIBRATION_AUDIT.md`, `audit/VALIDATION_REPORT.md`, and `docs/METHODS_AND_MANUSCRIPT_OUTLINE.md`.

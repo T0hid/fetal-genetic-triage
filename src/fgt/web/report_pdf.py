@@ -470,25 +470,26 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
     layers = pp4_res.get("layer_scores") or {}
 
     story = []
-    story.append(_p(f"Prenatal Bayesian PP4 Evidence: {pp4_res.get('gene', '')}", S["h1"]))
+    story.append(_p(f"RESEARCH USE ONLY — Prenatal PP4 Evidence Sheet: {pp4_res.get('gene', '')}", S["h1"]))
     story.append(Spacer(1, 1.5 * mm))
     story.append(_p(
-        "Calibrated and audited on real negative prenatal exomes (n = 332) and wrong-gene controls (1,050 pairs) "
-        "to minimize false PP4 upgrades. Pure phenotype-specific layers only; capped at Strong (+4 pts) per ClinGen SVI.",
+        "RESEARCH PROTOTYPE ONLY — NOT CLINICALLY VALIDATED FOR PATIENT CARE OR AUTOMATIC VUS UPGRADES. "
+        "Exclusive-interval research calibration informed by Tavtigian et al. (2018/2020) and Biesecker et al. "
+        "(AJHG 2024; PP1+PP4 <= +5 locus cap; VeryStrong disabled). Requires accredited clinical scientist review.",
         S["body"],
     ))
     story.append(Spacer(1, 4 * mm))
 
     # Summary verdict box
-    tier_txt = f"{pp4.get('pp4_tier', 'N/A')} (+{pp4.get('pp4_points', 0)} pts)"
+    tier_txt = f"{pp4.get('pp4_tier', 'N/A')} (+{pp4.get('pp4_points', 0)} pts; {pp4.get('evidence_status', 'unknown')})"
     meta_rows = [
         [_p("CANDIDATE GENE", S["label"]), _p(pp4_res.get("gene", ""), S["value"]),
-         _p("CALIBRATED PP4 TIER", S["label"]), _p(tier_txt, S["value"])],
-        [_p("PURE PHENOTYPE SCORE", S["label"]), _p(f"{pp4_res.get('v2_pure_phenotype_score', 0.0):.3f}", S["value"]),
+         _p("RESEARCH PP4 STATUS", S["label"]), _p(tier_txt, S["value"])],
+        [_p("PHENOTYPE SCORE", S["label"]), _p(f"{pp4_res.get('v2_pure_phenotype_score', 0.0):.3f} ({pp4_res.get('pp4_feature_scope', 'human_clinical_only')})", S["value"]),
          _p("GESTATIONAL AGE", S["label"]), _p(_ga(sc.get("ga_weeks")), S["value"])],
-        [_p("CLINGEN / PANELAPP VALIDITY", S["label"]),
-         _p("Eligible" if pp4_res.get("clingen_pp4_eligible") else "NOT ELIGIBLE (Novel/Unestablished)", S["value"]),
-         _p("ENGINE MODE", S["label"]), _p("OMIM-free" if pp4_res.get("omim_free") else "Plug-in (ORPHA+OMIM)", S["value"])],
+        [_p("GENE-DISEASE ELIGIBILITY", S["label"]),
+         _p("Eligible" if pp4_res.get("clingen_pp4_eligible") else "NOT ELIGIBLE / WITHHELD", S["value"]),
+         _p("ENGINE MODE", S["label"]), _p("OMIM-free (ORPHA)" if pp4_res.get("omim_free") else "Plug-in (ORPHA+OMIM)", S["value"])],
         [_p("CASE REFERENCE", S["label"]), _p(case_id, S["value"]),
          _p("FETAL COHORT CASES", S["label"]), _p(str(pp4_res.get("fetal_cohort_cases", 0)), S["value"])],
     ]
@@ -505,8 +506,9 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
     story.append(tbl)
     story.append(Spacer(1, 3 * mm))
 
-    if pp4.get("guardrail_note"):
-        warn_tbl = Table([[_p("SAFETY GUARDRAIL: " + pp4["guardrail_note"], S["cellb"])]], colWidths=[CW])
+    guard_txt = pp4.get("guardrail_note") or pp4.get("status_reason")
+    if guard_txt:
+        warn_tbl = Table([[_p("STATUS / SAFEGUARD: " + guard_txt, S["cellb"])]], colWidths=[CW])
         warn_tbl.setStyle(TableStyle([
             ("BACKGROUND", (0, 0), (-1, -1), WARN_SOFT),
             ("BOX", (0, 0), (-1, -1), 0.8, WARN),
@@ -517,13 +519,18 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
         story.append(warn_tbl)
         story.append(Spacer(1, 3 * mm))
 
-    if rc:
-        story.append(_section("01", "ACMG Bayesian Point Reclassification Preview", S))
-        rc_txt = (
-            f"Existing non-PP4 points: {rc['non_pp4_points']} ({rc['class_without_pp4']})  ->  "
-            f"With PP4 (+{pp4.get('pp4_points', 0)}): {rc['total_points_with_pp4']} ({rc['class_with_pp4']})"
-        )
-        story.append(_p(rc_txt, S["value"]))
+    la = pp4_res.get("locus_accounting") or {}
+    if la and la.get("status") != "not_requested":
+        story.append(_section("01", "Locus-Level PP1/PP4 Accounting (Research Preview — Clinical Upgrades Suppressed)", S))
+        story.append(_p(f"Status: {la.get('status')} — {la.get('reason', '')}", S["small"]))
+        for al in la.get("alleles") or []:
+            story.append(_p(
+                f"Allele {al['allele_index']} ({al.get('inheritance', 'unknown')}, phase={al.get('phase', 'unknown')}): "
+                f"other={al['other_non_pp1_pp4_points']}, PP1={al['pp1_points']}, "
+                f"PP4 applied={al['pp4_points_applied_after_cap']} (cap={al['locus_cap_limit']}, capped={al['locus_cap_applied']}) -> "
+                f"research total={al['research_points_with_capped_pp4']} (clinical upgrade suppressed).",
+                S["cell"],
+            ))
         story.append(Spacer(1, 3 * mm))
 
     story.append(_section("02", "Multi-Modal Phenotype-Specific Layer Breakdown", S))
