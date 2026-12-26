@@ -57,7 +57,7 @@
 
   function badgeForTier(tier) {
     if (!tier) return "badge";
-    if (tier === "PP4_Strong" || tier === "PP4_Moderate") return "badge badge--ok";
+    if (tier === "PP4_Moderate_Plus") return "badge badge--ok";
     if (tier === "PP4_Supporting") return "badge badge--info";
     if (tier.includes("Caution") || tier.includes("NotEligible")) return "badge badge--warn";
     return "badge";
@@ -184,7 +184,7 @@
     }
   }
 
-  const TIERS = { PP4_Strong: "Strong", PP4_Moderate: "Moderate", PP4_Supporting: "Supporting", PP4_NotMet: "Not met" };
+  const TIERS = { PP4_Moderate_Plus: "Moderate plus", PP4_Supporting: "Supporting", PP4_NotMet: "Not met" };
   const items = (rows) => `<ul class="v2-list">${rows.map((x) => `<li>${x}</li>`).join("")}</ul>`;
   const fold = (title, html) => (html ? `<details class="sub"><summary>${esc(title)}</summary><div class="sub__body">${html}</div></details>` : "");
 
@@ -196,11 +196,13 @@
     const studies = (d.fetal_cohort_studies || []).map((s) => `${s.study} (${s.n_cases})`).join(", ");
     const warning = p.guardrail_note || (d.pp4_safety_cautions || []).join(" ");
     const alleles = la.status && la.status !== "not_requested" ? la.alleles || [] : [];
+    const cp = d.compared_with_panel;
 
     const body = `
       ${warning ? `<p class="alert alert--warn">${esc(warning)}</p>` : ""}
       <p class="v2-meta">${esc(d.clingen_pp4_eligible ? "The gene has an established link to disease." : "The gene does not have an established link to disease, so PP4 is not given.")}
         ${d.fetal_cohort_cases ? `Published fetal cases in our data: ${esc(d.fetal_cohort_cases)}${studies ? `, from ${esc(studies)}` : ""}.` : "No published fetal cases in our data."}</p>
+      ${cp ? `<p class="v2-meta">By fit to the scan findings, this gene is number ${esc(cp.place)} when compared with the ${esc(cp.n_panel_genes)} genes on the fetal panel.</p>` : ""}
       <div><h3 class="v2-h">Scan findings compared</h3>
         ${matched.length ? items(matched.map((m) => `${esc(m.label || m.hpo_id)} (${esc(m.status || "present")})`)) : `<p class="muted">None matched.</p>`}</div>
       ${alleles.length ? `<div><h3 class="v2-h">Research point count</h3>
@@ -215,7 +217,8 @@
           <p class="v2-meta">${esc(d.clingen_pp4_eligibility_note || "")}</p>
           ${la.reason && alleles.length ? `<p class="v2-meta">${esc(la.reason)}</p>` : ""}
           <table class="v2-tbl"><thead><tr><th>Part</th><th>Score</th></tr></thead><tbody>
-            <tr><td>Phenotype score</td><td class="mono">${Number(d.v2_pure_phenotype_score ?? 0).toFixed(3)}</td></tr>
+            <tr><td>Score of this gene</td><td class="mono">${Number(d.v2_pure_phenotype_score ?? 0).toFixed(3)}</td></tr>
+            ${cp ? `<tr><td>Fit compared with the panel</td><td class="mono">${Number(cp.relative_fit).toFixed(3)}</td></tr>` : ""}
             ${Object.entries(d.layer_scores || {}).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="mono">${Number(v).toFixed(3)}</td></tr>`).join("")}
           </tbody></table>`)}
       </div>
@@ -224,7 +227,7 @@
     pp4El.innerHTML = `
       <header class="sheet__head">
         <h2 class="h2">PP4 check: ${esc(d.gene)}</h2>
-        <span class="${badgeForTier(tier)}">${esc(TIERS[tier] || tier.replace(/^PP4_/, "").replace(/_/g, " "))}, ${esc(p.pp4_points ?? 0)} points</span>
+        <span class="${badgeForTier(tier)}">${esc(TIERS[tier] || tier.replace(/^PP4_/, "").replace(/_/g, " "))}, ${esc(p.pp4_points ?? 0)} ${p.pp4_points === 1 ? "point" : "points"}</span>
       </header>
       <div class="v2-body">${body}</div>
     `;

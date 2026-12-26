@@ -1,5 +1,7 @@
 # PP4 Calibration Audit: Historical Failure Reproduction, Recalibration, and Cluster Uncertainty (Requirements 04–07 & 12)
 
+> **Replaced.** This report describes the v3 calibration, which the tool no longer loads. The levels in use are in `data/dev/pp4_calibration_v4.json` and are explained under "PP4 levels" in `docs/MODEL_CARD.md`.
+
 - **Audit Date:** 2026-12-26
 - **Historical Reference Commit:** `039f986d7cace7bafcf7b6e94d4214ad13c3f4e6`
 - **Reproducible Scripts:**

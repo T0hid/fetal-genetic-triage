@@ -32,6 +32,7 @@ REQUIRED_FILES = [
     "dev/gnomad_v4_constraint.json",
     "dev/v2_locked_weights.json",
     "dev/pp4_v2_calibration_v3.json",
+    "dev/pp4_calibration_v4.json",
     "dev/shortlist_calibration.json",
     "dev/pretest_list_evidence.json",
     "dev/variant_evidence.json",
@@ -81,12 +82,12 @@ def main() -> int:
         else:
             verified.append({"file": rel, "bytes": sz, "sha256": actual, "manifest_matched": bool(exp)})
 
-    # Verify v3 calibration schema & integrity
-    cal_path = DATA / "dev" / "pp4_v2_calibration_v3.json"
+    # The PP4 calibration the tool loads
+    cal_path = DATA / "dev" / "pp4_calibration_v4.json"
     cal_ok = False
     if cal_path.exists():
         cd = json.loads(cal_path.read_text(encoding="utf-8"))
-        cal_ok = cd.get("schema_version") == "pp4_calibration_v3_exclusive_interval" and cd.get("research_use_only") is True
+        cal_ok = cd.get("schema_version") == "pp4_calibration_v4_relative" and cd.get("research_use_only") is True
 
     ok = (len(missing) == 0) and (len(mismatches) == 0) and cal_ok
     out = {
@@ -96,7 +97,7 @@ def main() -> int:
         "total_mb": round(total_bytes / (1024 * 1024), 2),
         "missing": missing,
         "mismatches": mismatches,
-        "calibration_v3_schema_ok": cal_ok,
+        "calibration_schema_ok": cal_ok,
         "files": verified,
     }
     if args.json:
@@ -108,7 +109,7 @@ def main() -> int:
         if mismatches:
             print("  MISMATCHES:", mismatches)
         if not cal_ok:
-            print("  ERROR: pp4_v2_calibration_v3.json schema check failed")
+            print("  ERROR: pp4_calibration_v4.json schema check failed")
     return 0 if ok else 1
 
 

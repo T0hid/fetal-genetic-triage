@@ -52,8 +52,8 @@ def test_clingen_validity_guardrail_blocks_novel_gene_pp4(mm_orpha: MultiModalFe
     assert res_fgfr3["clingen_pp4_eligible"] is True
     assert res_fgfr3["research_use_only"] is True
     assert res_fgfr3["clinical_use_allowed"] is False
-    assert res_fgfr3["pp4"]["pp4_points"] in (1, 2, 4)
-    assert res_fgfr3["pp4"]["pp4_tier"] != "PP4_VeryStrong"  # Hard capped at Strong (+4)
+    assert res_fgfr3["pp4"]["pp4_points"] in (1, 3)
+    assert res_fgfr3["pp4"]["pp4_tier"] != "PP4_VeryStrong"  # The top level gives 3 points
     # Legacy undifferentiated existing_non_pp4_points must withhold reclassification (never infer PP1!)
     assert res_fgfr3["locus_accounting"]["status"] == "withheld_pp1_untracked"
     assert res_fgfr3["acmg_reclassification"]["upgraded_to_lp_or_p"] is False

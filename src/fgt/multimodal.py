@@ -12,8 +12,10 @@ Architecture & Safeguards:
   2. Research PP4 Assessment (`assess_pp4`):
      - Defaults to `pp4_feature_scope="human_clinical_only"` (unvalidated biological layers
        Descartes/MGI remain in ranking only unless explicitly requested in research comparison mode).
-     - Loads exclusive-interval, fetus-cluster-bootstrapped calibration (`pp4_v2_calibration_v3.json`),
-       rejecting deprecated cumulative-PLR calibration files or mismatched OMIM/ORPHA sources.
+     - Scores how well the findings fit this gene compared with every gene on the fetal panel
+       (`relative_fit`), not how well they fit it on their own.
+     - Loads `pp4_calibration_v4.json`, set against other fetal disease genes, and rejects older
+       calibration files or mismatched OMIM/ORPHA sources. The top level gives 3 points, not 4.
      - Enforces gene-disease-inheritance eligibility informed by Biesecker et al. (AJHG 2024,
        DOI 10.1016/j.ajhg.2023.11.009) with NO clinical bypass.
      - Enforces project nonspecific/soft-marker/non-genetic withholding safeguards.
@@ -35,7 +37,7 @@ from .fetal_intel import FetalIntelEngine
 from .fetal_kb import FetalKB, load_fetal_kb
 from .kb import DEFAULT_DATA, KB, build_kb, load_resource
 from .nextlook import NextLook
-from .pp4 import assign_pp4_tier, compute_locus_accounting
+from .pp4 import RELATIVE_METHOD, assign_pp4_tier, compute_locus_accounting, relative_fit
 from .score import Scorer
 from .skeletal_atlas import SkeletalLimbAtlasAdapter
 
@@ -53,6 +55,9 @@ _MOI_NORMALIZE = {
     "MT": "Mitochondrial",
     "MITOCHONDRIAL": "Mitochondrial",
 }
+
+
+CALIBRATION_SCHEMA = "pp4_calibration_v4_relative"
 
 
 def _file_sha256(p: Path) -> str | None:
@@ -110,30 +115,25 @@ class MultiModalFetalEngine:
         self.pure_weights: dict[str, float] = locked[pure_key]["weights"]
         self.rank_weights: dict[str, float] = locked[rank_key]["weights"]
 
-        # Load exclusive-interval recalibration (v3). Reject incompatible or deprecated cumulative calibration!
-        self.cal_v3_path = self.data_dir / "dev" / "pp4_v2_calibration_v3.json"
+        # Load the relative calibration (v4). Older files score a gene on its own, so they are not accepted.
+        self.cal_path = self.data_dir / "dev" / "pp4_calibration_v4.json"
         self.pp4_calibrations: dict[str, dict[str, Any]] = {}
         self.calibration_provenance: dict[str, Any] = {
-            "path": str(self.cal_v3_path),
+            "path": str(self.cal_path),
             "loaded": False,
-            "sha256": _file_sha256(self.cal_v3_path),
+            "sha256": _file_sha256(self.cal_path),
             "weights_sha256": _file_sha256(locked_path),
             "mode": self.mode,
             "sources": list(kb.sources),
         }
-        if self.cal_v3_path.exists():
-            cal_all = json.loads(self.cal_v3_path.read_text(encoding="utf-8"))
-            if cal_all.get("schema_version") == "pp4_calibration_v3_exclusive_interval":
-                models = cal_all.get("models") or {}
+        if self.cal_path.exists():
+            cal_all = json.loads(self.cal_path.read_text(encoding="utf-8"))
+            if cal_all.get("schema_version") == CALIBRATION_SCHEMA:
+                expected_pk = "orpha" if self.omim_free else "omim"
                 for scope in ("human_clinical_only", "multimodal_pure"):
-                    mkey = f"{self.prefix}_{scope}"
-                    entry = models.get(mkey)
-                    if entry and entry.get("method") == "exclusive_interval_cluster_bootstrap":
-                        # Verify feature keys match active OMIM/ORPHA mode (Req 18 compatibility check!)
-                        expected_pk = "orpha" if self.omim_free else "omim"
-                        fkeys = entry.get("features") or []
-                        if any(f"_{expected_pk}" in fk for fk in fkeys):
-                            self.pp4_calibrations[scope] = entry
+                    entry = (cal_all.get("models") or {}).get(f"{self.prefix}_{scope}")
+                    if entry and entry.get("method") == RELATIVE_METHOD and any(f"_{expected_pk}" in k for k in entry["weights"]):
+                        self.pp4_calibrations[scope] = entry
                 self.calibration_provenance["loaded"] = len(self.pp4_calibrations) > 0
                 self.calibration_provenance["available_scopes"] = sorted(self.pp4_calibrations)
                 self.calibration_provenance["generated_date"] = cal_all.get("generated_date")
@@ -469,6 +469,20 @@ class MultiModalFetalEngine:
             "candidates": cards,
         }
 
+    def compare_with_panel(
+        self, present: list[str], absent: list[str], uncertain: list[str], ga_weeks: float | None,
+        cardiac_protocol: str | None, gene: str, gene_score: float, weights: dict[str, float],
+    ) -> dict[str, Any]:
+        """How well the findings fit one gene compared with every gene on the fetal panel."""
+        panel = sorted(self.fkb.panel_green_genes)
+        feats, _ = self._feature_bundle(present, absent, uncertain, panel, ga_weeks, cardiac_protocol)
+        scores = {g: sum(w * feats[k].get(g, 0.0) for k, w in weights.items()) for g in panel}
+        fit = relative_fit(gene_score, scores, gene)
+        return {
+            "relative_fit": round(fit, 4), "share_of_fit": round(math.exp(fit), 5), "n_panel_genes": len(panel),
+            "place": 1 + sum(v > gene_score for g, v in scores.items() if g != gene), "gene_on_panel": gene in scores,
+        }
+
     def assess_pp4(
         self,
         present: list[str],
@@ -522,6 +536,10 @@ class MultiModalFetalEngine:
             active_w = {k: v for k, v in self.pure_weights.items() if scope == "multimodal_pure" or k not in ("descartes", "mgi_organ")}
 
         pure_score, layer_parts = self._score_gene_linear(gu, feats, active_w)
+        compared = None
+        if cal is not None:
+            compared = self.compare_with_panel(
+                list(present), list(absent), list(uncertain), ga_weeks, cardiac_protocol, gu, pure_score, active_w)
         # Verify global gene priors NEVER entered active_w!
         assert not (set(active_w) & {"embryo_lethal", "gnomad_constraint", "panel_green", "gencc_strong"})
 
@@ -570,7 +588,7 @@ class MultiModalFetalEngine:
                 "guardrail_note": " ".join(safety_cautions),
             }
         else:
-            pp4 = assign_pp4_tier(pure_score, cal)
+            pp4 = assign_pp4_tier(compared["relative_fit"] if compared else pure_score, cal)
 
         locus = compute_locus_accounting(
             pp4_points=int(pp4["pp4_points"]),
@@ -605,6 +623,7 @@ class MultiModalFetalEngine:
             "pp4_safety_blocked": safety_block,
             "pp4_safety_cautions": safety_cautions,
             "v2_pure_phenotype_score": round(pure_score, 4),
+            "compared_with_panel": compared,
             "layer_scores": layer_parts,
             "scan_context": {
                 **base_res["scan_context"],
@@ -629,7 +648,7 @@ class MultiModalFetalEngine:
             "validity": card.get("validity", {}),
             "advisory_note": (
                 "RESEARCH USE ONLY — NOT CLINICALLY VALIDATED. Do not use for patient care or automatic VUS "
-                "reclassification. Exclusive-interval research calibration informed by Tavtigian et al. (2018/2020) "
+                "reclassification. Research calibration informed by Tavtigian et al. (2018/2020) "
                 "and Biesecker et al. (AJHG 2024; PP1+PP4 <= +5 cap); requires accredited clinical scientist curation "
                 "and prospective variant-level validation."
             ),
