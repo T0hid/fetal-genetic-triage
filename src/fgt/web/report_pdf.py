@@ -632,3 +632,110 @@ def build_pp4_pdf(pp4_res: dict, patient: dict | None = None, case_id: str = "ca
 
     doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
     return buf.getvalue()
+
+
+def _grid(rows: list[list], widths: list[float]) -> Table:
+    table = Table(rows, colWidths=widths, repeatRows=1, splitInRow=1)
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0, 0), (-1, 0), ACC_SOFT),
+        ("GRID", (0, 0), (-1, -1), 0.4, LINE),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("TOPPADDING", (0, 0), (-1, -1), 4),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+    ]))
+    return table
+
+
+def build_case_pdf(result: dict) -> bytes:
+    """Review sheet for one VCF case. Shows every ranked gene when a shortlist exists, else the first 20."""
+    _fonts()
+    S = _styles()
+    buf = io.BytesIO()
+    margin = 16 * mm
+    W, H = A4
+    CW = W - 2 * margin
+    case, outcome, filtering = result["case"], result["outcome"], result["filtering"]
+    phenotype, provenance = result["phenotype"], result["provenance"]
+
+    def on_page(c, doc):
+        c.saveState()
+        draw_logo(c, margin, H - margin - 8 * mm, 8 * mm)
+        c.setFont("Serif", 13)
+        c.setFillColor(INK)
+        c.drawString(margin + 11 * mm, H - margin - 5.6 * mm, "Prenatal VCF case review")
+        c.setFont("Sans", 7)
+        c.setFillColor(INK3)
+        c.drawRightString(W - margin, H - margin - 5.6 * mm, f"{case['case_id']}  {provenance['created']}")
+        c.drawString(margin, margin + 2 * mm, FOOTER_NOTE)
+        c.drawRightString(W - margin, margin + 2 * mm, f"Page {doc.page}")
+        c.restoreState()
+
+    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=margin, rightMargin=margin, topMargin=margin + 14 * mm,
+                            bottomMargin=margin + 10 * mm, title=f"Prenatal VCF case review {case['case_id']}")
+    listed = outcome["decision"] == "shortlist"
+    story = [_p("Shortlist for review" if listed else "Deferred to scientist review", S["h1"]), Spacer(1, 2 * mm)]
+    story += [_p(", ".join(outcome["genes"]), S["value"])] if listed else [
+        _p(r, S["body"]) for r in outcome["deferral_reasons"]]
+    story += [_p(result["disclaimer"], S["body"]), _p(outcome["filter_loss_note"], S["small"]), Spacer(1, 3 * mm)]
+
+    story.append(_section("01", "Case and inputs", S))
+    verified = "verified" if case["relationships_verified"] else "not verified"
+    story.append(_grid([[_p("Item", S["label"]), _p("Value", S["label"])]] + [
+        [_p(k, S["cellb"]), _p(v, S["cell"])] for k, v in (
+            ("Samples", case["family_structure"].replace("_", " ")),
+            ("Genome build", case["genome_build"]),
+            ("Fetal sex", case["fetal_sex"] or "not supplied"),
+            ("Same fetus", case["same_fetus_basis"]),
+            ("Family relationships", f"{verified}. {case['relationships_basis']}"),
+            ("Gestational age", _ga(phenotype["ga_weeks"])),
+            ("Review status", result["review"]["status"]))], [CW * 0.28, CW * 0.72]))
+    story.append(Spacer(1, 3 * mm))
+
+    story.append(_section("02", "Prenatal findings", S))
+    story.append(_grid([[_p(h, S["label"]) for h in ("Finding", "Status", "Examinations")]] + [
+        [_p(f"{f['label']} ({f['hpo_id']})", S["cellb"]), _p(f["status"], S["cell"]),
+         _p(", ".join(dict.fromkeys(r["examination"] for rows in f["records"].values() for r in rows)), S["cell"])]
+        for f in phenotype["findings"]], [CW * 0.55, CW * 0.15, CW * 0.30]))
+    for e in phenotype["examinations_left_out"]:
+        story.append(_p(f"Left out: examination {e['id']}, {e['reason']}", S["small"]))
+    story.append(Spacer(1, 3 * mm))
+
+    story.append(_section("03", "Filtering counts", S))
+    counts = {**filtering["input_counts"], **filtering["stage_counts"], "candidate_genes": filtering["candidate_genes"]}
+    story.append(_grid([[_p("Step", S["label"]), _p("Count", S["label"])]] + [
+        [_p(k.replace("_", " "), S["cell"]), _p(v, S["cell"])] for k, v in counts.items()], [CW * 0.75, CW * 0.25]))
+    story.append(Spacer(1, 3 * mm))
+
+    shown = result["ranked_genes"] if listed else result["ranked_genes"][:20]
+    story.append(_section("04", "Ranked candidates" if listed else "Ranked candidates (not a shortlist)", S))
+    rows = [[_p(h, S["label"]) for h in ("Gene", "Variants", "Inheritance", "Phenotype fit")]]
+    for g in shown:
+        variants = "; ".join(
+            f"{v['allele']} {v['fetus'].get('genotype', '')} "
+            f"{(v['effects'].get(g['gene']) or {}).get('hgvsc', '')}"
+            + (f" [{'; '.join(v['flags'])}]" if v["flags"] else "") for v in g["variants"])
+        models = "; ".join(f"{m['model'].replace('_', ' ')} ({m['support']}): {m['detail']}" for m in g["models"])
+        matched = ", ".join(m["label"] for m in g["phenotype"]["matched_findings"] or []) or "no matched finding"
+        rows.append([_p(f"{g['rank']}. {g['gene']}", S["cellb"]), _p(variants, S["small"]), _p(models, S["small"]),
+                     _p(f"score {g['ranking_score']:+.2f}; {matched}", S["small"])])
+    story.append(_grid(rows, [CW * 0.15, CW * 0.31, CW * 0.31, CW * 0.23]))
+    if len(shown) < len(result["ranked_genes"]):
+        story.append(_p(f"{len(result['ranked_genes']) - len(shown)} more candidates are in the JSON result.", S["small"]))
+    story.append(Spacer(1, 3 * mm))
+
+    story.append(_section("05", "Uncertainty, cautions and versions", S))
+    calibration = outcome["calibration"]
+    if calibration:
+        story.append(_p(f"Calibrated set size {outcome['calibrated_set_size']}; target average coverage "
+                        f"{calibration['target_coverage']:.0%}; margin cutoff {calibration['margin_cutoff']}; "
+                        f"{calibration['n_fetuses']} calibration fetuses.", S["small"]))
+        story += [_p(x, S["small"]) for x in calibration["limitations"]]
+    story += [_p(c, S["small"]) for c in result["cautions"]]
+    annotation, ranking = provenance["annotation"], provenance["ranking"]
+    story.append(_p(f"Software {provenance['software_version']}; filter settings {provenance['filter_config']['version']}; "
+                    f"VEP {annotation['vep_version']} cache {annotation['vep_cache']}; {annotation['clinvar_use']}; "
+                    f"HPO {ranking['hpo_version']}; weights {ranking['weights_sha256'][:12]}.", S["small"]))
+    story.append(_p(result["pp4"], S["small"]))
+    doc.build(story, onFirstPage=on_page, onLaterPages=on_page)
+    return buf.getvalue()

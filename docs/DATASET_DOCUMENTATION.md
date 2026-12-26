@@ -12,9 +12,14 @@ See `audit/COHORT_PROVENANCE_AND_SPLIT_AUDIT.md`, `audit/cohort_provenance_audit
   - `impc_mgi_embryo.json`: Derived from IMPC Solr + MGI (`HOM_MouseHumanSequence.rpt`, `MGI_GenePheno.rpt`, `VOC_MammalianPhenotype.rpt`), explicitly filtering structural/developmental MP terms and excluding adult behavioral/metabolic noise. Used in ranking only by default.
   - `gnomad_v4_constraint.json`: Derived from gnomAD v4.1 (`LOEUF`, `pLI`, `mis_z`). Strictly ranking only; NEVER enters `PP4`.
   - `pp4_v2_calibration_v3.json`: Post-guardrail nested-LOSO exclusive-interval calibration (`research_use_only: true`).
+  - `shortlist_calibration.json`: Margin cutoff for the VCF case shortlist, from 104 solved holdout fetuses. Aggregate values only; made by `validation/calibrate_shortlist.py`.
   - `pp4_v2_calibration.json`: Historical commit `039f986` cumulative-PLR file retained ONLY for reproducible historical comparison (rejected by `assign_pp4_tier()`).
 
 ## Validation Datasets (`validation/`)
 - `option1_all_prenatal_cases.json`: 982 anonymized literature cases across 10 prenatal-only studies (all with DOIs; zero patient identifiers).
 - `option1_holdout_cases.json` + `.sha256`: 456 cases from 4 disjoint holdout studies (105 Diagnostic, 332 Unsolved/Negative, 19 VUS).
 - `published_tune.json` & `published_test.json` + `.sha256`: 46 published open-access imaging excerpts for NLP extraction evaluation.
+- External phenotype-to-gene cohorts for the shortlist (not bundled): `inputs_manual/external_cases.csv` from https://github.com/huulocmedvnu/prenatal-hpo-ranking (Tran and Tran, DOI `10.1002/pd.70335`, data CC BY 4.0). Graham 2026, Smogavec 2022 and Yao 2026 only; its Fu 2022 cohort overlaps the fitting data and is not used. No genotypes.
+
+## Prenatal VCF sources
+- PAGE (EGA study `EGAS00001001713`) has fetal and parental VCFs under controlled access through the Sanger Data Access Committee (`EGAC00001000205`). None has been obtained. PAGE cases published by Lord et al. 2019 are part of the fitting data, so a PAGE evaluation is independent only after the ranker is rebuilt without them.

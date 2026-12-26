@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from fgt.fetal_kb import load_fetal_kb
-from fgt.interop import export_generic_tsv, parse_candidate_batch_rows, parse_candidate_tsv, parse_filtered_vcf
+from fgt.interop import export_generic_tsv, parse_candidate_batch_rows, parse_candidate_tsv
 from fgt.jurisdictions import SUPPORTED_JURISDICTIONS, evaluate_jurisdiction
 from fgt.kb import build_kb
 from fgt.multimodal import MultiModalFetalEngine
@@ -291,17 +291,6 @@ def test_req21_interop_json_tsv_vcf_and_ambiguity_rejection():
     tsv = export_generic_tsv(res.records)
     res_tsv = parse_candidate_tsv(tsv, known_genes={"FGFR3"})
     assert len(res_tsv.records) == 1 and len(res_tsv.errors) == 0
-
-    vcf = (
-        "##fileformat=VCFv4.2\n"
-        "##reference=GRCh38\n"
-        "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\tPROBAND\n"
-        "chr4\t1806119\t.\tG\tA\t100\tPASS\tGENE=FGFR3;MOI=AD;FAMILY=trio\tGT\t0/1\n"
-        "chr1\t1000\t.\tA\tT\t100\tPASS\tGENE=GENE1,GENE2\tGT\t0/1\n"
-    )
-    res_vcf = parse_filtered_vcf(vcf, known_genes={"FGFR3"})
-    assert len(res_vcf.records) == 1 and res_vcf.records[0]["zygosity"] == "het"
-    assert len(res_vcf.errors) == 1 and "Ambiguous" in res_vcf.errors[0]["error"]
 
 
 # ------------------------------------------------------------------ Req 22: Jurisdiction Modules

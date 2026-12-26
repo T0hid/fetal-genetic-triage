@@ -32,6 +32,7 @@ REQUIRED_FILES = [
     "dev/gnomad_v4_constraint.json",
     "dev/v2_locked_weights.json",
     "dev/pp4_v2_calibration_v3.json",
+    "dev/shortlist_calibration.json",
 ]
 
 

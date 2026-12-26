@@ -12,7 +12,7 @@ COPY src ./src
 COPY scripts ./scripts
 COPY examples ./examples
 COPY data ./data
-RUN python -m venv /venv && /venv/bin/pip install ".[web]"
+RUN python -m venv /venv && /venv/bin/pip install ".[web,case]"
 
 FROM python:3.11-slim
 LABEL org.opencontainers.image.title="fetal-genetic-triage" \

@@ -12,6 +12,8 @@ FGT_ALLOW_REMOTE_LLM must be "1" to use an LLM URL that is not on this machine o
 FGT_REMOTE_DAILY_LIMIT  most reports a day sent to a remote LLM by each server process, default 100.
 FGT_MAX_REPORT_CHARS default 20000.
 FGT_PHENOTYPE_SHIFT  "off" shows the published group yield alone, without the phenotype score.
+FGT_CASE_DIR         folder with VCF case manifests (*.json). Unset, the VCF case workflow is off in the web app.
+                     Anyone who can reach the server can run and read these cases, so keep it on this machine.
 FGT_DATA             data folder (HPO and Orphanet files), default <repo>/data.
 """
 from __future__ import annotations
@@ -46,6 +48,7 @@ class Settings:
     phenotype_shift: bool = True
     remote_daily_limit: int = 100
     prewarm_multimodal: bool = True
+    case_dir: str = ""
 
     @property
     def llm_host(self) -> str:
@@ -96,4 +99,5 @@ class Settings:
             remote_daily_limit=int(env("FGT_REMOTE_DAILY_LIMIT", "100")),
             phenotype_shift=env("FGT_PHENOTYPE_SHIFT", "on").strip().lower() != "off",
             prewarm_multimodal=env("FGT_PREWARM_MULTIMODAL", "1").strip() != "0",
+            case_dir=env("FGT_CASE_DIR", "").strip(),
         )

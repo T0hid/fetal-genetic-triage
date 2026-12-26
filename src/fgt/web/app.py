@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field
 
 from .config import Settings
 from .textin import ExtractError, extract_text
+from ..case.manifest import CaseInputError
 from ..export import to_hpo_tsv, to_phenopacket
 from ..extract import Extraction, Finding
 from ..extract.llm import LLMClient
@@ -33,7 +34,6 @@ from ..interop import (
     export_generic_tsv,
     parse_candidate_batch_rows,
     parse_candidate_tsv,
-    parse_filtered_vcf,
 )
 from ..jurisdictions import SUPPORTED_JURISDICTIONS
 from ..multimodal import MultiModalFetalEngine
@@ -51,8 +51,17 @@ GENES_FIELD = Field(default="", max_length=20000,
 
 
 def parse_genes(text: str) -> list[str] | None:
-    genes = [g for g in re.split(r"[\s,;]+", text or "") if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,29}", g)]
-    return genes or None
+    """Candidate genes, or None when the field is empty. Text without a usable symbol is an error, not "all genes"."""
+    if not (text or "").strip():
+        return None
+    genes = [g for g in re.split(r"[\s,;]+", text) if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,29}", g)]
+    if not genes:
+        raise HTTPException(422, "No gene symbol could be read from the candidate gene list.")
+    return genes
+
+
+def _candidate_genes(value: list[str] | str) -> list[str] | None:
+    return parse_genes(value if isinstance(value, str) else ",".join(value))
 
 
 class ContextIn(BaseModel):
@@ -154,11 +163,10 @@ class PP4PdfIn(PP4In):
 
 
 class InteropImportIn(BaseModel):
-    """Validated research batch candidate/VCF import input (Req 21)."""
-    format: str = Field(default="json", pattern=r"^(json|tsv|vcf)$")
+    """Validated research batch candidate import input (Req 21)."""
+    format: str = Field(default="json", pattern=r"^(json|tsv)$")
     rows: list[dict[str, Any]] = Field(default_factory=list, max_length=5000)
     text: str = Field(default="", max_length=200000)
-    genome_build: str | None = Field(default=None, max_length=16)
     case_id: str = Field(default="batch-case-1", max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
     include_tsv_export: bool = False
 
@@ -172,6 +180,8 @@ class State:
     startup_error: str | None = None
     init_lock = threading.Lock()
     remote_lock = threading.Lock()
+    case_lock = threading.Lock()
+    case_results: dict[str, dict] = {}
     remote_day: dt.date | None = None
     remote_used = 0
 
@@ -215,6 +225,7 @@ async def lifespan(app: FastAPI):
     S.startup_error = None
     S.fetal_intel = None
     S.multimodal = None
+    S.case_results = {}
     try:
         S.settings = Settings.from_env()
         S.triage = _build(S.settings)
@@ -386,9 +397,7 @@ def fetal_kb_status():
 @app.post("/api/v1/fetal-rank")
 def fetal_rank(body: FetalRankIn):
     """Research API: prenatal phenotype -> gestational-age-aware candidate gene ranking & Phenopacket."""
-    cands = parse_genes(body.candidate_genes) if isinstance(body.candidate_genes, str) else [
-        g.strip().upper() for g in body.candidate_genes if g.strip()
-    ] or None
+    cands = _candidate_genes(body.candidate_genes)
     eng = _get_fetal_intel()
     if body.report.strip():
         if len(body.report) > S.settings.max_report_chars:
@@ -417,9 +426,7 @@ def fetal_rank(body: FetalRankIn):
 @app.post("/api/v1/fetal-rank-v2")
 def fetal_rank_v2(body: FetalRankIn):
     """Research API: hybrid report NLP + optional scan-vs-referral check + multi-modal VUS ranking + NextLook."""
-    cands = parse_genes(body.candidate_genes) if isinstance(body.candidate_genes, str) else [
-        g.strip().upper() for g in body.candidate_genes if g.strip()
-    ] or None
+    cands = _candidate_genes(body.candidate_genes)
     ex = None
     if body.report.strip():
         if len(body.report) > S.settings.max_report_chars:
@@ -505,19 +512,61 @@ def assess_pp4_pdf(body: PP4PdfIn):
 
 @app.post("/api/v1/interop/import")
 def interop_import(body: InteropImportIn):
-    """Validated research batch candidate/VCF import with row-level errors & provenance (Req 21)."""
+    """Validated research batch candidate import with row-level errors & provenance (Req 21)."""
     mm = _get_multimodal()
     known = set(mm.all_genes)
     if body.format == "json":
         res = parse_candidate_batch_rows(body.rows, known_genes=known, default_case_id=body.case_id, fmt="json")
-    elif body.format == "tsv":
-        res = parse_candidate_tsv(body.text, known_genes=known, default_case_id=body.case_id)
     else:
-        res = parse_filtered_vcf(body.text, genome_build=body.genome_build, known_genes=known, case_id=body.case_id)
+        res = parse_candidate_tsv(body.text, known_genes=known, default_case_id=body.case_id)
     out = res.to_dict()
     if body.include_tsv_export:
         out["generic_tsv_export"] = export_generic_tsv(res.records)
     return out
+
+
+def _case_manifests() -> dict[str, Path]:
+    if not S.settings.case_dir:
+        return {}
+    return {p.stem: p for p in sorted(Path(S.settings.case_dir).glob("*.json"))}
+
+
+@app.get("/api/v1/cases")
+def list_cases():
+    """VCF cases available on this server. Off unless FGT_CASE_DIR is set."""
+    return {"enabled": bool(S.settings.case_dir), "cases": list(_case_manifests())}
+
+
+@app.post("/api/v1/cases/{name}/run")
+def run_vcf_case(name: str):
+    """Run one case from VCF and scan findings to a shortlist or a deferral."""
+    from ..case.workflow import run_case
+
+    manifest = _case_manifests().get(name)
+    if manifest is None:
+        raise HTTPException(404, "No such case")
+    engine = _get_multimodal()
+    with S.case_lock:
+        S.case_results.pop(name, None)
+        try:
+            result, _ = run_case(manifest, engine)
+        except CaseInputError as exc:
+            raise HTTPException(422, str(exc)) from exc
+        S.case_results[name] = result
+    return result
+
+
+@app.get("/api/v1/cases/{name}/report.pdf")
+def vcf_case_pdf(name: str):
+    """PDF of the last result produced by this server process for the case."""
+    from .report_pdf import build_case_pdf
+
+    result = S.case_results.get(name)
+    if result is None:
+        raise HTTPException(404, "Run the case first")
+    fname = f"prenatal-case-{result['case']['case_id']}.pdf"
+    return Response(build_case_pdf(result), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{fname}"'})
 
 
 @app.get("/api/examples")

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Added the VCF case workflow (`fgt case`, `/api/v1/cases`, `/static/cases.html`, PDF): local VEP annotation, filtering, inheritance, automatic candidate genes, ranking with the same fetus's findings, and a calibrated shortlist or a deferral. Not yet run on a prenatal VCF.
+- Removed the VCF option of the batch importer. It read only the first sample and first alternate allele, labelled every phased genotype as cis, and needed gene names already in the file.
+- An empty candidate list no longer falls back to ranking all genes, and gene text without a usable symbol is an error.
+- PanelApp genes listed as both monoallelic and biallelic now keep both modes. They were recorded as recessive only, which changes PP4 eligibility for 8 genes when a dominant mode is supplied.
+
 ## v0.6.0-rc1 (2026-12-26) — Research Release Candidate (Full Statistical, Safety & Engineering Audit)
 - **Safety Hold (Req 02):** Enforced `research_use_only=True` and `clinical_use_allowed=False` across Python, CLI, API, UI, and PDFs; suppressed automatic VUS upgrades; added explicit `evidence_status` taxonomy; removed unsupported clinical/compliance claims.
 - **PP4 Recalibration (Reqs 04–07, 12):** Replaced deprecated cumulative-PLR i.i.d. calibration with post-guardrail nested-LOSO exclusive-interval + PAV monotone local LR calibration (`data/dev/pp4_v2_calibration_v3.json`) with fetus-clustered and gene-clustered bootstrap; defaulted `PP4` to `human_clinical_only` (Descartes/MGI in ranking only).

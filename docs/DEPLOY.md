@@ -58,6 +58,10 @@ sudo systemctl restart fetal_triage
 | `FGT_REMOTE_DAILY_LIMIT` | `100` | Most reports a day sent to a remote LLM, per server process (two workers = twice this). After that, reports are read with rules. |
 | `FGT_PHENOTYPE_SHIFT` | `on` | `off` shows the published group yield alone, without the phenotype score. |
 | `FGT_MAX_REPORT_CHARS` | `20000` | Request size limit. |
+| `FGT_CASE_DIR` | unset | Folder with VCF case manifests (`*.json`). Unset, the VCF case workflow is off in the web app. There is no login, so anyone who can reach the server can run and read these cases. |
+| `FGT_GENOME_BUILD`, `FGT_REFERENCE_FASTA` | unset | `GRCh37` or `GRCh38`, and the matching FASTA with its `.fai` index. Needed for VCF cases. |
+| `FGT_VEP_COMMAND`, `FGT_VEP_CACHE`, `FGT_VEP_CACHE_VERSION`, `FGT_VEP_FORKS` | `vep`, unset, unset, `1` | Local Ensembl VEP and its offline cache. The Docker image does not include VEP. |
+| `FGT_CLINVAR_VCF` | unset | Optional indexed ClinVar VCF for the same build. |
 | `FGT_HOST`, `FGT_PORT` | `127.0.0.1`, `8000` | `0.0.0.0` inside the container. |
 
 The header of the UI always shows the mode: "Rules only", "local model", or "Rules on this server · AI reading optional" when a remote endpoint is allowed. In that last mode a report is sent only when the user ticks AI reading for it. The API behaves the same way: without `"allow_remote": true` the text stays on the server.

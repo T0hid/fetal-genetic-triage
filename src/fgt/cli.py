@@ -1,4 +1,4 @@
-"""Command line: fgt triage REPORT.txt [options]"""
+"""Command line for the prenatal triage, ranking, PP4 and VCF case workflows."""
 from __future__ import annotations
 
 import argparse
@@ -10,7 +10,7 @@ from .extract.llm import LLMClient
 from .fetal_intel import FetalIntelEngine
 from .fetal_kb import load_fetal_kb
 from .kb import build_kb
-from .multimodal import MultiModalFetalEngine
+from .multimodal import MultiModalFetalEngine, load_multimodal_engine
 from .packet import panel_tsv
 from .pipeline import Triage
 
@@ -131,11 +131,16 @@ def main(argv=None) -> int:
     t.add_argument("--panel", help="write the virtual gene panel (TSV) to this path")
     t.add_argument("--packet", help="write the lab referral packet (JSON, includes the phenopacket) to this path")
 
+    cs = sub.add_parser("case", help="VCF case workflow: calls and scan findings to a gene shortlist or a deferral")
+    cs.add_argument("manifest", help="case manifest (schemas/fetal_case_manifest.schema.json)")
+    cs.add_argument("--output-dir", help="write the result (JSON), allele audit (TSV) and report (PDF) to this folder")
+    cs.add_argument("--json", action="store_true", help="print full JSON output")
+
     fr = sub.add_parser("fetal-rank", help="Option 1: gestational-age-aware candidate gene/VUS prioritisation")
     fr.add_argument("report", nargs="?", help="text file with fetal imaging report, or - for stdin (omit if using --hpo)")
     fr.add_argument("--hpo", help="comma-separated present HPO IDs (e.g. HP:0001274,HP:0001789)")
     fr.add_argument("--absent-hpo", help="comma-separated explicitly absent HPO IDs")
-    fr.add_argument("--genes", help="comma-separated candidate genes from VCF filtering")
+    fr.add_argument("--genes", help="comma-separated candidate genes; for a VCF use fgt case")
     fr.add_argument("--ga", type=float, help="gestational age in weeks")
     fr.add_argument("--sources", default="ORPHA", help="ORPHA (OMIM-free default) or ORPHA,OMIM (requires --allow-omim)")
     fr.add_argument("--allow-omim", action="store_true", help="explicitly authorize loading OMIM rows")
@@ -203,6 +208,20 @@ def main(argv=None) -> int:
                 print(f"    Allele {al['allele_index']}: other={al['other_non_pp1_pp4_points']}, PP1={al['pp1_points']}, "
                       f"PP4_applied={al['pp4_points_applied_after_cap']} (cap={al['locus_cap_limit']}, capped={al['locus_cap_applied']}) -> "
                       f"research_pts={al['research_points_with_capped_pp4']} (clinical upgrade suppressed)")
+        return 0
+
+    if a.cmd == "case":
+        from .case.manifest import CaseInputError
+        from .case.workflow import run_case, summary_text, write_outputs
+
+        try:
+            res, audits = run_case(a.manifest, load_multimodal_engine())
+        except (CaseInputError, OSError) as exc:
+            print(f"Case not analysed: {exc}", file=sys.stderr)
+            return 2
+        if a.output_dir:
+            write_outputs(res, audits, a.output_dir)
+        print(json.dumps(res, indent=2) if a.json else summary_text(res))
         return 0
 
     if a.cmd == "fetal-rank":

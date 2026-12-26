@@ -1,0 +1,43 @@
+{
+  "schema_version": "shortlist_calibration_v1",
+  "generated_date": "2026-12-26",
+  "method": "split conformal, margin between the leading gene and the lowest-scoring causal gene",
+  "unit": "one solved fetus",
+  "target_coverage": 0.9,
+  "max_genes": 10,
+  "margin_cutoff": 5.1621,
+  "n_fetuses": 104,
+  "studies": {
+    "de Koning 2026": 34,
+    "Tran Mau-Them 2023": 42,
+    "Drexler 2023": 20,
+    "Quinlan-Jones 2019": 8
+  },
+  "n_causal_gene_outside_catalogue": 3,
+  "median_all_gene_set_size": 1772.0,
+  "engine": {
+    "mode": "omim_free_standalone",
+    "sources": [
+      "ORPHA"
+    ],
+    "weights": {
+      "phrank_orpha_norm": 1.3681,
+      "phrank_orpha_log": 0.1906,
+      "cat_lr_orpha": 0.3678,
+      "fetal_eb_lr": 0.8671,
+      "descartes": 0.2855,
+      "mgi_organ": 0.2154,
+      "embryo_lethal": 0.3782,
+      "gnomad_constraint": 0.9321,
+      "panel_green": 0.8699,
+      "gencc_strong": 0.4624
+    },
+    "data_sha256": "eeaf046a37aed0d8fdb63a2bc31a389d6741c24248f5b7daec8464ada4175764"
+  },
+  "cases_sha256": "e10894bb3238fddc2db9155f2ba168b29dd054e901f2f28bd5be0a97057eef1a",
+  "limitations": [
+    "Margins come from ranking all catalogue genes, because no matching VCF was available. For a candidate list that contains the causal gene the margin can only be smaller, so the cutoff is conservative.",
+    "Calibration fetuses are published solved cases. Fetuses that differ from them, including unsolved and novel-gene cases, are not covered by the stated average.",
+    "Coverage is an average over fetuses, not a probability for one fetus."
+  ]
+}

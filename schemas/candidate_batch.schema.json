@@ -6,7 +6,7 @@
   "type": "object",
   "required": ["format"],
   "properties": {
-    "format": { "type": "string", "enum": ["json", "tsv", "vcf"] },
+    "format": { "type": "string", "enum": ["json", "tsv"] },
     "case_id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,64}$" },
     "genome_build": { "type": ["string", "null"], "enum": ["GRCh38", "GRCh37", "hg38", "hg19", null] },
     "rows": {

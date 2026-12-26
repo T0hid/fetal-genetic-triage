@@ -235,6 +235,16 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: .6; cursor: poi
 .sec__title { font: 500 var(--t-22)/1.15 var(--serif); letter-spacing: -.01em; font-variation-settings: "opsz" 28; }
 .sec__hint { margin-left: auto; font-size: var(--t-12); color: var(--ink-3); }
 
+/* ---------- VCF case review ---------- */
+.case-review { display: grid; gap: var(--s-6); padding-bottom: var(--s-24); }
+.case-review .panel { display: grid; gap: var(--s-4); min-width: 0; }
+.case-review__form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-4); align-items: end; }
+.case-review__scroll { overflow-x: auto; }
+.case-review table { width: 100%; border-collapse: collapse; font-size: var(--t-14); }
+.case-review th, .case-review td { text-align: left; vertical-align: top; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.case-review ul { margin: 0; padding-left: 1.2em; }
+.case-review .btn--quiet { justify-self: start; text-decoration: none; }
+
 /* assessment: likelihood + test */
 .assess { display: grid; grid-template-columns: 1.1fr 1fr; gap: 0; border: 1px solid var(--line); border-radius: var(--r-3); overflow: hidden; }
 .assess > article { padding: var(--s-6); }
