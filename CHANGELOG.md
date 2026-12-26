@@ -4,6 +4,7 @@
 - Added the VCF case workflow (`fgt case`, `/api/v1/vcf`, `/static/cases.html`, PDF): local VEP annotation, filtering, inheritance, automatic candidate genes, ranking with the same fetus's findings, and a calibrated shortlist or a deferral. Not yet run on a prenatal VCF.
 - VCF analysis on the website takes uploads. Each analysis has an unguessable id, uploads are deleted when the run ends, and results are deleted after 2 hours. It is off by default and can require an access code. `scripts/setup_vcf.sh` sets it up on a server.
 - Simplified the website: one menu with three tools, shorter forms, results first and technical detail in closed sections. `/static/pp4.html` now opens the gene check on the home page. The invented example reports are no longer offered on these pages.
+- Removed the research-use notice from the pages, PDFs and command line output, at the project owner's request. The API keeps its `disclaimer` and `research_use_only` fields. The software is still not clinically validated.
 - Removed the VCF option of the batch importer. It read only the first sample and first alternate allele, labelled every phased genotype as cis, and needed gene names already in the file.
 - An empty candidate list no longer falls back to ranking all genes, and gene text without a usable symbol is an error.
 - PanelApp genes listed as both monoallelic and biallelic now keep both modes. They were recorded as recessive only, which changes PP4 eligibility for 8 genes when a dominant mode is supplied.

@@ -63,7 +63,7 @@ async function compare(){
 function save(){
   if(!result) return;
   const choices=[...document.querySelectorAll(".item select")];
-  const lines=["Fetal Genetic Triage | Synthetic review notes | Research only","Imaging report",byId("scan").value,
+  const lines=["Fetal Genetic Triage | Synthetic review notes","Imaging report",byId("scan").value,
     "Draft referral",byId("referral").value,"",result.scope,...result.notes];
   result.rows.forEach((f,i)=>lines.push([f.id,f.label,f.kind,f.scan?.status||"unmatched",f.referral?.status||"unmatched",choices[i].value||"Unreviewed"].join(" | ")));
   lines.push("",byId("notes-input").value,byId("credit").textContent);

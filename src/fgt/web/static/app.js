@@ -232,9 +232,7 @@ function render(res, keepFocus = false) {
     funded ? h("div", { class: "back" }, h("button", { type: "button", class: "linkish", id: "back", onclick: () => show("main") }, "← Back to the main result")) : null,
     h("div", { class: "alerts" }, ...alerts(res)),
     ...(tp?.withheld ? review() : funded ? fund() : main()),
-    h("p", { class: "limits-note", text: funded
-      ? "MSAC deferred application 1793. This comparison does not establish funding eligibility."
-      : "Research prototype. Not clinically validated. Do not use for patient care." })].filter(Boolean));
+    funded ? h("p", { class: "limits-note", text: "MSAC deferred application 1793. This comparison does not establish funding eligibility." }) : null].filter(Boolean));
   $("#empty").hidden = true; out.hidden = false;
   if (active) out.querySelector(`[data-key="${CSS.escape(active)}"]`)?.focus();
 }

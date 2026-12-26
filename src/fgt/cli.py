@@ -17,7 +17,7 @@ from .pipeline import Triage
 
 def _fmt(res: dict) -> str:
     L = []
-    L.append(f"FETAL GENETIC TRIAGE  ({res['disclaimer']})")
+    L.append("FETAL GENETIC TRIAGE")
     ga = res["gestational_age_weeks"]
     L.append(f"Gestational age: {ga if ga is not None else 'not stated'} weeks   Extractor: {res['extractor']}")
     for w in res["warnings"]:
@@ -198,7 +198,7 @@ def main(argv=None) -> int:
             print(json.dumps(res, indent=2))
         else:
             p = res["pp4"]
-            print(f"RESEARCH USE ONLY — FETALPP4 v2 ({res['mode']}, scope={res['pp4_feature_scope']}): "
+            print(f"FETALPP4 v2 ({res['mode']}, scope={res['pp4_feature_scope']}): "
                   f"gene={res['gene']} | tier={p['pp4_tier']} (+{p['pp4_points']} pts) | status={p['evidence_status']} "
                   f"| score={res['v2_pure_phenotype_score']:.3f} | eligible={res['clingen_pp4_eligible']}")
             print(f"  Reason: {p.get('status_reason', '')}")
