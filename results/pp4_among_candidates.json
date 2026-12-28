@@ -1,0 +1,583 @@
+{
+  "generated_date": "2026-12-28",
+  "families": [
+    "ashkenazi",
+    "chinese",
+    "ceu",
+    "yoruba"
+  ],
+  "draws_per_fetus": 5,
+  "studies": {
+    "Drexler 2023": 20,
+    "Quinlan-Jones 2019": 8,
+    "de Koning 2026": 34,
+    "Tran Mau-Them 2023": 42
+  },
+  "pp4_calibration": "exclusive_interval_cluster_bootstrap_relative",
+  "pp4_weights": {
+    "phrank_orpha_norm": 2.8353,
+    "phrank_orpha_log": 0.7063,
+    "cat_lr_orpha": 0.5474,
+    "fetal_eb_lr": 1.0619
+  },
+  "engine_same_as_in_simulate": true,
+  "scores": {
+    "whole_panel": "the gene's share of the fit across the whole fetal panel, the PP4 score used now",
+    "among_candidates": "its share across the fetal panel genes that carry a candidate variant in the same fetus"
+  },
+  "wrong_genes": "every other candidate gene of the same fetus that the tool could give PP4 to",
+  "unsolved_fetuses": {
+    "used": 308,
+    "no_pp4_for_any_gene": 21,
+    "exome": "the healthy family's own candidate genes, nothing added"
+  },
+  "limitations": [
+    "Simulated cases: published findings, a ClinVar variant in the causal gene, and one of a few healthy family exomes.",
+    "The same few families give the wrong genes of every fetus, so the figures of a family are not independent.",
+    "No interval is given. The holdout studies also set the shortlist cutoffs.",
+    "The tool also checks the inheritance of a candidate before it gives PP4; here only the gene is checked.",
+    "The tool works out PP4 for the shortlist and the 20 top-ranked genes; here every candidate gene is scored."
+  ],
+  "both_parents": {
+    "mean_over_families": {
+      "candidate_genes_of_the_family": {
+        "all": 219.5,
+        "on_fetal_panel": 16,
+        "can_get_pp4": 38.5
+      },
+      "pp4_now_at_its_cutoffs": {
+        "PP4_Moderate_Plus": {
+          "causal_gene": 0.1345,
+          "wrong_genes_in_solved_fetuses": 0.0013,
+          "wrong_genes_in_unsolved_fetuses": 0.0011,
+          "unsolved_fetuses_with_such_a_gene": 0.0349
+        },
+        "PP4_Supporting": {
+          "causal_gene": 0.198,
+          "wrong_genes_in_solved_fetuses": 0.0094,
+          "wrong_genes_in_unsolved_fetuses": 0.0078,
+          "unsolved_fetuses_with_such_a_gene": 0.2427
+        }
+      },
+      "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+        "wrong_genes_in_solved_fetuses": {
+          "0.001": {
+            "whole_panel": 0.1405,
+            "among_candidates": 0.148
+          },
+          "0.005": {
+            "whole_panel": 0.262,
+            "among_candidates": 0.2755
+          },
+          "0.01": {
+            "whole_panel": 0.328,
+            "among_candidates": 0.3445
+          }
+        },
+        "wrong_genes_in_unsolved_fetuses": {
+          "0.001": {
+            "whole_panel": 0.168,
+            "among_candidates": 0.1355
+          },
+          "0.005": {
+            "whole_panel": 0.2745,
+            "among_candidates": 0.234
+          },
+          "0.01": {
+            "whole_panel": 0.3525,
+            "among_candidates": 0.298
+          }
+        }
+      }
+    },
+    "by_family": {
+      "ashkenazi": {
+        "candidate_genes_of_the_family": {
+          "all": 158,
+          "on_fetal_panel": 12,
+          "can_get_pp4": 28
+        },
+        "solved_fetuses": 100,
+        "solved_fetuses_not_assessed": 2,
+        "left_out_no_usable_variant_or_sex": 2,
+        "pp4_now_at_its_cutoffs": {
+          "PP4_Moderate_Plus": {
+            "causal_gene": 0.136,
+            "wrong_genes_in_solved_fetuses": 0.0018,
+            "wrong_genes_in_unsolved_fetuses": 0.0022,
+            "unsolved_fetuses_with_such_a_gene": 0.0617
+          },
+          "PP4_Supporting": {
+            "causal_gene": 0.198,
+            "wrong_genes_in_solved_fetuses": 0.0114,
+            "wrong_genes_in_unsolved_fetuses": 0.0102,
+            "unsolved_fetuses_with_such_a_gene": 0.2662
+          }
+        },
+        "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+          "wrong_genes_in_solved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.108,
+              "among_candidates": 0.138
+            },
+            "0.005": {
+              "whole_panel": 0.236,
+              "among_candidates": 0.264
+            },
+            "0.01": {
+              "whole_panel": 0.296,
+              "among_candidates": 0.322
+            }
+          },
+          "wrong_genes_in_unsolved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.088,
+              "among_candidates": 0.088
+            },
+            "0.005": {
+              "whole_panel": 0.216,
+              "among_candidates": 0.198
+            },
+            "0.01": {
+              "whole_panel": 0.296,
+              "among_candidates": 0.274
+            }
+          }
+        }
+      },
+      "chinese": {
+        "candidate_genes_of_the_family": {
+          "all": 408,
+          "on_fetal_panel": 22,
+          "can_get_pp4": 55
+        },
+        "solved_fetuses": 100,
+        "solved_fetuses_not_assessed": 2,
+        "left_out_no_usable_variant_or_sex": 2,
+        "pp4_now_at_its_cutoffs": {
+          "PP4_Moderate_Plus": {
+            "causal_gene": 0.134,
+            "wrong_genes_in_solved_fetuses": 0.0009,
+            "wrong_genes_in_unsolved_fetuses": 0.0002,
+            "unsolved_fetuses_with_such_a_gene": 0.013
+          },
+          "PP4_Supporting": {
+            "causal_gene": 0.198,
+            "wrong_genes_in_solved_fetuses": 0.0073,
+            "wrong_genes_in_unsolved_fetuses": 0.005,
+            "unsolved_fetuses_with_such_a_gene": 0.2078
+          }
+        },
+        "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+          "wrong_genes_in_solved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.184,
+              "among_candidates": 0.184
+            },
+            "0.005": {
+              "whole_panel": 0.274,
+              "among_candidates": 0.304
+            },
+            "0.01": {
+              "whole_panel": 0.39,
+              "among_candidates": 0.382
+            }
+          },
+          "wrong_genes_in_unsolved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.224,
+              "among_candidates": 0.184
+            },
+            "0.005": {
+              "whole_panel": 0.324,
+              "among_candidates": 0.274
+            },
+            "0.01": {
+              "whole_panel": 0.41,
+              "among_candidates": 0.334
+            }
+          }
+        }
+      },
+      "ceu": {
+        "candidate_genes_of_the_family": {
+          "all": 146,
+          "on_fetal_panel": 16,
+          "can_get_pp4": 34
+        },
+        "solved_fetuses": 100,
+        "solved_fetuses_not_assessed": 2,
+        "left_out_no_usable_variant_or_sex": 2,
+        "pp4_now_at_its_cutoffs": {
+          "PP4_Moderate_Plus": {
+            "causal_gene": 0.134,
+            "wrong_genes_in_solved_fetuses": 0.0024,
+            "wrong_genes_in_unsolved_fetuses": 0.0018,
+            "unsolved_fetuses_with_such_a_gene": 0.0617
+          },
+          "PP4_Supporting": {
+            "causal_gene": 0.198,
+            "wrong_genes_in_solved_fetuses": 0.01,
+            "wrong_genes_in_unsolved_fetuses": 0.0107,
+            "unsolved_fetuses_with_such_a_gene": 0.3149
+          }
+        },
+        "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+          "wrong_genes_in_solved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.086,
+              "among_candidates": 0.046
+            },
+            "0.005": {
+              "whole_panel": 0.244,
+              "among_candidates": 0.224
+            },
+            "0.01": {
+              "whole_panel": 0.294,
+              "among_candidates": 0.274
+            }
+          },
+          "wrong_genes_in_unsolved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.096,
+              "among_candidates": 0.046
+            },
+            "0.005": {
+              "whole_panel": 0.244,
+              "among_candidates": 0.164
+            },
+            "0.01": {
+              "whole_panel": 0.294,
+              "among_candidates": 0.244
+            }
+          }
+        }
+      },
+      "yoruba": {
+        "candidate_genes_of_the_family": {
+          "all": 166,
+          "on_fetal_panel": 14,
+          "can_get_pp4": 37
+        },
+        "solved_fetuses": 100,
+        "solved_fetuses_not_assessed": 2,
+        "left_out_no_usable_variant_or_sex": 2,
+        "pp4_now_at_its_cutoffs": {
+          "PP4_Moderate_Plus": {
+            "causal_gene": 0.134,
+            "wrong_genes_in_solved_fetuses": 0.0003,
+            "wrong_genes_in_unsolved_fetuses": 0.0001,
+            "unsolved_fetuses_with_such_a_gene": 0.0032
+          },
+          "PP4_Supporting": {
+            "causal_gene": 0.198,
+            "wrong_genes_in_solved_fetuses": 0.0087,
+            "wrong_genes_in_unsolved_fetuses": 0.0054,
+            "unsolved_fetuses_with_such_a_gene": 0.1818
+          }
+        },
+        "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+          "wrong_genes_in_solved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.184,
+              "among_candidates": 0.224
+            },
+            "0.005": {
+              "whole_panel": 0.294,
+              "among_candidates": 0.31
+            },
+            "0.01": {
+              "whole_panel": 0.332,
+              "among_candidates": 0.4
+            }
+          },
+          "wrong_genes_in_unsolved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.264,
+              "among_candidates": 0.224
+            },
+            "0.005": {
+              "whole_panel": 0.314,
+              "among_candidates": 0.3
+            },
+            "0.01": {
+              "whole_panel": 0.41,
+              "among_candidates": 0.34
+            }
+          }
+        }
+      }
+    }
+  },
+  "not_both_parents": {
+    "mean_over_families": {
+      "candidate_genes_of_the_family": {
+        "all": 135.25,
+        "on_fetal_panel": 11.5,
+        "can_get_pp4": 24.75
+      },
+      "pp4_now_at_its_cutoffs": {
+        "PP4_Moderate_Plus": {
+          "causal_gene": 0.13,
+          "wrong_genes_in_solved_fetuses": 0.001,
+          "wrong_genes_in_unsolved_fetuses": 0.0009,
+          "unsolved_fetuses_with_such_a_gene": 0.0178
+        },
+        "PP4_Supporting": {
+          "causal_gene": 0.198,
+          "wrong_genes_in_solved_fetuses": 0.0083,
+          "wrong_genes_in_unsolved_fetuses": 0.0085,
+          "unsolved_fetuses_with_such_a_gene": 0.1713
+        }
+      },
+      "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+        "wrong_genes_in_solved_fetuses": {
+          "0.001": {
+            "whole_panel": 0.1565,
+            "among_candidates": 0.169
+          },
+          "0.005": {
+            "whole_panel": 0.294,
+            "among_candidates": 0.274
+          },
+          "0.01": {
+            "whole_panel": 0.3575,
+            "among_candidates": 0.3485
+          }
+        },
+        "wrong_genes_in_unsolved_fetuses": {
+          "0.001": {
+            "whole_panel": 0.169,
+            "among_candidates": 0.144
+          },
+          "0.005": {
+            "whole_panel": 0.298,
+            "among_candidates": 0.23
+          },
+          "0.01": {
+            "whole_panel": 0.3545,
+            "among_candidates": 0.274
+          }
+        }
+      }
+    },
+    "by_family": {
+      "ashkenazi": {
+        "candidate_genes_of_the_family": {
+          "all": 85,
+          "on_fetal_panel": 10,
+          "can_get_pp4": 20
+        },
+        "solved_fetuses": 100,
+        "solved_fetuses_not_assessed": 2,
+        "left_out_no_usable_variant_or_sex": 2,
+        "pp4_now_at_its_cutoffs": {
+          "PP4_Moderate_Plus": {
+            "causal_gene": 0.13,
+            "wrong_genes_in_solved_fetuses": 0.001,
+            "wrong_genes_in_unsolved_fetuses": 0.0003,
+            "unsolved_fetuses_with_such_a_gene": 0.0065
+          },
+          "PP4_Supporting": {
+            "causal_gene": 0.198,
+            "wrong_genes_in_solved_fetuses": 0.0135,
+            "wrong_genes_in_unsolved_fetuses": 0.0128,
+            "unsolved_fetuses_with_such_a_gene": 0.2273
+          }
+        },
+        "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+          "wrong_genes_in_solved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.13,
+              "among_candidates": 0.142
+            },
+            "0.005": {
+              "whole_panel": 0.24,
+              "among_candidates": 0.23
+            },
+            "0.01": {
+              "whole_panel": 0.28,
+              "among_candidates": 0.28
+            }
+          },
+          "wrong_genes_in_unsolved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.17,
+              "among_candidates": 0.132
+            },
+            "0.005": {
+              "whole_panel": 0.26,
+              "among_candidates": 0.17
+            },
+            "0.01": {
+              "whole_panel": 0.29,
+              "among_candidates": 0.23
+            }
+          }
+        }
+      },
+      "chinese": {
+        "candidate_genes_of_the_family": {
+          "all": 334,
+          "on_fetal_panel": 19,
+          "can_get_pp4": 43
+        },
+        "solved_fetuses": 100,
+        "solved_fetuses_not_assessed": 2,
+        "left_out_no_usable_variant_or_sex": 2,
+        "pp4_now_at_its_cutoffs": {
+          "PP4_Moderate_Plus": {
+            "causal_gene": 0.13,
+            "wrong_genes_in_solved_fetuses": 0.0002,
+            "wrong_genes_in_unsolved_fetuses": 0.0001,
+            "unsolved_fetuses_with_such_a_gene": 0.0032
+          },
+          "PP4_Supporting": {
+            "causal_gene": 0.198,
+            "wrong_genes_in_solved_fetuses": 0.006,
+            "wrong_genes_in_unsolved_fetuses": 0.0036,
+            "unsolved_fetuses_with_such_a_gene": 0.1266
+          }
+        },
+        "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+          "wrong_genes_in_solved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.26,
+              "among_candidates": 0.19
+            },
+            "0.005": {
+              "whole_panel": 0.31,
+              "among_candidates": 0.32
+            },
+            "0.01": {
+              "whole_panel": 0.406,
+              "among_candidates": 0.348
+            }
+          },
+          "wrong_genes_in_unsolved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.26,
+              "among_candidates": 0.19
+            },
+            "0.005": {
+              "whole_panel": 0.356,
+              "among_candidates": 0.31
+            },
+            "0.01": {
+              "whole_panel": 0.414,
+              "among_candidates": 0.348
+            }
+          }
+        }
+      },
+      "ceu": {
+        "candidate_genes_of_the_family": {
+          "all": 60,
+          "on_fetal_panel": 9,
+          "can_get_pp4": 20
+        },
+        "solved_fetuses": 100,
+        "solved_fetuses_not_assessed": 2,
+        "left_out_no_usable_variant_or_sex": 2,
+        "pp4_now_at_its_cutoffs": {
+          "PP4_Moderate_Plus": {
+            "causal_gene": 0.13,
+            "wrong_genes_in_solved_fetuses": 0.003,
+            "wrong_genes_in_unsolved_fetuses": 0.0029,
+            "unsolved_fetuses_with_such_a_gene": 0.0584
+          },
+          "PP4_Supporting": {
+            "causal_gene": 0.198,
+            "wrong_genes_in_solved_fetuses": 0.0095,
+            "wrong_genes_in_unsolved_fetuses": 0.014,
+            "unsolved_fetuses_with_such_a_gene": 0.276
+          }
+        },
+        "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+          "wrong_genes_in_solved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.076,
+              "among_candidates": 0.076
+            },
+            "0.005": {
+              "whole_panel": 0.23,
+              "among_candidates": 0.17
+            },
+            "0.01": {
+              "whole_panel": 0.29,
+              "among_candidates": 0.25
+            }
+          },
+          "wrong_genes_in_unsolved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.066,
+              "among_candidates": 0.056
+            },
+            "0.005": {
+              "whole_panel": 0.18,
+              "among_candidates": 0.132
+            },
+            "0.01": {
+              "whole_panel": 0.27,
+              "among_candidates": 0.16
+            }
+          }
+        }
+      },
+      "yoruba": {
+        "candidate_genes_of_the_family": {
+          "all": 62,
+          "on_fetal_panel": 8,
+          "can_get_pp4": 16
+        },
+        "solved_fetuses": 100,
+        "solved_fetuses_not_assessed": 2,
+        "left_out_no_usable_variant_or_sex": 2,
+        "pp4_now_at_its_cutoffs": {
+          "PP4_Moderate_Plus": {
+            "causal_gene": 0.13,
+            "wrong_genes_in_solved_fetuses": 0.0,
+            "wrong_genes_in_unsolved_fetuses": 0.0002,
+            "unsolved_fetuses_with_such_a_gene": 0.0032
+          },
+          "PP4_Supporting": {
+            "causal_gene": 0.198,
+            "wrong_genes_in_solved_fetuses": 0.0044,
+            "wrong_genes_in_unsolved_fetuses": 0.0034,
+            "unsolved_fetuses_with_such_a_gene": 0.0552
+          }
+        },
+        "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": {
+          "wrong_genes_in_solved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.16,
+              "among_candidates": 0.268
+            },
+            "0.005": {
+              "whole_panel": 0.396,
+              "among_candidates": 0.376
+            },
+            "0.01": {
+              "whole_panel": 0.454,
+              "among_candidates": 0.516
+            }
+          },
+          "wrong_genes_in_unsolved_fetuses": {
+            "0.001": {
+              "whole_panel": 0.18,
+              "among_candidates": 0.198
+            },
+            "0.005": {
+              "whole_panel": 0.396,
+              "among_candidates": 0.308
+            },
+            "0.01": {
+              "whole_panel": 0.444,
+              "among_candidates": 0.358
+            }
+          }
+        }
+      }
+    }
+  }
+}
