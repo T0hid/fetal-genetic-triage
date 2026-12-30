@@ -22,6 +22,7 @@ Every figure for a family is worked out with the variant table and the cutoff ma
     python validation/whole_path_eval.py test WORK OUT.json            later cohorts, with the share fixed
     python validation/calibrate_variant_evidence.py WORK/A.pkl WORK/B.pkl ...
     python validation/whole_path_eval.py install WORK TEST.json        shortlist cutoffs from all families
+    python validation/whole_path_eval.py pp4 WORK OUT.json             PP4 among the genes that carry a candidate, holdout studies only
     python validation/whole_path_eval.py check WORK NAME VCF EXTERNAL.csv --cases 4   real files through run_case
 
 Pickle files hold only data made by this script on the same machine. Do not load one from anywhere else.
@@ -41,8 +42,9 @@ import tempfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
+import numpy as np
 import pysam
-from calibrate_shortlist import MAX_GENES, external_cases, solved_cases
+from calibrate_shortlist import CASES, MAX_GENES, external_cases, solved_cases
 from calibrate_variant_evidence import SHARE, background_patterns, causal_patterns, ratios
 
 from fgt.case.annotate import CLINVAR_STARS, AnnotationResources, Annotator
@@ -55,6 +57,7 @@ from fgt.case.workflow import _gene_names, order_genes, run_case
 from fgt.fetal_kb import HOLDOUT_STUDIES
 from fgt.kb import DEFAULT_DATA, load_resource
 from fgt.multimodal import MultiModalFetalEngine, load_multimodal_engine
+from fgt.pp4 import RELATIVE_PP4_LEVELS, assign_pp4_tier, relative_fit
 
 DRAWS = 5           # different variants drawn for each fetus
 MIN_STARS = 2
@@ -62,6 +65,7 @@ TARGET = 0.95       # causal gene on the shortlist, or case deferred. Was 0.90 u
 SHARES = (0, 0.25, 0.5, 0.75, 1)
 GROUPS = {"trio": "both_parents", "fetus_only": "not_both_parents"}
 AD, AR, XL = "Autosomal dominant", "Autosomal recessive", "X-linked"
+FLAGGED = (0.001, 0.005, 0.01)      # share of the wrong genes that a cutoff may flag, in the pp4 step
 
 
 # ------------------------------------------------------------------ the healthy family
@@ -435,6 +439,165 @@ def install(a) -> None:
     print(json.dumps(result, indent=2))
 
 
+# ------------------------------------------------------------------ PP4 among the genes that carry a candidate
+def scored_run(z: dict[str, float], panel: set[str], genes: list[str], causal: str | None, also_causal: set[str],
+               can_get_pp4) -> dict:
+    """PP4 scores of one case, worked out two ways, as (whole_panel, among_candidates).
+
+    whole_panel       the gene's share of the fit across the whole fetal panel: the score the tool uses now
+    among_candidates  its share across the fetal panel genes that carry a candidate variant in this fetus
+    `causal` is None for a fetus without a diagnosis, and its score is None when the filters lost the causal gene.
+    """
+    whole = {g: z[g] for g in panel}
+    carried = {g: z[g] for g in genes if g in panel}
+
+    def both(gene: str) -> tuple[float, float]:
+        return relative_fit(z[gene], whole, gene), relative_fit(z[gene], carried, gene)
+
+    return {"causal": both(causal) if causal in genes else None,
+            "wrong": [both(g) for g in genes if g != causal and g not in also_causal and can_get_pp4(g)]}
+
+
+def found_when_flagged(causal: list[tuple[float, float]], wrong: list[tuple[float, float]], share: float) -> float:
+    """Weighted share of the causal genes at or above the lowest cutoff that flags at most this share of the wrong genes.
+
+    The same figure as causal_found in calibrate_pp4_relative.py, with a weight for each (score, weight) item,
+    because the runs of one fetus share its weight. A causal gene lost by the filters has score -inf and is never found.
+    """
+    if not causal or not wrong:
+        return 0.0
+    p, pw = (np.array(x, dtype=float) for x in zip(*causal, strict=True))
+    n, nw = (np.array(x, dtype=float) for x in zip(*wrong, strict=True))
+    order = np.argsort(n)
+    n, from_here_up = n[order], np.cumsum(nw[order][::-1])[::-1]
+    allowed = share * nw.sum() + 1e-12
+    for t in np.unique(np.concatenate([p, n])):
+        if not np.isfinite(t):
+            continue
+        i = int(np.searchsorted(n, t, side="left"))
+        if (from_here_up[i] if i < len(n) else 0.0) <= allowed:
+            return float(pw[p >= t].sum() / pw.sum())
+    return 0.0
+
+
+def pp4_figures(solved: list[dict], unsolved: list[dict], cal: dict) -> dict:
+    """Figures for one family. A run is {"weight", "causal", "wrong"} from scored_run; the runs of a fetus share its weight."""
+    def level(score: float) -> str:
+        return assign_pp4_tier(score, cal)["pp4_tier"]
+
+    def share(part: float, whole: float) -> float:
+        return round(part / whole, 4) if whole else 0.0
+
+    weight = sum(r["weight"] for r in solved)
+    now: dict = {}
+    for name in (x["level"] for x in RELATIVE_PP4_LEVELS):
+        in_solved = [(r["weight"], sum(level(w) == name for w, _ in r["wrong"]), len(r["wrong"])) for r in solved]
+        in_unsolved = [(sum(level(w) == name for w, _ in r["wrong"]), len(r["wrong"])) for r in unsolved]
+        now[name] = {
+            "causal_gene": share(sum(r["weight"] for r in solved if r["causal"] and level(r["causal"][0]) == name), weight),
+            "wrong_genes_in_solved_fetuses": share(sum(w * k for w, k, _ in in_solved), sum(w * n for w, _, n in in_solved)),
+            "wrong_genes_in_unsolved_fetuses": share(sum(k for k, _ in in_unsolved), sum(n for _, n in in_unsolved)),
+            "unsolved_fetuses_with_such_a_gene": share(sum(k > 0 for k, _ in in_unsolved), len(unsolved)),
+        }
+    found: dict = {}
+    for i, score in enumerate(("whole_panel", "among_candidates")):
+        causal = [(r["causal"][i] if r["causal"] else -math.inf, r["weight"]) for r in solved]
+        sets = {"wrong_genes_in_solved_fetuses": [(pair[i], r["weight"]) for r in solved for pair in r["wrong"]],
+                "wrong_genes_in_unsolved_fetuses": [(pair[i], r["weight"]) for r in unsolved for pair in r["wrong"]]}
+        for which, wrong in sets.items():
+            for flagged in FLAGGED:
+                found.setdefault(which, {}).setdefault(str(flagged), {})[score] = round(found_when_flagged(causal, wrong, flagged), 4)
+    return {"pp4_now_at_its_cutoffs": now, "causal_genes_found_when_this_share_of_wrong_genes_is_flagged": found}
+
+
+def mean_over(reports: list[dict]) -> dict:
+    """Mean over families of every figure, key by key."""
+    return {k: mean_over([r[k] for r in reports]) if isinstance(v, dict) else round(statistics.mean(r[k] for r in reports), 4)
+            for k, v in reports[0].items()}
+
+
+def pp4_among_candidates(a) -> None:
+    """The PP4 score used now beside the same score worked out among the genes that carry a candidate variant.
+
+    Holdout studies only. The later cohorts are not looked at, so they stay unseen for whichever rule is chosen.
+    A fetus without a diagnosis is given the healthy family's own candidate genes: nothing is added to the exome.
+    No cutoff is set here and nothing is installed.
+    """
+    engine = load_multimodal_engine()
+    cal = engine.pp4_calibrations.get(engine.default_pp4_feature_scope)
+    if cal is None:
+        raise SystemExit("No PP4 calibration is installed")
+    saved = pickle.loads((a.work / "runs.pkl").read_bytes())
+    names = saved["families"]
+    own = {n: {m: [g.gene for g in found[0]] for m, found in pickle.loads((a.work / f"{n}.pkl").read_bytes())["candidates"].items()}
+           for n in names}
+    panel = set(engine.fkb.panel_green_genes)
+    eligible: dict[str, bool] = {}
+
+    def can_get_pp4(gene: str) -> bool:
+        if gene not in eligible:
+            eligible[gene] = engine.is_established_gene(gene)[0]
+        return eligible[gene]
+
+    runs = {(n, m): saved["runs"][(n, m, "holdout")] for n in names for m in GROUPS}
+    seen = {g for fetuses in runs.values() for f in fetuses for r in f["rows"] for _, g, _ in r["genes"]}
+    seen |= {g for n in names for m in GROUPS for g in own[n][m]}
+    pool = sorted(panel | {g for g in seen if can_get_pp4(g)})
+
+    def scores(case: dict) -> dict[str, float] | None:
+        """Findings score of every gene in the pool, or None where the tool gives PP4 to no gene."""
+        if engine.check_pp4_safety_cautions(case["present"])[0]:
+            return None
+        feats, _ = engine._feature_bundle(case["present"], case["absent"], case["uncertain"], pool, case["ga_weeks"], None)
+        return {g: sum(w * feats[k].get(g, 0.0) for k, w in cal["weights"].items()) for g in pool}
+
+    cases = solved_cases(HOLDOUT_STUDIES)
+    everything = json.loads(CASES.read_text(encoding="utf-8"))["cases"]
+    negative = [c for c in everything if c["study"] in HOLDOUT_STUDIES and c["category"] == "Negative" and c["present"]]
+    z_solved = {i: scores(cases[i]) for i in sorted({f["case"] for fetuses in runs.values() for f in fetuses})}
+    z_unsolved = [z for c in negative if (z := scores(c)) is not None]
+    out: dict = {
+        "generated_date": dt.date.today().isoformat(), "families": names, "draws_per_fetus": DRAWS,
+        "studies": saved["fetuses"]["holdout"], "pp4_calibration": cal["method"], "pp4_weights": cal["weights"],
+        "engine_same_as_in_simulate": engine_fingerprint(engine) == saved["engine"],
+        "scores": {"whole_panel": "the gene's share of the fit across the whole fetal panel, the PP4 score used now",
+                   "among_candidates": "its share across the fetal panel genes that carry a candidate variant in the same fetus"},
+        "wrong_genes": "every other candidate gene of the same fetus that the tool could give PP4 to",
+        "unsolved_fetuses": {"used": len(z_unsolved), "no_pp4_for_any_gene": len(negative) - len(z_unsolved),
+                             "exome": "the healthy family's own candidate genes, nothing added"},
+        "limitations": [
+            "Simulated cases: published findings, a ClinVar variant in the causal gene, and one of a few healthy family exomes.",
+            "The same few families give the wrong genes of every fetus, so the figures of a family are not independent.",
+            "No interval is given. The holdout studies also set the shortlist cutoffs.",
+            "The tool also checks the inheritance of a candidate before it gives PP4; here only the gene is checked.",
+            "The tool works out PP4 for the shortlist and the 20 top-ranked genes; here every candidate gene is scored.",
+        ],
+    }
+    for members, group in GROUPS.items():
+        each: dict = {}
+        for name in names:
+            solved, not_assessed = [], 0
+            for f in runs[(name, members)]:
+                z, case = z_solved[f["case"]], cases[f["case"]]
+                rows = [r for r in f["rows"] if z is not None and can_get_pp4(r["gene"])]
+                not_assessed += not rows
+                also = {g.upper() for g in case["genes"]}
+                solved += [{"weight": 1 / len(rows), **scored_run(z, panel, [g for _, g, _ in r["genes"]], r["gene"], also, can_get_pp4)}
+                           for r in rows]
+            unsolved = [{"weight": 1.0, **scored_run(z, panel, own[name][members], None, set(), can_get_pp4)} for z in z_unsolved]
+            mine = own[name][members]
+            each[name] = {
+                "candidate_genes_of_the_family": {"all": len(mine), "on_fetal_panel": sum(g in panel for g in mine),
+                                                  "can_get_pp4": sum(can_get_pp4(g) for g in mine)},
+                "solved_fetuses": round(sum(r["weight"] for r in solved)), "solved_fetuses_not_assessed": not_assessed,
+                "left_out_no_usable_variant_or_sex": saved["skipped"][(name, members, "holdout")],
+                **pp4_figures(solved, unsolved, cal)}
+        keys = ("candidate_genes_of_the_family", "pp4_now_at_its_cutoffs", "causal_genes_found_when_this_share_of_wrong_genes_is_flagged")
+        out[group] = {"mean_over_families": mean_over([{k: v[k] for k in keys} for v in each.values()]), "by_family": each}
+    a.out.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(out, indent=2))
+
+
 def check(a) -> None:
     """Write real VCF files for a few cases, run them through run_case, and compare with the fast route."""
     from fgt.case.casefile import make_case_file
@@ -535,7 +698,7 @@ def main() -> None:
     r.add_argument("external", type=Path)
     r.add_argument("--families", nargs="+", required=True)
     r.set_defaults(run=simulate_all)
-    for name, run in (("choose", choose), ("test", test), ("install", install)):
+    for name, run in (("choose", choose), ("test", test), ("install", install), ("pp4", pp4_among_candidates)):
         q = sub.add_parser(name)
         q.add_argument("work", type=Path)
         q.add_argument("tested" if name == "install" else "out", type=Path)
