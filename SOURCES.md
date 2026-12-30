@@ -67,10 +67,10 @@ Streamlit was removed on 2026-11-21 when the web app replaced the demo page.
 | Asset | Licence | Where from | Use |
 |---|---|---|---|
 | Newsreader (Production Type), variable, Latin subset, roman and italic (`newsreader-latin-opsz-*.woff2`) | SIL Open Font License 1.1 (`fonts/OFL-newsreader.txt`) | npm @fontsource-variable/newsreader 5.3.0, downloaded 2026-11-21 | Headings and key numbers |
-| Schibsted Grotesk (Schibsted), variable, Latin subset (`schibsted-grotesk-latin-wght-normal.woff2`) | SIL Open Font License 1.1 (`fonts/OFL-schibsted-grotesk.txt`) | npm @fontsource-variable/schibsted-grotesk 5.3.0, downloaded 2026-11-21 | Interface and body text |
-| Martian Mono (Evil Martians), 400, Latin subset (`martian-mono-latin-400-normal.woff2`) | SIL Open Font License 1.1 (`fonts/OFL-martian-mono.txt`) | npm @fontsource/martian-mono 5.3.0, downloaded 2026-11-21 | Codes only (HPO, ORPHA, genes) |
+| IBM Plex Sans (IBM), variable, Latin subset (`ibm-plex-sans-latin-wght-normal.woff2`) | SIL Open Font License 1.1 (`fonts/OFL-ibm-plex.txt`) | npm @fontsource-variable/ibm-plex-sans 6.0.1, downloaded 2026-12-30 | Interface and body text |
+| IBM Plex Mono (IBM), 400 and 600, Latin subset (`ibm-plex-mono-latin-*.woff2`) | SIL Open Font License 1.1 (`fonts/OFL-ibm-plex.txt`) | npm @fontsource/ibm-plex-mono 6.0.1, downloaded 2026-12-30 | Codes only (HPO, ORPHA, genes) |
 | Newsreader 400, 500, 400 italic; Schibsted Grotesk 400, 500, 600; Martian Mono 400 as static TTF (`src/fgt/web/pdf_fonts/`) | SIL Open Font License 1.1 (`pdf_fonts/OFL-*.txt`); no Reserved Font Name declared | Static WOFF2 files from npm @fontsource/newsreader, @fontsource/schibsted-grotesk, @fontsource/martian-mono 5.3.0, converted to TTF on 2026-11-21 | Fonts embedded in the PDF report |
-| UI code (HTML, CSS, JS), logo mark (ultrasound sector with one finding), icons, colour palette | Written for this project; no template used | | No third-party JS or CSS. IBM Plex fonts used before 2026-11-21 were removed. |
+| UI code (HTML, CSS, JS), logo mark (ultrasound sector with one finding), icons, colour palette | Written for this project; no template used | | No third-party JS or CSS. Since 2026-12-30 the layout follows GSP Severity Studio and the colours follow algorome.com. |
 
 ## Models (optional, not bundled)
 
