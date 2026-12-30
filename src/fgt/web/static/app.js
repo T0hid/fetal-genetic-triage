@@ -164,7 +164,7 @@ async function analyse() {
     state.ga = res.gestational_age_weeks; state.edited = false; state.cand = ""; state.readText = text;
     state.lock.checked = state.lock.noResult = false; // a new report needs a new check
     render(res);
-    if (window.matchMedia("(max-width: 1080px)").matches) $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (window.matchMedia("(max-width: 1279px)").matches) $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     formError(`Analysis failed: ${err.message}`);
   } finally { setBusy(false); }

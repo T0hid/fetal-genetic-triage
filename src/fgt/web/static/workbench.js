@@ -19,6 +19,7 @@
     $("main").hidden = stage === 2;
     $("stage2-main").hidden = stage === 1;
     [$("intro-title").textContent, $("intro-lead").textContent] = TITLES[stage];
+    $("crumb").textContent = stage === 2 ? "Gene check" : "Scan report";
     history.replaceState(null, "", stage === 2 ? "#stage2" : "#stage1");
     if (stage === 2 && !$("v2-report").value.trim()) $("v2-report").value = $("report").value.trim();
   }

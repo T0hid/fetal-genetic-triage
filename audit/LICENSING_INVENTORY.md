@@ -24,7 +24,9 @@
 | `reportlab` | 5.1.0 | BSD | PDF generation (`[web]`) |
 | `pypdf` | 7.1.1 | BSD-3-Clause | In-memory PDF text extraction (`[web]`) |
 | `pytest` / `httpx` | 9.2.0 / 0.28.1 | MIT / BSD-3-Clause | Test suite (`[dev]`) |
-| Newsreader, Schibsted Grotesk, Martian Mono fonts | 5.3.0 | SIL OFL 1.1 | Web & PDF typography |
+| Newsreader font | 5.3.0 | SIL OFL 1.1 | Web & PDF typography |
+| IBM Plex Sans, IBM Plex Mono fonts | 6.0.1 | SIL OFL 1.1 | Web typography |
+| Schibsted Grotesk, Martian Mono fonts | 5.3.0 | SIL OFL 1.1 | PDF typography |
 
 ## 3. Dataset & External Atlas Licenses (Separately Tracked)
 
