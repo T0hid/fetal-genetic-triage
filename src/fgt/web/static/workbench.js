@@ -23,8 +23,10 @@
     history.replaceState(null, "", stage === 2 ? "#stage2" : "#stage1");
     if (stage === 2 && !$("v2-report").value.trim()) $("v2-report").value = $("report").value.trim();
   }
-  tab1.addEventListener("click", () => setStage(1));
-  tab2.addEventListener("click", () => setStage(2));
+  // The menu stays on screen, so a tab can be tapped from far down: open the other tool at its top.
+  const openStage = (stage) => { setStage(stage); window.scrollTo({ top: 0, behavior: "instant" }); };
+  tab1.addEventListener("click", () => openStage(1));
+  tab2.addEventListener("click", () => openStage(2));
   if (window.location.hash === "#stage2" || new URLSearchParams(window.location.search).get("stage") === "2") setStage(2);
 
   const form = $("v2-form");

@@ -402,7 +402,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { opacity: .6; cursor: poi
 }
 @media (max-width: 760px) {
   .shell { display: block; }
-  .sidebar { position: static; height: auto; flex-direction: row; gap: 2px; padding: 8px; overflow-x: auto; scrollbar-width: none; }
+  .sidebar { position: sticky; top: 0; z-index: 20; height: auto; flex-direction: row; gap: 2px; padding: 8px; overflow-x: auto; scrollbar-width: none; }
   .sidebar::-webkit-scrollbar { display: none; }
   .sidebar .brand, .sidebar .navlabel, .sidefooter, .topbar, .nav-long { display: none; }
   .sidebar nav { display: contents; }
