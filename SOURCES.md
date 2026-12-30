@@ -70,7 +70,7 @@ Streamlit was removed on 2026-11-21 when the web app replaced the demo page.
 | IBM Plex Sans (IBM), variable, Latin subset (`ibm-plex-sans-latin-wght-normal.woff2`) | SIL Open Font License 1.1 (`fonts/OFL-ibm-plex.txt`) | npm @fontsource-variable/ibm-plex-sans 6.0.1, downloaded 2026-12-30 | Interface and body text |
 | IBM Plex Mono (IBM), 400 and 600, Latin subset (`ibm-plex-mono-latin-*.woff2`) | SIL Open Font License 1.1 (`fonts/OFL-ibm-plex.txt`) | npm @fontsource/ibm-plex-mono 6.0.1, downloaded 2026-12-30 | Codes only (HPO, ORPHA, genes) |
 | Newsreader 400, 500, 400 italic; Schibsted Grotesk 400, 500, 600; Martian Mono 400 as static TTF (`src/fgt/web/pdf_fonts/`) | SIL Open Font License 1.1 (`pdf_fonts/OFL-*.txt`); no Reserved Font Name declared | Static WOFF2 files from npm @fontsource/newsreader, @fontsource/schibsted-grotesk, @fontsource/martian-mono 5.3.0, converted to TTF on 2026-11-21 | Fonts embedded in the PDF report |
-| UI code (HTML, CSS, JS), logo mark (ultrasound sector with one finding), icons, colour palette | Written for this project; no template used | | No third-party JS or CSS. Layout and colours follow GSP Severity Studio since 2026-12-30. |
+| UI code (HTML, CSS, JS), logo mark (ultrasound sector with one finding), icons, colour palette | Written for this project; no template used | | No third-party JS or CSS. Since 2026-12-30 the layout follows GSP Severity Studio and the colours follow algorome.com. |
 
 ## Models (optional, not bundled)
 

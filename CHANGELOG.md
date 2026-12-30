@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- The website now has the same look as GSP Severity Studio: side menu, breadcrumb bar, colours, cards and tables, with IBM Plex fonts in place of Schibsted Grotesk and Martian Mono. It opens in light mode unless the visitor picks another theme. The PDF report is unchanged.
+- The website now has the layout of GSP Severity Studio (side menu, breadcrumb bar, cards and tables) in the colours of algorome.com, with IBM Plex fonts in place of Schibsted Grotesk and Martian Mono. It opens in light mode unless the visitor picks another theme. The PDF report is unchanged.
 - PP4 now asks whether the scan findings fit a gene better than the other fetal disease genes. The score is relative to the whole fetal panel, the levels were set against other solved fetal genes, and the top level is "moderate plus" with 3 points instead of "strong" with 4. The second level is "supporting" with 1 point. Fewer fetuses reach a level. Calibration files made before this change are not accepted. See "PP4 levels" in `docs/MODEL_CARD.md`.
 - One case file now joins the two halves. A clinician confirms the coded findings once, the file is locked with a SHA-256 digest, and `fgt case` and the VCF page read their findings from it (`--case-file`, `/api/case-file`). Typed findings still work.
 - The gene list before testing starts from the PanelApp fetal panels, is ordered for the fetus, and adds strong matches from outside them. It replaces the virtual panel (`--panel` is now `--gene-list`; `virtual_panel` in the referral packet is now `gene_list`). It is given only when exome or genome sequencing is in the test plan.

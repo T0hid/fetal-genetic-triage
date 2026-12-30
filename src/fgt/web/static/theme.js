@@ -1,4 +1,4 @@
-/* Theme: "light" (the default, as in GSP Severity Studio), "dark", or "system" (follows the OS).
+/* Theme: "light" (the default, as on algorome.com), "dark", or "system" (follows the OS).
    Loaded before CSS so the page never flashes the wrong theme. The choice is kept in this browser only. */
 (function () {
   "use strict";
