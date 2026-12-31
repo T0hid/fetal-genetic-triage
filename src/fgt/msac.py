@@ -156,6 +156,8 @@ class MsacCheck:
                 self.id[k] = None
 
     def _is(self, q: str, key: str) -> bool:
+        if key == "short_long" and q in self.kb.short_long_bone:
+            return True  # HPO files "Short fetal femur length" outside "Short long bone"
         r = self.id.get(key)
         return bool(r) and r in self.kb.ont.ancestors(q)
 

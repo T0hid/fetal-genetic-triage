@@ -54,7 +54,8 @@ def what_changes(answer_for, word: str, present: list[str], absent: list[str], u
 
 
 def assess(mono: dict, word: str, changes: list[dict], n_findings: int, pattern: str | None,
-           consider: float, sequence: float) -> dict:
+           consider: float, sequence: float, rule: str | None = None) -> dict:
+    """rule: why the answer follows a guideline and not the figure (soft markers)."""
     lo, hi = mono["low"], mono["high"]
     cut = crossed(lo, hi, consider, sequence)
     fragile = [c for c in changes if c["kind"] != "also_seen"]
@@ -62,6 +63,8 @@ def assess(mono: dict, word: str, changes: list[dict], n_findings: int, pattern:
     if word == INSUFFICIENT:
         level, title = "insufficient", "Not enough evidence"
         text = f"The chance of a single-gene cause could be anywhere from {rng}, which spans more than one answer."
+    elif rule:
+        level, title, text = "rule", "Based on a rule", rule
     elif pattern:
         level, title = "rule", "Based on a rule"
         text = "This is a known low-yield pattern. The answer follows that rule more than the numbers."

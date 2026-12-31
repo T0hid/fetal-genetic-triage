@@ -28,6 +28,8 @@ Log of every external input. Checked 20 Nov 2026. Not legal advice: USyd's IP te
 | `inputs_manual/external_cases.csv`, https://github.com/huulocmedvnu/prenatal-hpo-ranking (Tran and Tran, doi:10.1002/pd.70335) | Later cohorts for testing. Not kept here | CC BY 4.0 for the data |
 | Published diagnostic-yield studies used to justify curated rules: Mone et al. 2023 doi:10.1016/j.ajog.2022.09.045; Pauta et al. 2023 doi:10.1002/pd.6339; Reilly et al. 2024 doi:10.1002/pd.6581; Blayney et al. 2024 doi:10.1002/pd.6466 | Numbers cited in `resources/nonspecific_findings.json`, README and docs | Facts with citation |
 
+Added on 31 December 2026: Zeng 2025 doi:10.1186/s40246-025-00745-6 (exome in soft markers and short femur); SMFM Consult 57, 2021 doi:10.1016/j.ajog.2021.06.079 (soft marker list; abstract only); Karaman 2021 doi:10.26650/IUITFD.2020.0071 (holoprosencephaly); Nitzsche 2021 doi:10.1038/s41598-021-88245-0 (omphalocele); Meng 2022 doi:10.1186/s12884-022-04401-y and Wu 2022 doi:10.3389/fped.2022.918130 (duodenal atresia). Published counts only. `scripts/setup_vcf.sh` also downloads the current ClinVar VCF for GRCh37 (NCBI, public domain) to the server.
+
 Added in December 2026: Fu 2026 doi:10.1186/s40246-026-01022-w (yield of isolated mild brain findings); Brumfield 1996 doi:10.1016/s0029-7844(96)00358-4 (second-trimester cystic hygroma); fetal finding counts from So 2021 doi:10.1002/pd.5998, Lamouroux 2022 doi:10.1002/pd.6133 and Yu 2022 doi:10.1002/pd.6213. Only counts were taken, from the abstracts.
 
 ## Curated by this project

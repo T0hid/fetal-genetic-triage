@@ -10,6 +10,7 @@ import json
 import os
 import pickle
 from dataclasses import dataclass, field
+from functools import cached_property
 from importlib import resources
 from pathlib import Path
 
@@ -91,7 +92,29 @@ class KB:
         return None
 
     def is_soft_marker(self, hpo: str) -> bool:
+        """HPO's own list. The PP4 safeguard uses this one, because its calibration did."""
         return self.soft_marker in self.ont.ancestors(hpo, include_self=False)
+
+    @cached_property
+    def minor_markers(self) -> frozenset[str]:
+        """Soft markers for the test plan and the guideline checks: HPO's list plus the published lists
+        (resources/test_pathway_evidence.json, "soft_markers"), which name findings that HPO files elsewhere."""
+        sm = load_resource("test_pathway_evidence.json")["soft_markers"]
+        out = {h for h in self.ont.descendants(self.soft_marker) if h != self.soft_marker}
+        out |= {self.ont.id_for_label(x) for x in [*sm["labels"], *sm["also"]["labels"]]}
+        return frozenset(out - {self.ont.id_for_label(x) for x in sm["left_out"]["labels"]})
+
+    @cached_property
+    def short_long_bone(self) -> frozenset[str]:
+        """The soft markers that count as a skeletal finding when the bone is very short."""
+        labels = load_resource("test_pathway_evidence.json")["soft_markers"]["short_long_bone"]
+        return frozenset(self.ont.id_for_label(x) for x in labels)
+
+    @cached_property
+    def not_an_anomaly(self) -> frozenset[str]:
+        """Position, cord and placenta terms: true of many normal pregnancies, so no reason to sequence."""
+        labels = load_resource("nonspecific_findings.json")["not_a_fetal_anomaly"]["labels"]
+        return frozenset(self.ont.id_for_label(x) for x in labels)
 
 
 def _bridges(ont: Ontology, curated: dict[str, list[str]]) -> dict[str, list[str]]:

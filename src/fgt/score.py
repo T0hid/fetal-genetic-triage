@@ -59,6 +59,12 @@ W_SYSTEMS = 0.6
 W_NONGENETIC = -2.0
 
 
+# Groups for findings that are all soft markers (yields in resources/test_pathway_evidence.json)
+ONE_SOFT_MARKER, SOFT_MARKERS = "Isolated soft marker", "Several soft markers"
+SHORT_BONE_ONLY = "Short femur or humerus only"
+SOFT_GROUPS = (ONE_SOFT_MARKER, SOFT_MARKERS, SHORT_BONE_ONLY)
+
+
 @dataclass
 class Driver:
     disease_id: str
@@ -376,14 +382,22 @@ class Scorer:
         return out
 
     # ---- systems and patterns -------------------------------------------
-    def systems(self, present: list[str]) -> tuple[list[str], str]:
-        structural, soft = set(), set()
-        for q in present:
-            g = self.kb.group_of(q)
-            if g is None:
-                continue
-            (soft if self.kb.is_soft_marker(q) else structural).add(g)
-        groups = structural or soft
+    def systems(self, present: list[str], very_short_bone: bool = False) -> tuple[list[str], str]:
+        """Body systems and phenotype group. Soft markers never count as a system: alone or together they get a
+        group of their own, with its own published yields. Two exceptions: isolated mild ventriculomegaly has
+        its own evidence among the brain findings, and a femur or humerus under the 1st centile
+        (very_short_bone) counts as a skeletal finding."""
+        kb = self.kb
+        soft = [q for q in present if q in kb.minor_markers and not (very_short_bone and q in kb.short_long_bone)]
+        rest = [q for q in present if q not in soft]
+        if soft and not rest:
+            mild = kb.ont.id_for_label("Mild fetal ventriculomegaly")
+            if all(kb.ont.is_a(q, mild) for q in soft):
+                return ["CNS"], "CNS"
+            if any(q in kb.short_long_bone for q in soft):
+                return [], SHORT_BONE_ONLY
+            return [], ONE_SOFT_MARKER if len(set(soft)) == 1 else SOFT_MARKERS
+        groups = {kb.group_of(q) for q in rest} - {None}
         # increased NT only defines the group when it is the only finding
         if "Neuromuscular/FADS" in groups and "Skeletal" in groups:
             skel = [q for q in present if self.kb.group_of(q) == "Skeletal"]
@@ -438,7 +452,8 @@ class Scorer:
     def score(self, present: list[str], absent: list[str] = (), uncertain: list[str] = (),
               n_drivers: int = 5, n_genes: int | None = 20,
               candidate_genes: list[str] | None = None, ga_weeks: float | None = None,
-              cardiac_protocol: str | None = None, first_trimester_scan: bool = False) -> ScoreResult:
+              cardiac_protocol: str | None = None, first_trimester_scan: bool = False,
+              very_short_bone: bool = False) -> ScoreResult:
         """candidate_genes: optional gene symbols with candidate variants (e.g. from exome
         filtering). The gene ranking is then restricted to them, as phenotype-driven
         prioritisers do when a variant list is available. The likelihood is unchanged."""
@@ -513,7 +528,7 @@ class Scorer:
         spec = 0.0
         if pos:
             spec = sum(self.hallmark(q) - self.global_mean_freq for q in pos) / len(pos) / HALLMARK_SCALE
-        systems, group = self.systems(pos)
+        systems, group = self.systems(pos, very_short_bone)
         ng = self.nongenetic(pos)
         n_sys = len(systems)
         raw = (W_FIT * fit + W_SPEC * spec + W_SYSTEMS * max(n_sys - 1, 0)

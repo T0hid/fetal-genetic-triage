@@ -1,5 +1,5 @@
 {
-  "version": "case_filter_1",
+  "version": "case_filter_2",
   "status": "Research settings taken from a published prenatal exome study. Not a laboratory-validated protocol.",
   "quality": {
     "accepted_filters": [
@@ -42,6 +42,18 @@
     "vep_impacts": [
       "HIGH",
       "MODERATE"
+    ],
+    "rna_genes": [
+      "RMRP",
+      "RNU12",
+      "RNU4-2",
+      "RNU4ATAC",
+      "RNU5B-1",
+      "RNU7-1",
+      "SNORD118"
+    ],
+    "rna_consequences": [
+      "non_coding_transcript_exon_variant"
     ]
   },
   "clinvar_review": {
@@ -61,6 +73,7 @@
     "frequency.fields": "Global 1000 Genomes and gnomAD v4.1 frequencies plus gnomAD ancestry groups. Ashkenazi Jewish, Finnish, Amish and remaining groups are left out, as in the gnomAD group-maximum frequency (https://discuss.gnomad.broadinstitute.org/t/gnomad-v4-bottleneck-populations/102). 1000 Genomes groups and the Middle Eastern genome group are left out because one allele in a group that small already exceeds the one-allele limits. All values are kept in the result.",
     "frequency.thresholds": "Lord et al. 2019, appendix, Supplementary Methods: above 0.005 excluded for every model; for other than biallelic use, 0.0005 when both parents were sequenced and 0.0001 when one or both were missing.",
     "impact": "Lord et al. 2019 selected protein-altering variants from VEP annotation. HIGH and MODERATE are the VEP impact classes for them. https://www.ensembl.org/info/genome/variation/prediction/predicted_data.html",
+    "impact.rna_genes": "Added in case_filter_2. These genes make an RNA and no protein, so no variant in them is ever HIGH or MODERATE in VEP. The list is every gene that PanelApp marks green in the Australian fetal anomalies panel or the UK R21 panel with a small-RNA or ribozyme type (data/raw/panelapp_*.json). A change inside the RNA (VEP non_coding_transcript_exon_variant) counts as an effect. Changes just before the RMRP transcript, which can also cause disease, are not picked up, because VEP runs here without upstream annotation.",
     "clinvar_review": "Lord et al. 2019, appendix, Supplementary Methods: ClinVar variants with two or more stars were reviewed regardless of inheritance and parental affected status after a diagnosis inherited from an apparently unaffected parent was missed. Restricted here to pathogenic and likely pathogenic assertions."
   }
 }

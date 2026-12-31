@@ -24,7 +24,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .score import Scorer
+from .kb import load_resource
+from .score import SOFT_GROUPS, Scorer
 
 PROFILES = Path(__file__).resolve().parent / "resources" / "mellis_typical_profiles.json"
 UNCLASSIFIED = "Unclassified"
@@ -61,6 +62,7 @@ class Calibrated:
     group_p: str = ""
     shift_se: float = 0.0              # standard error of the phenotype shift (logit), from the fitted slope
     evidence_cap: dict | None = None   # set when a measured yield ceiling applies to this pattern
+    fixed: bool = False                # a published rate used as it is, not moved by the phenotype score
 
 
 class Calibrator:
@@ -74,7 +76,7 @@ class Calibrator:
         unsel = kb.mellis["selected_vs_unselected"]["unselected"]
         self.groups = dict(self.groups)
         self.groups[UNCLASSIFIED] = {"n": 0, "yield": unsel[0], "ci": [unsel[1], unsel[2]]}
-        profiles = json.loads(Path(profiles_path).read_text())["profiles"]
+        profiles = json.loads(Path(profiles_path).read_text(encoding="utf-8"))["profiles"]
         self.ref: dict[str, float] = {}
         for g, plist in profiles.items():
             vals = [scorer.score([kb.ont.id_for_label(l) for l in p]).raw for p in plist]
@@ -96,7 +98,23 @@ class Calibrator:
         self.draw_slopes = np.array([max(_wls_slope(x, ymat[:, i], w), 0.0) for i in range(n_draws)])
         self.names = names
 
+    @staticmethod
+    def _soft(group: str) -> Calibrated:
+        """Soft markers alone: the published rate as it is. The score was fitted on structural anomalies, and
+        Mellis 2022 has no soft-marker group to anchor it on."""
+        from .pathway import _estimate
+        ev = load_resource("test_pathway_evidence.json")
+        e = _estimate(ev["groups"][group]["monogenic"][0], ev["sources"])
+        x = round(e.value * e.n)
+        note = (f"Published trio exome result for this group: a single-gene cause in {x} of {e.n} fetuses ({e.note}; "
+                f"{e.cite.split(',')[0]} et al., doi:{e.doi}). The phenotype score is not used, because it was "
+                "fitted on structural anomalies.")
+        return Calibrated(round(e.value, 3), round(e.low, 3), round(e.high, 3), group, round(e.value, 3),
+                          (round(e.low, 3), round(e.high, 3)), note, fixed=True)
+
     def calibrate(self, raw: float, group: str, evidence_cap: dict | None = None) -> Calibrated:
+        if group in SOFT_GROUPS:
+            return self._soft(group)
         g = group if group in self.groups else UNCLASSIFIED
         v = self.groups[g]
         delta = raw - self.ref[g] if self.phenotype_shift else 0.0

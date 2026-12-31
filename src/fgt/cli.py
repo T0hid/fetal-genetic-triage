@@ -45,9 +45,13 @@ def _fmt(res: dict) -> str:
         L.append(f"  About {res['test_pathway']['yield']['label']}. {ey['meaning']}")
     _gy = (f"average {ps['group_yield']:.0%}" if ps.get("group_yield_significant", True) else
            f"average not distinguishable from zero (p = {ps.get('group_p', '')})")
-    L.append(f"  Phenotype score (feeds the single-gene estimate, not a separate yield): {ps['probability']:.0%}"
-             f" (95% range {ps['low']:.0%} to {ps['high']:.0%}), group {ps['phenotype_group']}"
-             f" {_gy} ({ps['source']})")
+    if ps.get("fixed"):
+        L.append(f"  Single-gene cause, group {ps['phenotype_group']}: {ps['probability']:.0%}"
+                 f" (95% range {ps['low']:.0%} to {ps['high']:.0%}). {ps['note']}")
+    else:
+        L.append(f"  Phenotype score (feeds the single-gene estimate, not a separate yield): {ps['probability']:.0%}"
+                 f" (95% range {ps['low']:.0%} to {ps['high']:.0%}), group {ps['phenotype_group']}"
+                 f" {_gy} ({ps['source']})")
     if s["nongenetic_pattern"]:
         L.append(f"  low-yield pattern: {s['nongenetic_pattern']}")
     if pk["inheritance_share"]:
@@ -302,9 +306,9 @@ def main(argv=None) -> int:
          "placental_insufficiency": None if a.placental_insufficiency is None else a.placental_insufficiency == "yes",
          "nongenetic_cause": a.nongenetic_cause, "malformation_complex": a.malformation_complex})
     if a.phenopacket:
-        Path(a.phenopacket).write_text(json.dumps(res["phenopacket"], indent=2))
+        Path(a.phenopacket).write_text(json.dumps(res["phenopacket"], indent=2), encoding="utf-8")
     if a.gene_list:
-        Path(a.gene_list).write_text(gene_list_tsv(res["gene_list"]))
+        Path(a.gene_list).write_text(gene_list_tsv(res["gene_list"]), encoding="utf-8")
     if a.case_file:
         from .case.casefile import make_case_file
         from .case.manifest import CaseInputError
@@ -318,7 +322,7 @@ def main(argv=None) -> int:
             return 2
         Path(a.case_file).write_text(json.dumps(made, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if a.packet:
-        Path(a.packet).write_text(json.dumps({**res["referral_packet"], "phenopacket": res["phenopacket"]}, indent=2))
+        Path(a.packet).write_text(json.dumps({**res["referral_packet"], "phenopacket": res["phenopacket"]}, indent=2), encoding="utf-8")
     print(json.dumps(res, indent=2) if a.json else _fmt(res))
     return 0
 

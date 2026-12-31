@@ -60,32 +60,22 @@ def _norm_ctx(context: dict | None) -> Context:
 
 
 def _has_ancestor(kb: KB, hpos: list[str], label: str) -> bool:
-    try:
-        hid = kb.ont.id_for_label(label)
-    except KeyError:
-        return False
-    if not hid:
-        return False
+    hid = kb.ont.id_for_label(label)  # a label that HPO does not have is an error here, not a "no"
     return any(kb.ont.is_a(q, hid) for q in hpos)
 
 
-_CLINICAL_SOFT_MARKERS = frozenset({
-    "HP:0002190",  # Choroid plexus cyst (SMFM #57 soft marker; sits under CNS in HPO)
-    "HP:0011675",  # Echogenic intracardiac focus
-    "HP:0001195",  # Single umbilical artery
-    "HP:0010946",  # Fetal pyelectasis
-    "HP:0010943",  # Echogenic fetal bowel
-})
+def _structural(kb: KB, hpos: list[str], context: dict | None = None) -> list[str]:
+    """Findings that are not soft markers. A femur or humerus under the 1st centile is a skeletal finding, as in
+    the main test plan."""
+    centile = (context or {}).get("long_bone_centile")
+    very_short = centile is not None and centile < 1
+    return [q for q in hpos if q not in kb.minor_markers or (very_short and q in kb.short_long_bone)]
 
 
-def _is_soft_marker(kb: KB, q: str) -> bool:
-    return kb.is_soft_marker(q) or q in _CLINICAL_SOFT_MARKERS
-
-
-def _structural_systems(kb: KB, hpos: list[str]) -> set[str]:
+def _structural_systems(kb: KB, hpos: list[str], context: dict | None = None) -> set[str]:
     out = set()
-    for q in hpos:
-        if _is_soft_marker(kb, q) or q in kb.non_system:
+    for q in _structural(kb, hpos, context):
+        if q in kb.non_system:
             continue
         grp = kb.group_of(q)
         if grp:
@@ -107,7 +97,7 @@ class NeutralJurisdiction:
         cnv_prob: float | None = None,
         shares: dict | None = None,
     ) -> JurisdictionAssessment:
-        systems = sorted(_structural_systems(kb, present))
+        systems = sorted(_structural_systems(kb, present, context))
         if not present:
             return JurisdictionAssessment(
                 jurisdiction=self.code,
@@ -220,7 +210,7 @@ class UkNhsR21Jurisdiction:
                 provenance=["NHS England National Genomic Test Directory — Clinical Indication R21."],
             )
 
-        systems = _structural_systems(kb, present)
+        systems = _structural_systems(kb, present, context)
         met: list[str] = []
         grey: list[str] = []
         not_met: list[str] = []
@@ -231,7 +221,8 @@ class UkNhsR21Jurisdiction:
             met.append(f"Multiple structural anomalies across {len(systems)} organ systems ({', '.join(sorted(systems))}).")
 
         # 2. Suspected skeletal dysplasia (excluding placental insufficiency/FGR)
-        has_skel = _has_ancestor(kb, present, "Abnormality of the skeletal system")
+        structural = _structural(kb, present, context)  # soft markers do not meet a category
+        has_skel = _has_ancestor(kb, structural, "Abnormality of the skeletal system")
         if has_skel:
             met.append("Suspected skeletal dysplasia phenotype.")
             if ctx.placental_insufficiency:
@@ -242,13 +233,12 @@ class UkNhsR21Jurisdiction:
             met.append("Large/echogenic kidneys (verify normal bladder on scan per R21).")
 
         # 4. Major CNS anomaly (excluding isolated NTD)
-        has_cns = _has_ancestor(kb, present, "Abnormality of the nervous system")
+        has_cns = _has_ancestor(kb, structural, "Abnormality of the nervous system")
         has_ntd = _has_ancestor(kb, present, "Neural tube defect")
         if has_cns and not (has_ntd and len(present) == 1):
-            if len(present) == 1 and _has_ancestor(kb, present, "Mild ventriculomegaly"):
-                not_met.append("Isolated mild ventriculomegaly alone typically does not meet R21 major CNS criteria.")
-            else:
-                met.append("Major CNS anomaly (non-isolated-NTD; confirm clinical genetics MDT approval).")
+            met.append("Major CNS anomaly (non-isolated-NTD; confirm clinical genetics MDT approval).")
+        elif not structural and _has_ancestor(kb, present, "Mild fetal ventriculomegaly"):
+            not_met.append("Isolated mild ventriculomegaly alone typically does not meet R21 major CNS criteria.")
 
         # 5. Multiple fetal contractures (excluding isolated talipes)
         has_arthrogryposis = _has_ancestor(kb, present, "Arthrogryposis multiplex congenita") or _has_ancestor(kb, present, "Joint contracture")
@@ -364,8 +354,8 @@ class UsSmfmAcmgJurisdiction:
                 provenance=["ACMG Points to Consider (Monaghan et al., Genet Med 2020); SMFM / ISPD guidance."],
             )
 
-        systems = _structural_systems(kb, present)
-        specific_structural = [q for q in present if not _is_soft_marker(kb, q) and q not in kb.non_system]
+        systems = _structural_systems(kb, present, context)
+        specific_structural = [q for q in _structural(kb, present, context) if q not in kb.non_system]
         has_hydrops = _has_ancestor(kb, present, "Hydrops fetalis")
         met: list[str] = []
         grey: list[str] = []

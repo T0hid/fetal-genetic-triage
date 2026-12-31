@@ -6,6 +6,7 @@ frozen test split. Nothing is chosen on the test split.
     export FGT_LLM_API_KEY=...            never on the command line
     python validation/compare_readers.py tune OUT.json [--models a,b,c] [--cache FOLDER]
     python validation/compare_readers.py test OUT.json TEST.json [--cache FOLDER]
+    python validation/compare_readers.py rules tune|test [OUT.json]     rules alone, offline, no key needed
 
 The reports are excerpts of published articles, so no patient text is sent. Before tuning, each model is checked
 against OpenRouter's public list of endpoints: a model without a provider that stores nothing is left out,
@@ -63,6 +64,13 @@ def score(reader, reports: list[dict], kb) -> dict:
             "reports_with_a_failed_call": failed}
 
 
+def age_check(reader, reports: list[dict]) -> dict:
+    """How often the gestational age read from the text is within half a week of the labelled one."""
+    rows = [(r["ga"], reader.extract(r["text"]).ga_weeks) for r in reports if r.get("ga") is not None]
+    return {"reports_with_an_age": len(rows), "within_half_a_week": sum(b is not None and abs(a - b) <= 0.5 for a, b in rows),
+            "not_read": sum(b is None for _, b in rows)}
+
+
 def readers(models: list[str], kb, cache: Path | None) -> dict:
     client = {m: LLMClient(URL, m, cache_dir=cache) for m in models}
     out: dict = {"rules": RuleExtractor(kb)}
@@ -91,7 +99,20 @@ def main() -> None:
     e.add_argument("out", type=Path)
     for p in (t, e):
         p.add_argument("--cache", type=Path)
+    r = sub.add_parser("rules")
+    r.add_argument("split", choices=("tune", "test"))
+    r.add_argument("out", type=Path, nargs="?")
     a = ap.parse_args()
+    if a.step == "rules":
+        kb = build_kb()
+        reader = RuleExtractor(kb)
+        result = {"date": dt.date.today().isoformat(), "split": a.split, "rules": score(reader, load(a.split), kb),
+                  "gestational_age": age_check(reader, load(a.split)),
+                  "caution": "Reference labels were written by Claude, not by a clinician."}
+        if a.out:
+            a.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(result, indent=2))
+        return
     if not os.environ.get("FGT_LLM_API_KEY"):
         raise SystemExit("Set FGT_LLM_API_KEY first")
     kb = build_kb()

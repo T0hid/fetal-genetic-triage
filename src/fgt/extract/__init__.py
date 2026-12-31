@@ -54,6 +54,7 @@ class Extraction:
     ga_weeks: float | None = None
     extractor: str = "rules"
     warnings: list[str] = field(default_factory=list)
+    elsewhere: list[str] = field(default_factory=list)  # terms the text puts in a relative or an earlier pregnancy
 
     def present(self) -> list[str]:
         return [f.hpo_id for f in self.findings if f.status == "present"]

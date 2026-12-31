@@ -27,6 +27,11 @@
     "malone2005": {"cite": "Malone FD, et al. (FASTER trial). Obstet Gynecol 2005;106:288-294. First-trimester septated cystic hygroma, 132 cases.", "doi": "10.1097/01.AOG.0000173318.54978.1f"},
     "brumfield1996": {"cite": "Brumfield CG, et al. Obstet Gynecol 1996;88:979-982. Second-trimester cystic hygroma, 14 to 22 weeks, 55 karyotyped.", "doi": "10.1016/s0029-7844(96)00358-4"},
     "ayhan2024": {"cite": "Ayhan I, et al. Pediatr Cardiol 2024;45:1036-1047. Atrioventricular septal defect, 190 fetuses (131 karyotyped).", "doi": "10.1007/s00246-024-03477-x"},
+    "zeng2025": {"cite": "Zeng Z, et al. Hum Genomics 2025. Trio exome after normal routine tests, single centre, 316 fetuses, 54 with a soft marker only.", "doi": "10.1186/s40246-025-00745-6"},
+    "smfm57": {"cite": "Society for Maternal-Fetal Medicine; Prabhu M, et al. Consult Series #57: isolated soft ultrasound markers for aneuploidy in the second trimester. Am J Obstet Gynecol 2021;225:B2-B15.", "doi": "10.1016/j.ajog.2021.06.079"},
+    "karaman2021": {"cite": "Karaman B, et al. J Ist Faculty Med 2021;84:186-191. Holoprosencephaly, 127 antenatal cases, all karyotyped.", "doi": "10.26650/IUITFD.2020.0071"},
+    "nitzsche2021": {"cite": "Nitzsche K, et al. Sci Rep 2021;11. Exomphalos (omphalocele), single centre, 34 fetuses karyotyped.", "doi": "10.1038/s41598-021-88245-0"},
+    "meng2022": {"cite": "Meng X, Jiang L. BMC Pregnancy Childbirth 2022;22:50. Congenital gastrointestinal obstruction, 240 fetuses karyotyped, 132 with duodenal obstruction.", "doi": "10.1186/s12884-022-04401-y"},
     "gil2017": {"cite": "Gil MM, et al. Ultrasound Obstet Gynecol 2017;50:302-314. Meta-analysis of cell-free DNA screening.", "doi": "10.1002/uog.17484"},
     "shreeve2024": {"cite": "Shreeve N, et al. Ultrasound Obstet Gynecol 2024. Meta-analysis, genome sequencing over QF-PCR/CMA and exome.", "doi": "10.1002/uog.27491"},
     "ranzcog2024": {"cite": "RANZCOG. Screening and diagnosis of fetal structural anomalies and chromosome conditions (C-Obs 35). Clinical Guideline, version 3.0, approved October 2024. Replaces C-Obs 35, C-Obs 59 and C-Obs 60.", "url": "https://ranzcog.edu.au"},
@@ -159,6 +164,21 @@
     "Gastrointestinal": {"aneuploidy": [], "cnv": [], "monogenic": [{"src": "mellis2022", "value": 0.02, "ci": [0.0, 0.08], "n": 60}]},
     "Respiratory/Chest": {"aneuploidy": [], "cnv": [], "monogenic": [{"src": "mellis2022", "value": 0.0, "ci": [0.0, 0.07], "n": 38}]},
     "Abdominal wall": {"aneuploidy": [], "cnv": [], "monogenic": [{"src": "mellis2022", "value": 0.0, "ci": [0.0, 0.31], "n": 7}]},
+    "Isolated soft marker": {
+      "aneuploidy": [],
+      "cnv": [{"src": "mastromoro2022b", "x": 78, "n": 3633, "note": "one isolated soft marker, microarray over karyotype"}],
+      "monogenic": [{"src": "zeng2025", "x": 0, "n": 14, "note": "soft markers other than short femur, one centre; 7 of the 14 had increased nuchal translucency"}]
+    },
+    "Several soft markers": {
+      "aneuploidy": [],
+      "cnv": [{"src": "mastromoro2022b", "x": 22, "n": 639, "note": "two or more soft markers and no structural anomaly, microarray over karyotype"}],
+      "monogenic": [{"src": "zeng2025", "x": 0, "n": 14, "note": "soft markers other than short femur, one centre; 7 of the 14 had increased nuchal translucency and 2 had several markers"}]
+    },
+    "Short femur or humerus only": {
+      "aneuploidy": [],
+      "cnv": [{"src": "mastromoro2022b", "x": 11, "n": 187, "note": "isolated short femur, microarray over karyotype"}],
+      "monogenic": [{"src": "zeng2025", "x": 8, "n": 40, "note": "short femur only, one centre, cases referred for exome after normal routine tests, so an ordinary short femur is less likely to have a single-gene cause"}]
+    },
     "Unclassified": {
       "aneuploidy": [],
       "cnv": [],
@@ -184,7 +204,15 @@
     {"label": "Cystic hygroma", "cause": "aneuploidy", "src": "brumfield1996", "x": 42, "n": 55, "ga_min": 14,
      "note": "cystic hygroma at 14 to 22 weeks: 76% abnormal karyotype (septated 85%, nonseptated 56%); one centre, 1990 to 1995, before NIPT"},
     {"label": "Atrioventricular canal defect", "cause": "aneuploidy", "src": "ayhan2024", "x": 98, "n": 131,
-     "note": "prenatal atrioventricular septal defect: 75% abnormal karyotype among those tested"}
+     "note": "prenatal atrioventricular septal defect: 75% abnormal karyotype among those tested"},
+    {"label": "Holoprosencephaly", "cause": "aneuploidy", "src": "karaman2021", "x": 51, "n": 127,
+     "note": "antenatal holoprosencephaly: trisomy 13 in 38, trisomy 18 in 8, triploidy in 5 (all abnormal karyotypes together: 64 of 127); one centre, not split by isolated cases"},
+    {"label": "Omphalocele", "cause": "aneuploidy", "src": "nitzsche2021", "x": 1, "n": 12, "alone": true,
+     "note": "omphalocele and no other anomaly: 1 of 12 had an abnormal karyotype (trisomy 21); one centre, very small"},
+    {"label": "Omphalocele", "cause": "aneuploidy", "src": "nitzsche2021", "x": 15, "n": 22, "alone": false,
+     "note": "omphalocele with other anomalies: 15 of 22 had an abnormal karyotype, mostly trisomy 18; one centre, small"},
+    {"label": "Duodenal atresia", "cause": "aneuploidy", "src": "meng2022", "x": 28, "n": 132,
+     "note": "duodenal stenosis or atresia: trisomy 21 in 27 and 47,XXY in 1; a second centre found trisomy 21 in 10 of 43 (Wu 2022, doi:10.3389/fped.2022.918130)"}
   ],
   "panel_groups": {
     "Skeletal": {"why": "Most diagnoses fall in a known set of skeletal dysplasia genes (32 of 37 diagnosed short-long-bone cases were skeletal dysplasias).", "src": "mone2023"},
@@ -201,6 +229,19 @@
     "labels": ["Echogenic fetal bowel", "Mild fetal ventriculomegaly", "Aberrant right subclavian artery",
                "Fetal pyelectasis", "Bilateral fetal pyelectasis", "Dilatation of the renal pelvis",
                "Short femur", "Short fetal femur length", "Short humerus", "Short fetal humerus length",
-               "Thickened nuchal skin fold", "Hypoplasia of the nasal bone"]
+               "Thickened nuchal skin fold", "Hypoplasia of the nasal bone"],
+    "also": {
+      "src": "smfm57",
+      "comment": "Named as soft markers by SMFM Consult 57, but HPO does not list these terms under 'Fetal ultrasound soft marker'.",
+      "labels": ["Choroid plexus cyst", "Echogenic intracardiac focus", "Single umbilical artery",
+                 "Absent fetal nasal bone", "Aplasia of the nasal bone", "Hypoplasia of fetal nasal bone",
+                 "Hypoplastic fetal nasal bone"]
+    },
+    "left_out": {
+      "comment": "HPO lists it as a soft marker, neither guideline does. A stomach that is not seen can mean oesophageal atresia.",
+      "labels": ["Absence of stomach bubble on fetal sonography"]
+    },
+    "short_long_bone": ["Short femur", "Short fetal femur length", "Short humerus", "Short fetal humerus length"],
+    "severe_centile": 1
   }
 }
