@@ -25,14 +25,20 @@ Also performs:
     GA bucket, isolated vs multisystem, seen vs unseen, inheritance, eligibility).
   - Unmatched inputs, missing genes, ties, abstentions, and full-cohort vs conditional denominators.
 
+Needs three files that are not in this repository, because they hold the raw output of other groups' tools:
+`exomiser_official_holdout.json`, `lirical_official_holdout.json` and `phen2gene_holdout.json`. Give their folder with
+`--caches FOLDER` or the environment variable FGT_TOOL_CACHES. Without either, the paper folder beside this repository is tried.
+
 Outputs:
   - `results/comparator_benchmark_v3.json`
 """
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import math
+import os
 import random
 import sys
 import time
@@ -52,6 +58,19 @@ from fgt.multimodal import MultiModalFetalEngine  # noqa: E402
 from fgt.pp4 import cluster_bootstrap_interval_lr  # noqa: E402
 from fgt.score import Scorer  # noqa: E402
 from fgt.skeletal_atlas import SkeletalLimbAtlasAdapter  # noqa: E402
+
+
+PAPER_CACHES = ROOT.parent / "2_paper_materials_and_benchmarks" / "data_and_manifests" / "official_tool_caches"
+CACHE_FILES = ("exomiser_official_holdout.json", "lirical_official_holdout.json", "phen2gene_holdout.json")
+
+
+def tool_outputs(folder: Path) -> list:
+    """The saved output of Exomiser, LIRICAL and Phen2Gene on the holdout, or a clear stop when it is not there."""
+    missing = [name for name in CACHE_FILES if not (folder / name).is_file()]
+    if missing:
+        raise SystemExit(f"Not found in {folder}: {', '.join(missing)}.\nThese files are not in the repository. "
+                         "Give their folder with --caches FOLDER or FGT_TOOL_CACHES.")
+    return [json.loads((folder / name).read_text(encoding="utf-8")) for name in CACHE_FILES]
 
 
 def _det_seed(salt: str, key: str) -> int:
@@ -149,6 +168,10 @@ def _summ_ranks(ranks: list[int]) -> dict:
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(description="Compare FetalPP4 with other tools on the frozen holdout.")
+    ap.add_argument("--caches", type=Path, default=Path(os.environ.get("FGT_TOOL_CACHES") or PAPER_CACHES),
+                    help="folder with the saved output of Exomiser, LIRICAL and Phen2Gene")
+    exo_raw, lir_raw, p2g_raw = tool_outputs(ap.parse_args().caches)
     t0 = time.time()
     h_path = ROOT / "validation" / "option1_holdout_cases.json"
     sha_expected = (ROOT / "validation" / "option1_holdout_cases.sha256").read_text(encoding="utf-8").split()[0]
@@ -158,12 +181,6 @@ def main() -> int:
     hold_all = json.loads(h_path.read_text(encoding="utf-8"))["cases"]
     hold_diag = [c for c in hold_all if c["category"] == "Diagnostic"]
     hold_neg = [c for c in hold_all if c["category"] == "Negative"]
-
-    # Locate official external tool caches
-    cache_dir = ROOT.parent / "2_paper_materials_and_benchmarks" / "data_and_manifests" / "official_tool_caches"
-    exo_raw = json.loads((cache_dir / "exomiser_official_holdout.json").read_text(encoding="utf-8"))
-    lir_raw = json.loads((cache_dir / "lirical_official_holdout.json").read_text(encoding="utf-8"))
-    p2g_raw = json.loads((cache_dir / "phen2gene_holdout.json").read_text(encoding="utf-8"))
 
     cal_v3 = json.loads((ROOT / "data" / "dev" / "pp4_v2_calibration_v3.json").read_text(encoding="utf-8"))["models"]
     cal_hist = json.loads((ROOT / "data" / "dev" / "pp4_v2_calibration.json").read_text(encoding="utf-8"))

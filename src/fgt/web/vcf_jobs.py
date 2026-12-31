@@ -6,7 +6,6 @@ State is kept on disk, so every server process sees the same analyses.
 """
 from __future__ import annotations
 
-import fcntl
 import json
 import logging
 import os
@@ -22,19 +21,30 @@ from pathlib import Path
 from typing import Any
 
 from ..case.manifest import CaseInputError
+from .locks import lock, unlock
 
 log = logging.getLogger(__name__)
 
 KEEP_SECONDS = 2 * 60 * 60
 MAX_OPEN = 20
 ACTIVE = ("queued", "running")
+RETRIES = 40   # Windows refuses to replace or open a file for the moment that another thread has it open
+
+
+def _patiently(action: Callable[[], Any]) -> Any:
+    for _ in range(RETRIES):
+        with suppress(PermissionError):
+            return action()
+        time.sleep(0.05)
+    return action()
 
 
 class JobStore:
     def __init__(self, root: str = ""):
-        self.root = Path(root) if root else Path(tempfile.gettempdir()) / f"fgt-vcf-{os.getuid()}"
+        user = os.getuid() if hasattr(os, "getuid") else None  # Windows has none, and its temp folder is per user
+        self.root = Path(root) if root else Path(tempfile.gettempdir()) / f"fgt-vcf-{'jobs' if user is None else user}"
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if self.root.stat().st_uid != os.getuid():
+        if user is not None and self.root.stat().st_uid != user:
             raise RuntimeError("The VCF work folder belongs to another user")
         self.root.chmod(0o700)
         self.purge()
@@ -57,22 +67,23 @@ class JobStore:
         return path if (path / "state.json").is_file() else None
 
     def read(self, job_id: str) -> dict[str, Any]:
-        status = json.loads((self.root / job_id / "state.json").read_text(encoding="utf-8"))
+        status = self._status(job_id)
         if status["state"] in ACTIVE and not self._is_held(job_id):
-            status = json.loads((self.root / job_id / "state.json").read_text(encoding="utf-8"))
+            status = self._status(job_id)
             if status["state"] in ACTIVE:
                 return {"state": "failed", "error": "The server restarted during the analysis. Please start again."}
         return status
 
     def start(self, job_id: str, work: Callable[[Path], None]) -> None:
         """Run `work` on the job folder in the background. One analysis runs at a time on the server."""
-        held = open(self.root / job_id / "job.lock", "w")
+        held = open(self.root / job_id / "job.lock", "a")
         try:
-            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            lock(held)
         except BlockingIOError as exc:
             held.close()
             raise CaseInputError("This analysis has already started") from exc
         if self._state(job_id) != "open":
+            unlock(held)
             held.close()
             raise CaseInputError("This analysis has already started")
         self._write(job_id, {"state": "queued"})
@@ -93,10 +104,13 @@ class JobStore:
         folder = self.root / job_id
         with held:
             try:
-                with open(self.root / "run.lock", "w") as turn:
-                    fcntl.flock(turn, fcntl.LOCK_EX)
-                    self._write(job_id, {"state": "running"})
-                    work(folder)
+                with open(self.root / "run.lock", "a") as turn:
+                    lock(turn, wait=True)
+                    try:
+                        self._write(job_id, {"state": "running"})
+                        work(folder)
+                    finally:
+                        unlock(turn)
                 outcome = {"state": "done"}
             except CaseInputError as exc:
                 outcome = {"state": "failed", "error": str(exc)}
@@ -105,6 +119,7 @@ class JobStore:
                 outcome = {"state": "failed", "error": "The analysis stopped because of a server error."}
             shutil.rmtree(folder / "files", ignore_errors=True)
             self._write(job_id, outcome)
+            unlock(held)
         self._purge_later()
 
     def _purge_later(self) -> None:
@@ -112,19 +127,24 @@ class JobStore:
         timer.daemon = True
         timer.start()
 
+    def _status(self, job_id: str) -> dict[str, Any]:
+        path = self.root / job_id / "state.json"
+        return json.loads(_patiently(lambda: path.read_text(encoding="utf-8")))
+
     def _state(self, job_id: str) -> str:
-        return json.loads((self.root / job_id / "state.json").read_text(encoding="utf-8"))["state"]
+        return self._status(job_id)["state"]
 
     def _write(self, job_id: str, status: dict[str, Any]) -> None:
         target = self.root / job_id / "state.json"
         part = target.with_suffix(".part")
         part.write_text(json.dumps(status), encoding="utf-8")
-        part.replace(target)
+        _patiently(lambda: part.replace(target))
 
     def _is_held(self, job_id: str) -> bool:
         try:
-            with open(self.root / job_id / "job.lock") as fh:
-                fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            with open(self.root / job_id / "job.lock", "r+") as fh:
+                lock(fh)
+                unlock(fh)
                 return False
         except FileNotFoundError:
             return False

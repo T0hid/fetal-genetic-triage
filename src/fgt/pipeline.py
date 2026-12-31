@@ -77,9 +77,14 @@ class Triage:
                   cfdna_low_risk=False, context: dict | None = None, ga_weeks: float | None = None,
                   cardiac_protocol: str | None = None, first_trimester_scan: bool = False,
                   jurisdiction: str | None = None) -> dict:
-        present, absent, uncertain = list(present), list(absent), list(uncertain)
+        seen = list(present)
+        # position, cord and placenta terms stay in the findings but are no reason to test
+        present = [q for q in seen if q not in self.kb.not_an_anomaly]
+        absent, uncertain = list(absent), [q for q in uncertain if q not in self.kb.not_an_anomaly]
+        very_short = (context or {}).get("long_bone_centile")
+        very_short = very_short is not None and very_short < self.pathway.ev["soft_markers"]["severe_centile"]
         if not present:
-            path = self.pathway.run({}, {}, [], definite=[])
+            path = self.pathway.run({}, {}, [], definite=[], set_aside=seen)
             return {"score": {"systems": [], "drivers": [], "gene_ranking": [], "virtual_panel": [],
                               "inheritance_share": {}, "nongenetic_pattern": None},
                     "likelihood": None, "recommendation": None, "test_pathway": path,
@@ -90,7 +95,7 @@ class Triage:
         s = self.scorer.score(present, absent, uncertain,
                               candidate_genes=candidate_genes, ga_weeks=ga_weeks,
                               cardiac_protocol=cardiac_protocol,
-                              first_trimester_scan=first_trimester_scan)
+                              first_trimester_scan=first_trimester_scan, very_short_bone=very_short)
         c = self.calibrator.calibrate(s.raw, s.group, s.evidence_cap)
         cand = None
         if candidate_genes:
@@ -109,7 +114,7 @@ class Triage:
 
         def answer_for(p, a, u):
             s2 = self.scorer.score(p, a, u, ga_weeks=ga_weeks, cardiac_protocol=cardiac_protocol,
-                                   first_trimester_scan=first_trimester_scan)
+                                   first_trimester_scan=first_trimester_scan, very_short_bone=very_short)
             c2 = self.calibrator.calibrate(s2.raw, s2.group, s2.evidence_cap)
             t2 = self.pathway.run(asdict(s2), asdict(c2), p + u, cma_done, cfdna_low_risk, context, definite=p,
                                   ga_weeks=ga_weeks)
@@ -118,7 +123,7 @@ class Triage:
         P, A, U = list(present), list(absent), list(uncertain)
         changes = decision.what_changes(answer_for, word, P, A, U, look["items"], self.kb.ont.label) if P or U else []
         path["decision"] = decision.assess(path["monogenic"], word, changes, len(P) + len(U), s.nongenetic_pattern,
-                                           CONSIDER, SEQUENCE) if P or U else None
+                                           CONSIDER, SEQUENCE, path.get("rule")) if P or U else None
         jur_code = jurisdiction or self.jurisdiction
         jur_out = evaluate_jurisdiction(
             jur_code, self.kb, list(present), cma_done=cma_done, context=context, ga_weeks=ga_weeks,
@@ -129,7 +134,7 @@ class Triage:
         return {"score": sd, "likelihood": cd, "recommendation": r, "test_pathway": path,
                 "jurisdiction_assessment": jur_out,
                 "candidate_genes": cand, "next_look": look,
-                "gene_list": build_gene_list(self.engine, present, absent, uncertain, ga_weeks, cardiac_protocol, path),
+                "gene_list": build_gene_list(self.engine, seen, absent, uncertain, ga_weeks, cardiac_protocol, path),
                 "scan_context": {"ga_weeks": ga_weeks, "cardiac_protocol": cardiac_protocol,
                                  "strategy": strategy}}
 

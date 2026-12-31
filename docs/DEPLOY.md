@@ -13,7 +13,7 @@ Not validated on patient data and not registered as a medical device. These note
 Do this once. It needs a 64-bit Linux server, the web app running as a systemd service, and 40 GB of free disk.
 
 1. Update the project folder (step 1 above).
-2. Run `bash scripts/setup_vcf.sh` as your normal user. It installs VEP, downloads the GRCh37 reference data, tests them, and restarts the service. If the connection drops, run it again.
+2. Run `bash scripts/setup_vcf.sh` as your normal user. It installs VEP, downloads the GRCh37 reference data and ClinVar, tests them, and restarts the service. If the connection drops, run it again. If VCF analysis is already set up, run it once more: earlier versions of the script did not turn ClinVar on.
 3. Open the site and choose VCF analysis.
 
 To require a code before uploads, put it in front of the command: `FGT_VCF_ACCESS_CODE=your-code bash scripts/setup_vcf.sh`. Without one, anyone who can open the site can upload.
@@ -83,14 +83,14 @@ sudo systemctl restart fetal_triage
 | `FGT_VCF_WORK_DIR` | system temp folder | Private folder for uploads and results while they exist. |
 | `FGT_GENOME_BUILD`, `FGT_REFERENCE_FASTA` | unset | `GRCh37` or `GRCh38`, and the matching FASTA with its `.fai` index. Needed for VCF analysis. |
 | `FGT_VEP_COMMAND`, `FGT_VEP_CACHE`, `FGT_VEP_CACHE_VERSION`, `FGT_VEP_FORKS` | `vep`, unset, unset, `1` | Local Ensembl VEP and its offline cache. The Docker image does not include VEP. |
-| `FGT_CLINVAR_VCF` | unset | Optional indexed ClinVar VCF for the same build. |
+| `FGT_CLINVAR_VCF` | unset | Indexed ClinVar VCF for the same build. `scripts/setup_vcf.sh` sets it. Without it, a known disease-causing variant gets no special treatment. To take a newer release, delete `fgt-vcf-data/clinvar` and run the script again. |
 | `FGT_HOST`, `FGT_PORT` | `127.0.0.1`, `8000` | `0.0.0.0` inside the container. |
 
 The page footer always shows the reading mode: "Reports are read on this server only", the local model name, or "Rules on this server, AI reading optional" when a remote endpoint is allowed. In that last mode a report is sent only when the user ticks AI reading for it. The API behaves the same way: without `"allow_remote": true` the text stays on the server.
 
 ## 4. Adding a local LLM
 
-Rules alone found 36% of findings in published case reports; rules plus two LLMs found 60% (test split, `docs/accuracy_improvements.md`). For real reports the models must run locally:
+Rules alone found 36% of findings in published case reports (38% after the changes of December 2026); rules plus two LLMs found 60% (test split, `docs/accuracy_improvements.md`). For real reports the models must run locally:
 
 1. Uncomment the `ollama` service and the two `FGT_LLM_*` lines in `compose.yaml`.
 2. `docker compose up -d`, then pull the models you have checked the licence for (see the Models table in `SOURCES.md`).

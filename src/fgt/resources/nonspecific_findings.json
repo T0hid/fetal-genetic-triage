@@ -1,4 +1,8 @@
 {
  "comment": "Findings whose usual cause is not Mendelian, so their frequency in Mendelian disease annotations overstates how specific they are. Their 'hallmark' (specificity) is set to the catalogue mean, so they add no specificity bonus; disease fit is unchanged. Evidence for fetal growth restriction: incremental exome yield 4% (95% CI -5 to 12) in isolated FGR with placental insufficiency and 30% when other anomalies are present (Mone et al., Am J Obstet Gynecol 2023, doi:10.1016/j.ajog.2022.09.045); 12% (7 to 18) in isolated FGR (Pauta et al., Prenat Diagn 2023, doi:10.1002/pd.6339). By label; descendants included.",
- "labels": ["Intrauterine growth retardation", "Decreased fetal abdominal circumference"]
+ "labels": ["Intrauterine growth retardation", "Decreased fetal abdominal circumference"],
+ "not_a_fetal_anomaly": {
+  "comment": "Position, cord and placenta terms. HPO lists them as findings, so a normal scan of a breech baby counted as an abnormality. They stay in the list of findings but do not count towards the test plan. For clinical review.",
+  "labels": ["Breech presentation", "Nuchal cord", "Placenta previa", "Velamentous cord insertion", "Marginal umbilical cord insertion", "Premature birth"]
+ }
 }

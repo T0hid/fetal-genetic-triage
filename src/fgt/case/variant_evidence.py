@@ -37,6 +37,7 @@ ORIGINS = {
     "one_unresolved": "one altered copy, origin not known",
 }
 EFFECTS = {"stops": "predicted to stop the gene from working", "changes": "changes the protein"}
+RNA_EFFECT = "changes the RNA that the gene makes (counted as for a protein change)"
 
 
 def model_pattern(model: dict[str, Any], audits: dict[str, AlleleAudit], gene: str) -> tuple[str, str] | None:
@@ -63,6 +64,10 @@ def model_pattern(model: dict[str, Any], audits: dict[str, AlleleAudit], gene: s
         name = "one_unresolved"
     impacts = [audits[k].effects[gene].impact for k in model["alleles"] if gene in audits[k].effects]
     return name, "stops" if "HIGH" in impacts else "changes"
+
+
+def _is_rna(model: dict[str, Any], audits: dict[str, AlleleAudit], gene: str) -> bool:
+    return all(audits[k].effects[gene].biotype != "protein_coding" for k in model["alleles"] if gene in audits[k].effects)
 
 
 def load_evidence(data_dir: Path) -> tuple[dict | None, str]:
@@ -93,6 +98,7 @@ def gene_evidence(candidate: CandidateGene, audits: dict[str, AlleleAudit], evid
         origin, effect = pattern
         ratio = evidence["ratios"][origin][effect]
         if best is None or ratio > best["ratio"]:
+            words = RNA_EFFECT if effect == "changes" and _is_rna(model, audits, candidate.gene) else EFFECTS[effect]
             best = {"pattern": f"{origin}/{effect}", "added_to_score": round(evidence["share_of_log_ratio"] * math.log(ratio), 4), "ratio": ratio,
-                    "text": f"{ORIGINS[origin][0].upper()}{ORIGINS[origin][1:]}; {EFFECTS[effect]}."}
+                    "text": f"{ORIGINS[origin][0].upper()}{ORIGINS[origin][1:]}; {words}."}
     return best or neutral

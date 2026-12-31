@@ -117,7 +117,7 @@ class LLMClient:
                                              user]).encode()).hexdigest()[:24]
             cache = self.cache_dir / f"{key}.json"
             if cache.exists():
-                return _parse_json(json.loads(cache.read_text())["content"])
+                return _parse_json(json.loads(cache.read_text(encoding="utf-8"))["content"])
         body = {"model": self.model, "max_tokens": self.max_tokens,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 **self.extra_body}
@@ -151,7 +151,7 @@ class LLMClient:
         out = _parse_json(content)
         if cache:
             cache.parent.mkdir(parents=True, exist_ok=True)
-            cache.write_text(json.dumps({"model": self.model, "content": content}))
+            cache.write_text(json.dumps({"model": self.model, "content": content}), encoding="utf-8")
         return out
 
     def __repr__(self):  # never show the key

@@ -96,9 +96,10 @@ class ClinVarAssertion:
     review_status: str
     stars: int
     conditions: str | None
+    genes: tuple[str, ...] = ()  # symbols ClinVar gives for the allele
 
     def to_dict(self) -> dict:
-        return {k: v for k, v in self.__dict__.items() if v is not None}
+        return {k: list(v) if isinstance(v, tuple) else v for k, v in self.__dict__.items() if v not in (None, ())}
 
 
 @dataclass
@@ -133,6 +134,8 @@ def _frequencies(entry: dict, key: str) -> dict[str, float]:
 
 
 def _info_text(rec: pysam.VariantRecord, name: str) -> str | None:
+    if name not in rec.header.info:
+        return None
     value = rec.info.get(name)
     if isinstance(value, tuple):
         return ",".join(map(str, value))
@@ -243,6 +246,7 @@ class Annotator:
             if significance is None:
                 continue
             status = _info_text(rec, "CLNREVSTAT") or ""
+            genes = tuple(g.split(":")[0].upper() for g in (_info_text(rec, "GENEINFO") or "").split("|") if g)
             return ClinVarAssertion(rec.id, significance, status, CLINVAR_STARS.get(status, 0),
-                                    _info_text(rec, "CLNDN"))
+                                    _info_text(rec, "CLNDN"), genes)
         return None

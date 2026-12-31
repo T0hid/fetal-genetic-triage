@@ -35,6 +35,7 @@ from dataclasses import asdict, dataclass, field
 from .kb import load_resource
 from . import decision
 from .msac import PICO_URL, Context, MsacCheck
+from .score import ONE_SOFT_MARKER, SHORT_BONE_ONLY, SOFT_MARKERS
 
 LO, HI = 0.002, 0.98
 Z = 1.96
@@ -52,6 +53,16 @@ PLAIN = {
     "cma": "Chromosomal microarray",
     "panel": "Targeted gene panel",
     "exome": "Trio exome (or genome) sequencing",
+}
+
+
+RULE = {  # groups whose answer follows the guidelines and not the figure
+    ONE_SOFT_MARKER: "Only a soft marker was found. The answer follows the guidelines, because there is too little "
+                     "published evidence for a figure.",
+    SOFT_MARKERS: "Only soft markers were found. The answer follows the guidelines, because there is too little "
+                  "published evidence for a figure.",
+    SHORT_BONE_ONLY: "A short femur or humerus is the only sign of a skeletal problem. The answer depends on how short "
+                     "it is.",
 }
 
 
@@ -203,8 +214,7 @@ class PathwayModel:
         self.cnv_hallmarks = [(hid, h) for hid, h in ((kb.ont.id_for_label(h["label"]), h)
                                                       for h in self.ev.get("cnv_hallmark_findings", [])) if hid]
         self.mellis = kb.mellis["groups"]
-        sm = self.ev["soft_markers"]
-        self.soft_markers = {hid for hid in (kb.ont.id_for_label(x) for x in sm["labels"]) if hid}
+        self.soft_markers = kb.minor_markers
         self.msac = MsacCheck(kb, self.soft_markers)
 
     def _ests(self, items) -> list[Estimate]:
@@ -214,11 +224,15 @@ class PathwayModel:
         """Finding with its own chromosome-abnormality rate. An entry may be limited to a gestation
         window (ga_min inclusive, ga_max exclusive). When the gestation is not stated, entries with a
         window still apply only through their ga_max form (the lower, first-trimester figure), and the
-        step says so."""
+        step says so. An entry may also be limited to the finding on its own ("alone": true) or together
+        with others ("alone": false). Soft markers count as others here, position and placenta terms do not."""
         best = None
         for q in present:
             anc = self.kb.ont.ancestors(q)
             for hid, h in self.hallmarks:
+                if "alone" in h and h["alone"] != all(
+                        p in self.kb.not_an_anomaly or hid in self.kb.ont.ancestors(p) or p in anc for p in present):
+                    continue
                 if ga_weeks is None:
                     in_window = "ga_min" not in h
                 else:
@@ -231,13 +245,17 @@ class PathwayModel:
 
     def run(self, score: dict, likelihood: dict, present: list[str], cma_done: bool = False,
             cfdna_low_risk: bool = False, context: dict | None = None,
-            definite: list[str] | None = None, ga_weeks: float | None = None) -> dict:
+            definite: list[str] | None = None, ga_weeks: float | None = None, set_aside: list[str] = ()) -> dict:
         # Only definite findings can trigger a finding-specific rate or a test.
         if definite is not None:
             present = definite
         if not present:
             reason = ("No abnormal finding is marked present. Check the report and the HPO terms. "
                       "No yield, test order or funding assessment can be given.")
+            if set_aside:
+                names = ", ".join(decision.in_sentence(self.kb.ont.label(q)) for q in set_aside)
+                reason = (f"The only finding marked present ({names}) is about position, cord, placenta or birth, not a "
+                          "fetal anomaly. No yield, test order or funding assessment can be given.")
             return {"withheld": True, "answer": {"word": "Review required", "reason": reason, "tone": "maybe"},
                     "summary": reason, "steps": [], "decision": None, "msac": None, "funded": None,
                     "monogenic": None, "yield": None, "shares": None, "limits": [reason]}
@@ -321,7 +339,8 @@ class PathwayModel:
         monogenic = {
             "probability": m, "low": m_lo, "high": m_hi, "group_combined": mono.value,
             "phenotype_shift_logit": round(shift, 3), "group_n": group_n,
-            "how": ("Combined published exome yield for this group, moved up or down by how well the "
+            "how": (likelihood["note"] if likelihood.get("fixed") else
+                    "Combined published exome yield for this group, moved up or down by how well the "
                     "findings fit known single-gene conditions (the calibrated score)."),
             "note": m_note,
         }
@@ -363,7 +382,7 @@ class PathwayModel:
         panel = {"suggested": focus, "reason": panel_reason, "top_share": round(top_share, 3),
                  "genes_tier1": tier1 if focus else [], "sources": panel_src}
 
-        soft_only = bool(present) and all(q in self.soft_markers for q in present)
+        soft_only = bool(present) and all(q in self.soft_markers for q in present) and g != "Skeletal"
         steps = self._steps(a, an, c, cnv, m, focus, panel, cma_done, cfdna_low_risk, hall, a_reason, g,
                             soft_only, (m_lo, m_hi, group_n) if insufficient else None)
         seq = [s for s in sorted(steps, key=lambda s: s.order) if s.order > 0]
@@ -408,8 +427,8 @@ class PathwayModel:
             "and published rates depend on whether cell-free DNA screening was done first.",
             "Not yet calibrated on real referral cases. Calibration with a partner centre is planned.",
         ]
-        yld = self._yield(shares, c, m, cma_done)
-        answer = self._answer(steps, yld, m, cma_done)
+        yld = self._yield(shares, c, m, cma_done, g, cfdna_low_risk)
+        answer = self._answer(steps, yld, m, cma_done, g)
         if insufficient:
             lo, hi = ((m_lo, m_hi) if cma_done else (c + (1 - c) * m_lo, c + (1 - c) * m_hi))
             yld["label"] = f"{lo:.0%} to {hi:.0%}"
@@ -440,13 +459,14 @@ class PathwayModel:
                                + (" without an exclusion" if el["verdict"] == "meets_excluded" else "")
                                + ", so it does not apply here. The main pathway still applies.")}
         mode = "funded_genome" if ctx.funded_genome else "stepwise"
+        shares["after_low_chance_nipt"] = bool(cfdna_low_risk and a is not None)
         return {**asdict(Pathway(g, summary,
                                  {"aneuploidy": asdict(an), "cnv": asdict(cnv), "monogenic": asdict(mono)},
                                  shares, monogenic, steps, panel, guidelines, limits, mode, el, "")),
-                "yield": yld, "answer": answer, "funded": funded}
+                "yield": yld, "answer": answer, "funded": funded, "rule": RULE.get(g)}
 
     @staticmethod
-    def _yield(shares: dict, c: float, m: float, cma_done: bool) -> dict:
+    def _yield(shares: dict, c: float, m: float, cma_done: bool, g: str = "", after_nipt: bool = False) -> dict:
         """The one expected yield, used by every output, with a plain 'out of 100' reading."""
         if cma_done:
             y = m
@@ -466,13 +486,28 @@ class PathwayModel:
                 per100 += (f" Out of 100 pregnancies like this, before any test: about {n_a} have a whole "
                            f"chromosome change, {n_c} a small missing or extra piece, {n_m} a single-gene cause and "
                            f"{max(0, 100 - n_a - n_c - n_m)} no cause found by these tests. The bar below shows these.")
+                if after_nipt:
+                    per100 += (" The low-chance NIPT result is not in these figures: it makes trisomy 21, 18 and 13 "
+                               "much less likely.")
+            if g in (ONE_SOFT_MARKER, SOFT_MARKERS):
+                per100 = (f"If the chromosome count is normal, microarray finds a small missing or extra piece in about {c:.0%}. "
+                          "For exome there is almost no evidence: no single-gene cause in the only 14 fetuses found "
+                          "(Zeng 2025).")
         return {"value": y, "label": f"{y:.0%}", "meaning": meaning, "per100": per100}
 
     @staticmethod
-    def _answer(steps, yld: dict, m: float, cma_done: bool) -> dict:
+    def _answer(steps, yld: dict, m: float, cma_done: bool, g: str = "") -> dict:
         """Main pathway answer to 'Should this case be sequenced?' (no funding rules involved)."""
         s4 = next(x for x in steps if x.tier == 4)
-        if s4.action in ("first", "parallel", "next"):
+        if g in (ONE_SOFT_MARKER, SOFT_MARKERS):
+            word, tone = "No", "no"
+            why = (f"Only {'a soft marker was' if g == ONE_SOFT_MARKER else 'soft markers were'} found. Sequencing is for "
+                   "structural anomalies (ISPD 2022). Review if later scans show one.")
+        elif g == SHORT_BONE_ONLY:
+            word, tone = "Maybe", "maybe"
+            why = ("A short femur or humerus alone is a soft marker unless it is very short. Enter the long-bone centile: "
+                   "under the 1st centile it counts as a skeletal finding. A genetics expert decides.")
+        elif s4.action in ("first", "parallel", "next"):
             word, tone = "Yes", "yes"
             why = (f"A single-gene cause is likely enough (about {m:.0%} if earlier tests are normal) to start "
                    + ("exome now." if cma_done else "exome together with microarray."))
@@ -608,11 +643,29 @@ class PathwayModel:
                       "translocation (RANZCOG C-Obs 35, p.25).")
         steps.append(Step(2, PLAIN["cma"], act2, 0, c, r2, [e.doi for e in cnv.estimates if e.pooled][:4]))
         # Tier 4 (decided before tier 3, which depends on it)
+        src4 = [d("ispd2022"), d("shreeve2024")]
+        if g in (ONE_SOFT_MARKER, SOFT_MARKERS, SHORT_BONE_ONLY):
+            src4.append(d("zeng2025"))
         r4 = [f"If microarray is normal, exome finds a single-gene cause in about {m:.0%} for this phenotype."]
         if weak:
             act4 = "consider"
             r4 = [f"Not enough evidence for a figure: only {weak[2]} published fetuses in this group, so the chance could be "
                   f"{weak[0]:.0%} to {weak[1]:.0%}. A genetics expert should decide."]
+        elif g in (ONE_SOFT_MARKER, SOFT_MARKERS):
+            act4 = "not_needed"
+            src4.append(d("smfm57"))
+            r4 = ["Only soft markers were found, and ISPD 2022 supports sequencing for structural anomalies.",
+                  "There is almost no evidence on exome for soft markers: no single-gene cause in 14 fetuses at one centre "
+                  "(Zeng 2025). After a negative screening result, SMFM Consult 57 does not advise diagnostic testing "
+                  "for aneuploidy for an isolated soft marker either.",
+                  "Review if a later scan shows a structural anomaly or growth restriction."]
+        elif g == SHORT_BONE_ONLY:
+            act4 = "consider"
+            r4 = [f"Trio exome found a single-gene cause in 8 of 40 fetuses ({m:.0%}) with only a short femur, after normal "
+                  "routine tests (Zeng 2025). They had been referred for exome, so the chance is lower for an ordinary "
+                  "short femur, which is often just a small baby.",
+                  "It depends on how short the bone is. Enter the long-bone centile: under the 1st centile it counts "
+                  "as a skeletal finding. Repeat the measurement and look at bone shape, chest size and growth."]
         elif m >= PARALLEL:
             act4 = "if_normal" if cma_done else "parallel"
             if not cma_done:
@@ -644,7 +697,7 @@ class PathwayModel:
         else:
             act3 = "not_needed"
         steps.append(Step(3, PLAIN["panel"], act3, 0, m if act3 != "not_needed" else None, r3, panel["sources"] + [d("ispd2022")]))
-        steps.append(Step(4, PLAIN["exome"], act4, 0, m, r4, [d("ispd2022"), d("shreeve2024")]))
+        steps.append(Step(4, PLAIN["exome"], act4, 0, m, r4, src4))
         # order
         rank = {"first": 1, "next": 2, "parallel": 2, "if_normal": 3, "consider": 4}
         n = 0

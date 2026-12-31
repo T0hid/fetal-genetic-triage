@@ -296,21 +296,24 @@ def build_pdf(res: dict, patient: dict, report_text: str | None = None) -> bytes
     if tp:
         sh, mono = tp["shares"], tp["monogenic"]
         lead = "before any test" if sh["aneuploidy_known"] else "if the chromosome count is normal"
+        if sh.get("after_low_chance_nipt"):
+            lead += "; the low-chance NIPT is not included"
         story += [_section("2", "How the numbers were worked out", S)]
         story += [_p(f"Expected yield{'' if ' to ' in tp['yield']['label'] else ' about'} {tp['yield']['label']}. {tp['yield']['per100']}", S["small"])]
         story += [_p(f"Likely type of cause ({lead}): whole chromosome {pct(sh['aneuploidy'])}, small missing or extra "
                      f"piece {pct(sh['cnv'])}, single gene {pct(sh['monogenic'])}, not found by these tests "
                      f"{pct(sh['not_found'])}.", S["small"]),
                   _p(f"Single-gene estimate {pct(mono['probability'])} (range {pct(mono['low'])} to "
-                     f"{pct(mono['high'])}). {mono['how']} {mono['note']}".strip(), S["small"]),
-                  _p(f"Phenotype score {pct(lk['probability'])} (95% range {pct(lk['low'])} to {pct(lk['high'])}) "
+                     f"{pct(mono['high'])}). {mono['how']} {mono['note']}".strip(), S["small"])]
+        if not lk.get("fixed"):  # soft markers alone use a published rate, not the phenotype score
+            story += [_p(f"Phenotype score {pct(lk['probability'])} (95% range {pct(lk['low'])} to {pct(lk['high'])}) "
                      + (f"against a {lk['group']} group average of {pct(lk['group_yield'])}. "
                         if lk.get("group_yield_significant", True) else
                         f"against the {lk['group']} group, whose published added yield is not "
                         f"distinguishable from zero (p = {lk.get('group_p', '')}). ")
                      + f"It moves the single-gene estimate up or down; it is not a separate yield. "
-                     f"{lk['note']}", S["small"]),
-                  Spacer(1, 5 * mm)]
+                     f"{lk['note']}", S["small"])]
+        story += [Spacer(1, 5 * mm)]
 
     # 3 conditions
     drv = sc.get("drivers") or []

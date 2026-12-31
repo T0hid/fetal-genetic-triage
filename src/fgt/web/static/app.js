@@ -460,27 +460,12 @@ function msacDetail(m) {
     h("ul", { class: "caveats" }, h("li", { text: m.status }), ...m.notes.map((x) => h("li", { text: x }))));
 }
 
-function numbersBody(res) {
-  const tp = res.test_pathway, lk = res.likelihood;
-  const kids = [];
-  if (tp) {
-    const sh = tp.shares, mono = tp.monogenic;
-    const keys = ["aneuploidy", "cnv", "monogenic", "not_found"];
-    kids.push(
-      h("p", { class: "note note--top", text: tp.yield.per100 }),
-      h("p", { class: "label", text: sh.aneuploidy_known ? "Likely type of cause, before any test" : "Likely type of cause, if the chromosome count is normal" }),
-      h("div", { class: "cause-bar", role: "img", "aria-label": keys.map((k) => `${CAUSE[k]} ${sh[k] == null ? "unknown" : pct(sh[k])}`).join(", ") },
-        ...keys.map((k) => { const seg = h("span", { class: `cb cb--${k}` }); seg.style.width = `${Math.max(0, (sh[k] || 0) * 100)}%`; return seg; })),
-      h("ul", { class: "cause-leg" }, ...keys.map((k) => h("li", {},
-        h("i", { class: `cb cb--${k}` }), h("span", { text: CAUSE[k] }),
-        h("b", { class: "mono", text: sh[k] == null ? "not estimated" : pct(sh[k]) })))),
-      h("p", { class: "note", text: `Single-gene estimate ${pct(mono.probability)} (range ${pct(mono.low)} to ${pct(mono.high)}). ${mono.how} ${mono.note}` }));
-  }
+function scoreBlock(lk) {
   const clamp = (x) => Math.max(0, Math.min(100, x * 100));
   const band = h("div", { class: "scale__band" }); band.style.left = `${clamp(lk.low)}%`; band.style.width = `${clamp(lk.high) - clamp(lk.low)}%`;
   const pt = h("div", { class: "scale__pt" }); pt.style.left = `${clamp(lk.probability)}%`;
   const tick = h("div", { class: "scale__tick", title: `Published group yield ${pct(lk.group_yield)}` }); tick.style.left = `${clamp(lk.group_yield)}%`;
-  kids.push(h("div", { class: "lk" },
+  return h("div", { class: "lk" },
     h("p", { class: "label", text: "Phenotype score" }),
     h("p", { class: "lk__line" }, "Calibrated score for how well the findings fit single-gene conditions: ",
       h("b", { text: pct(lk.probability) }), ` (95% range ${pct(lk.low)} to ${pct(lk.high)}), against a ${lk.group} group average of ${pct(lk.group_yield)}. It moves the single-gene estimate above up or down. It is not a separate yield.`),
@@ -490,7 +475,27 @@ function numbersBody(res) {
     h("div", { class: "legend" },
       h("span", {}, h("i", { class: "l-band" }), "95% range"),
       h("span", {}, h("i", { class: "l-tick" }), `${lk.group} group yield ${pct(lk.group_yield)}`)),
-    h("p", { class: "note", text: lk.note })));
+    h("p", { class: "note", text: lk.note }));
+}
+
+function numbersBody(res) {
+  const tp = res.test_pathway, lk = res.likelihood;
+  const kids = [];
+  if (tp) {
+    const sh = tp.shares, mono = tp.monogenic;
+    const keys = ["aneuploidy", "cnv", "monogenic", "not_found"];
+    kids.push(
+      h("p", { class: "note note--top", text: tp.yield.per100 }),
+      h("p", { class: "label", text: !sh.aneuploidy_known ? "Likely type of cause, if the chromosome count is normal"
+        : sh.after_low_chance_nipt ? "Likely type of cause, before any test (the low-chance NIPT is not included)" : "Likely type of cause, before any test" }),
+      h("div", { class: "cause-bar", role: "img", "aria-label": keys.map((k) => `${CAUSE[k]} ${sh[k] == null ? "unknown" : pct(sh[k])}`).join(", ") },
+        ...keys.map((k) => { const seg = h("span", { class: `cb cb--${k}` }); seg.style.width = `${Math.max(0, (sh[k] || 0) * 100)}%`; return seg; })),
+      h("ul", { class: "cause-leg" }, ...keys.map((k) => h("li", {},
+        h("i", { class: `cb cb--${k}` }), h("span", { text: CAUSE[k] }),
+        h("b", { class: "mono", text: sh[k] == null ? "not estimated" : pct(sh[k]) })))),
+      h("p", { class: "note", text: `Single-gene estimate ${pct(mono.probability)} (range ${pct(mono.low)} to ${pct(mono.high)}). ${mono.how} ${mono.note}` }));
+  }
+  if (!lk.fixed) kids.push(scoreBlock(lk));  // soft markers alone use a published rate, not the phenotype score
   if (tp) {
     kids.push(h("p", { class: "label pk-sub", text: "Published studies behind each number" }),
       ...["aneuploidy", "cnv", "monogenic"].map((k) => {

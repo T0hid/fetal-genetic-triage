@@ -269,6 +269,32 @@ def _gene_models(audits: list[AlleleAudit], modes: list[str], rules: _Inheritanc
     return models, refused
 
 
+def _gene_effects(note: Annotation, reviewed: bool, icfg: dict[str, Any], gene_name: GeneNames) -> list[tuple[str, Transcript]]:
+    """(gene, transcript effect) pairs that make a gene a candidate for this allele.
+
+    A protein-altering effect counts, and so does a change inside the RNA of a listed RNA gene. For an allele kept
+    because of its ClinVar record, a milder effect counts too, in the gene that ClinVar names. An intron of an
+    overlapping gene counts only when nothing else explains the allele: RNU4ATAC lies in an intron of CLASP1."""
+    usable: list[tuple[str, Transcript, bool]] = []
+    for t in note.transcripts:
+        gene = gene_name(t.hgnc_id, t.symbol)
+        if gene is None:
+            continue
+        if t.biotype in icfg["biotypes"]:
+            usable.append((gene, t, t.impact in icfg["vep_impacts"]))
+        elif gene in icfg["rna_genes"] and set(t.consequences) & set(icfg["rna_consequences"]):
+            usable.append((gene, t, True))
+    strong = [(g, t) for g, t, counts in usable if counts]
+    if not reviewed:
+        return strong
+    named = {gene_name(None, g) for g in note.clinvar.genes} if note.clinvar else set()
+    mild = [(g, t) for g, t, counts in usable if not counts and t.impact == "LOW" and (g in named or not named)]
+    if strong or mild:
+        return strong + mild
+    rest = [(g, t) for g, t, _ in usable]
+    return [(g, t) for g, t in rest if g in named] or rest
+
+
 def derive_candidates(
     manifest: CaseManifest, alleles: list[Allele], cfg: dict[str, Any],
     annotate: Callable[[list[str]], dict[str, Annotation]], gene_name: GeneNames, gene_modes: GeneModes,
@@ -300,18 +326,13 @@ def derive_candidates(
         if audit.frequency is not None and audit.frequency > fcfg["max_any_model"] and not audit.clinvar_review:
             audit.end("frequency_excluded", f"frequency {audit.frequency:.2g} is above {fcfg['max_any_model']:g}")
             continue
-        for t in note.transcripts:
-            if t.biotype not in icfg["biotypes"] or (t.impact not in icfg["vep_impacts"] and not audit.clinvar_review):
-                continue
-            gene = gene_name(t.hgnc_id, t.symbol)
-            if gene is None:
-                continue
+        for gene, t in _gene_effects(note, audit.clinvar_review, icfg, gene_name):
             seen = audit.effects.get(gene)
             if seen is None or (severity.get(t.impact, 9), not t.canonical) < (severity.get(seen.impact, 9), not seen.canonical):
                 audit.effects[gene] = t
         if not audit.effects:
             audit.end("impact_excluded", f"most severe consequence is {note.most_severe or 'not given'}; "
-                                         "no protein-altering effect on a named protein-coding gene")
+                                         "no protein-altering effect on a named protein-coding gene and no change in a listed RNA gene")
             continue
         for gene in audit.effects:
             by_gene[gene].append(audit)

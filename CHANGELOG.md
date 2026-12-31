@@ -1,6 +1,20 @@
 # Changelog
 
 ## Unreleased
+- The rule reader no longer takes normal anatomy for a finding. "Cavum septum pellucidum seen" and "ductus arteriosus seen" were coded as abnormal, and "cavum septum pellucidum not seen" as normal, so a normal scan was advised exome.
+- A "no" now reaches as far as the wording says (`extract/context.py`). "No hydrops, ascites or pleural effusion" covers all three. "No hydrops, short femur" is not clear, so the second finding is marked uncertain and named in a warning. "Bladder not visualised, anhydramnios" keeps the anhydramnios. "Spina bifida excluded" is absent, "cannot be excluded" is uncertain.
+- Findings in a relative or an earlier pregnancy are left out and named in a warning. A text about more than one fetus gives a warning.
+- A number counts for the ventricles or the nuchal translucency only when nothing else stands between them ("ventricles normal, cerebellum 22 mm" was read as ventriculomegaly). A centile no longer passes from one measurement to another.
+- The gestational age is the one at the scan, not the first one in the text. The page warns when the text gives several.
+- Soft markers alone no longer lead to exome. One or several get a group of their own with published microarray yields, and the answer is No. A short femur or humerus alone gives Maybe and asks for the long-bone centile: under the 1st centile it counts as a skeletal finding. Isolated mild ventriculomegaly keeps its own evidence. PP4 is unchanged.
+- Breech position, nuchal cord, placenta praevia, unusual cord insertion and premature birth are no longer a reason to test. Alone, each had been advised exome.
+- Holoprosencephaly, omphalocele and duodenal atresia now have their own chromosome rates. Sources are in `resources/test_pathway_evidence.json`. The page says when a low-chance NIPT result is not included in the figure.
+- Changes in seven green PanelApp genes that make an RNA (RMRP, RNU12, RNU4-2, RNU4ATAC, RNU5B-1, RNU7-1, SNORD118) now pass the variant filter (`case_filter_2`). A known disease-causing allele is credited to the gene ClinVar names, not to a gene whose intron it lies in: RNU4ATAC changes were listed under CLASP1.
+- `scripts/setup_vcf.sh` now downloads ClinVar and turns it on. Run it again on a server that is already set up. The shortlist cutoffs were set with ClinVar off and have not been checked with it on.
+- The web app starts on Windows. The job queue used a Linux-only file lock. VCF analysis still needs Linux or macOS, because pysam does not run on Windows.
+- The UK module applies its rule for isolated mild ventriculomegaly (the HPO label was wrong, and a wrong label counted as "not found"). Its soft-marker list had the code for arrhythmia in place of the echogenic focus. A wrong label is now an error. Soft markers do not meet an R21 category.
+- The funding check takes the long-bone centile for "Short fetal femur length", the term the reader gives. It had worked only for "Short femur".
+- `requirements-lock.txt` named a version of typing_extensions that does not exist. `validation/run_comparator_benchmark.py` takes the folder of outside files as an option and says which are missing. `validation/compare_readers.py rules` scores the rule reader without an API key.
 - On phones the menu now stays at the top of the screen while the page scrolls, and switching between tools opens the new one at its top.
 - The website now has the layout of GSP Severity Studio (side menu, breadcrumb bar, cards and tables) in the colours of algorome.com, with IBM Plex fonts in place of Schibsted Grotesk and Martian Mono. It opens in light mode unless the visitor picks another theme. The PDF report is unchanged.
 - PP4 now asks whether the scan findings fit a gene better than the other fetal disease genes. The score is relative to the whole fetal panel, the levels were set against other solved fetal genes, and the top level is "moderate plus" with 3 points instead of "strong" with 4. The second level is "supporting" with 1 point. Fewer fetuses reach a level. Calibration files made before this change are not accepted. See "PP4 levels" in `docs/MODEL_CARD.md`.

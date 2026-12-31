@@ -24,7 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from ..kb import KB
 from . import Extraction, Finding
 from .llm import LLMClient, LLMError, LLMExtractor, _schema
-from .rules import RuleExtractor, _reconcile
+from .rules import RuleExtractor, _reconcile, not_counted
 
 VERIFY_SYSTEM = "You check findings extracted from a fetal imaging report. Return only JSON."
 VERIFY_USER = """Report:
@@ -104,7 +104,21 @@ class HybridExtractor:
             single = rule_only
         merged += single
         ex.findings = _reconcile(self.kb, merged)
+        self._pass_on(rule_ex, ex)
         return ex
+
+    def _pass_on(self, rule_ex: Extraction, ex: Extraction) -> None:
+        """Warnings of the rule reader that still hold after the AI reading."""
+        ont = self.kb.ont
+        counted = {f.hpo_id for f in ex.findings if f.status != "absent"}
+        disputed = [h for h in rule_ex.elsewhere if h in counted]
+        ex.elsewhere = [h for h in rule_ex.elsewhere if h not in counted]
+        ex.warnings += [w for w in rule_ex.warnings if not (rule_ex.elsewhere and w == not_counted(ont, rule_ex.elsewhere))]
+        if ex.elsewhere:
+            ex.warnings.append(not_counted(ont, ex.elsewhere))
+        if disputed:
+            ex.warnings.append(f"Check whose finding this is: {', '.join(ont.label(h) for h in disputed)}. The AI reader counted it in "
+                               "this fetus, but the text seems to put it in a relative or an earlier pregnancy.")
 
     def _verify(self, text: str, cands: list[Finding], ex: Extraction) -> list[Finding]:
         items = "\n".join(f"{i}. {self.kb.ont.label(f.hpo_id)}: {f.status} (wording: \"{f.evidence[:80]}\")"

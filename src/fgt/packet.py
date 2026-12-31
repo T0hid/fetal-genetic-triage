@@ -54,7 +54,9 @@ def build_packet(case_id: str, ga_weeks: float | None, findings: list[dict], sco
             "group_ci": list(likelihood["group_ci"]),
             "group_yield_significant": likelihood.get("group_yield_significant", True),
             "group_p": likelihood.get("group_p", ""),
-            "source": "Mellis R, et al. Prenat Diagn 2022;42(6):662-685, Table 3. doi:10.1002/pd.6115",
+            "source": ("Published rate for soft markers, see note" if likelihood.get("fixed") else
+                       "Mellis R, et al. Prenat Diagn 2022;42(6):662-685, Table 3. doi:10.1002/pd.6115"),
+            "fixed": bool(likelihood.get("fixed")),
             "note": likelihood.get("note", ""),
         },
         "inheritance_share": score.get("inheritance_share", {}),

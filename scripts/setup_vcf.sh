@@ -19,6 +19,7 @@ data=${FGT_DATA_DIR:-$(dirname "$repo")/fgt-vcf-data}
 env_file=/etc/fetal_triage_vcf.env
 fasta_url=https://1000genomes.s3.amazonaws.com/technical/reference/phase2_reference_assembly_sequence/hs37d5.fa.gz
 cache_url=s3://annotation-cache/vep_cache/115_GRCh37/
+clinvar_url=https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh37/clinvar.vcf.gz
 
 step() { printf '\n[%s] %s\n' "$1" "$2"; }
 stop() { printf '\nSTOPPED: %s\n' "$1" >&2; exit 1; }
@@ -32,7 +33,7 @@ find_python() {
   done
 }
 
-step 1/6 "Checking the server"
+step 1/7 "Checking the server"
 [[ $EUID -ne 0 ]] || stop "Run this as your normal user, without sudo."
 [[ $(uname -sm) == "Linux x86_64" ]] || stop "This script supports 64-bit Intel or AMD Linux only."
 [[ $data != *[[:space:]]* ]] || stop "The data folder path has a space: $data. Set FGT_DATA_DIR to a path without spaces."
@@ -50,7 +51,7 @@ echo "Service: $service (user $service_user)"
 echo "Python:  $python"
 echo "Data:    $data"
 
-step 2/6 "Installing the VCF reader"
+step 2/7 "Installing the VCF reader"
 packages=$("$python" -c "import fastapi, pathlib; print(pathlib.Path(fastapi.__file__).parents[1])")
 if [[ -w $packages ]]; then
   "$python" -m pip install --quiet "pysam>=0.22" "reportlab>=4.0"
@@ -58,7 +59,7 @@ else
   sudo -H "$python" -m pip install --quiet "pysam>=0.22" "reportlab>=4.0"
 fi
 
-step 3/6 "Installing Ensembl VEP 115.2 (can take several minutes with no output)"
+step 3/7 "Installing Ensembl VEP 115.2 (can take several minutes with no output)"
 mamba="$data/micromamba"
 if [[ ! -x $mamba ]]; then
   curl -fL --retry 5 -o "$mamba.part" https://github.com/mamba-org/micromamba-releases/releases/latest/download/micromamba-linux-64
@@ -76,7 +77,7 @@ make_env() {
 make_env vep vep ensembl-vep=115.2
 make_env aws aws awscli
 
-step 4/6 "Downloading the reference genome (about 0.9 GB, GRCh37)"
+step 4/7 "Downloading the reference genome (about 0.9 GB, GRCh37)"
 fasta="$data/fasta/hs37d5.fa"
 if [[ ! -f $fasta.fai ]]; then
   [[ -f $fasta.gz ]] || { curl -fL --retry 5 -C - -o "$fasta.gz.part" "$fasta_url"; mv "$fasta.gz.part" "$fasta.gz"; }
@@ -86,11 +87,23 @@ if [[ ! -f $fasta.fai ]]; then
   rm "$fasta.gz"
 fi
 
-step 5/6 "Downloading the VEP annotation data (about 25 GB, this is the long step)"
+step 5/7 "Downloading the VEP annotation data (about 25 GB, this is the long step)"
 "$MAMBA_ROOT_PREFIX/envs/aws/bin/aws" s3 sync --no-sign-request --region eu-west-1 --only-show-errors "$cache_url" "$data/vep_cache/"
 touch "$data/.downloaded"
 
-step 6/6 "Turning it on"
+step 6/7 "Downloading ClinVar, so that known disease-causing variants are recognised (about 0.2 GB)"
+# Kept once it is there. To take a newer release, delete this folder and run the script again.
+clinvar="$data/clinvar/clinvar.vcf.gz"
+mkdir -p "$data/clinvar"
+if [[ ! -f $clinvar.tbi ]]; then
+  curl -fL --retry 5 -o "$clinvar.part" "$clinvar_url"
+  curl -fL --retry 5 -o "$clinvar.md5" "$clinvar_url.md5"
+  [[ $(md5sum < "$clinvar.part" | cut -d' ' -f1) == $(cut -d' ' -f1 "$clinvar.md5") ]] || stop "The ClinVar download is damaged. Run this again."
+  mv "$clinvar.part" "$clinvar"
+  "$python" -c "import pysam, sys; pysam.tabix_index(sys.argv[1], preset='vcf', force=True)" "$clinvar"
+fi
+
+step 7/7 "Turning it on"
 code=${FGT_VCF_ACCESS_CODE:-$(sudo sed -n 's/^FGT_VCF_ACCESS_CODE=//p' "$env_file" 2>/dev/null || true)}
 [[ $code =~ ^[A-Za-z0-9._-]*$ ]] || stop "The access code may use letters, numbers, dot, dash and underscore only."
 vep_bin="$MAMBA_ROOT_PREFIX/envs/vep/bin"
@@ -103,6 +116,7 @@ settings=(
   "FGT_VEP_CACHE=$data/vep_cache"
   FGT_VEP_CACHE_VERSION=115
   FGT_VEP_FORKS=4
+  "FGT_CLINVAR_VCF=$clinvar"
   "FGT_VEP_COMMAND=\"$vep\""
 )
 sudo install -m 600 /dev/null "$env_file"
@@ -110,8 +124,8 @@ printf '%s\n' "${settings[@]}" | sudo tee "$env_file" > /dev/null
 sudo mkdir -p "/etc/systemd/system/$service.service.d"
 printf '[Service]\nEnvironmentFile=%s\n' "$env_file" | sudo tee "/etc/systemd/system/$service.service.d/vcf.conf" > /dev/null
 
-# The same check as the web page, run as the service user, plus VEP on one well-known allele.
-checks=("${settings[@]:2:5}" "FGT_VEP_COMMAND=$vep")
+# The same check as the web page, run as the service user, plus VEP and ClinVar on one well-known allele.
+checks=("${settings[@]:2:6}" "FGT_VEP_COMMAND=$vep")
 sudo -u "$service_user" -H env "PYTHONPATH=$repo/src" "${checks[@]}" "$python" - <<'PY' || stop "The service user cannot use the reference data. The website was not restarted."
 from fgt.case.annotate import AnnotationResources, Annotator
 from fgt.case.variants import Reference
@@ -119,10 +133,12 @@ from fgt.case.variants import Reference
 resources = AnnotationResources.from_env()
 annotator = Annotator(resources, Reference(resources.fasta, resources.genome_build))
 allele = "4-1806119-G-A"
-genes = {t.symbol for t in annotator.annotate([allele], use_clinvar=False)[allele].transcripts}
+note = annotator.annotate([allele], use_clinvar=True)[allele]
+genes = {t.symbol for t in note.transcripts}
 assert "FGFR3" in genes, f"VEP gave {genes} for an FGFR3 allele"
+assert note.clinvar and "athogenic" in note.clinvar.significance, "ClinVar did not list the achondroplasia allele"
 found = annotator.provenance()
-print(f"VEP {found['vep_version']} with cache {found['vep_cache']} works")
+print(f"VEP {found['vep_version']} with cache {found['vep_cache']} and ClinVar {found['clinvar_release']} work")
 PY
 
 sudo systemctl daemon-reload

@@ -10,7 +10,7 @@
   2. PP4 does not reach strong evidence. Its top level gives 3 points, reaches few fetuses, and has not been tested on real sequencing cases (see "PP4 levels").
   3. Unsolved-fetus negative controls use simulated PanelApp gene draws rather than real VCF-filtered rare VUSs.
   4. The VCF case workflow (`src/fgt/case/`) has been tested on simulated cases only, not on a prenatal VCF.
-  5. The rules reader misses half or more of the findings in published reports (recall 0.51 on the tuning reports, 0.37 on the test reports). A clinician must check the coded findings.
+  5. The rules reader misses half or more of the findings in published reports (recall 0.51 on the tuning reports, 0.38 on the test reports; `validation/compare_readers.py rules`). It reads the gestational age correctly in 41 of the 42 reports that state one. A clinician must check the coded findings.
   6. Descartes lacks dedicated fetal bone/cartilage tissues (proxies skeletal/limb HPOs to `Muscle`).
 
 ## Gene list before testing
@@ -44,7 +44,7 @@
 
 - **Beside other tools** (`results/pp4_relative_comparison.json`), in the 105 solved holdout fetuses, with cutoffs that flag 1% of wrong genes. Against other solved fetal genes the new score found 16 causal genes, the old score 13, Phen2Gene 8, LIRICAL 7 and Exomiser 4. Against random panel genes in unsolved fetuses it found 29, the old score 30, LIRICAL 20, Phen2Gene 17 and Exomiser 4.
 - **The price:** fewer fetuses reach a level. Of the 205, 80 get any points instead of 116, and 27 reach the top level instead of 59.
-- **Limits.** The holdout and later studies had already shown that ratios fall when this rule was chosen, so they are not a clean test of it. In each group alone the lower bound of the top level is under 9.0, because few fetuses reach it. The 521 newly collected cases come from 34 published papers, played no part in setting this version, and were read by the rules reader, with only 30 rows checked by eye. They are not in the repository. Published cases favour typical findings, so 28.5 is probably too high for routine cases.
+- **Limits.** The holdout and later studies had already shown that ratios fall when this rule was chosen, so they are not a clean test of it. In each group alone the lower bound of the top level is under 9.0, because few fetuses reach it. The 521 newly collected cases come from 34 published papers, played no part in setting this version, and were read by the rules reader as it was before the changes of 31 December 2026, with only 30 rows checked by eye. They are not in the repository. Published cases favour typical findings, so 28.5 is probably too high for routine cases.
 
 ## Final order: findings plus variant pattern
 - **Rule:** `final score = findings score + 0.75 x ln(P(pattern | causal gene) / P(pattern | other candidate))`. A pattern is where the variant came from and whether it is predicted to stop the gene. Counts are in `data/dev/variant_evidence.json`: 306 published solved fetuses with ACMG codes, and the candidate genes of four healthy families.

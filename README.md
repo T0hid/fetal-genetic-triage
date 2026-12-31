@@ -103,8 +103,9 @@ python validation/audit_cohort_provenance.py
 python validation/audit_pp4_calibration.py
 python validation/recalibrate_pp4_v2.py
 python validation/run_paired_ablations.py
-python validation/run_comparator_benchmark.py
+python validation/run_comparator_benchmark.py --caches FOLDER   # needs three files that are not in this repository
+python validation/compare_readers.py rules tune                 # the rule reader alone, no API key
 ```
-The checks that need outside data name it at the top of each script: `pretest_list_eval.py` (gene list before testing), `whole_path_eval.py` (simulated cases from start to end) and `compare_readers.py` (which AI model reads reports best; needs your own API key).
+The checks that need outside data name it at the top of each script: `pretest_list_eval.py` (gene list before testing), `whole_path_eval.py` (simulated cases from start to end) and `compare_readers.py` (which AI model reads reports best; the `tune` and `test` steps need your own API key).
 
 See `audit/REQUIREMENTS_MATRIX.md`, `audit/PP4_CALIBRATION_AUDIT.md`, `audit/VALIDATION_REPORT.md`, and `docs/METHODS_AND_MANUSCRIPT_OUTLINE.md`.
